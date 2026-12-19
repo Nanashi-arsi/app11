@@ -101,14 +101,14 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
                     val notificationsOff = want && !NotificationManagerCompat.from(ctx).areNotificationsEnabled()
                     val needPermission = want &&
                         Build.VERSION.SDK_INT >= 33 &&
-                        ContextCompat.checkSelfPermission(ctx, Manifest.POST_NOTIFICATIONS) !=
+                        ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) !=
                             PackageManager.PERMISSION_GRANTED
                     when {
                         notificationsOff -> moduleWarning = lang.t(
                             "[!] notifications are disabled in system settings — enable them to use the reminder",
                             "[!] уведомления выключены в настройках системы — включи их, чтобы пользоваться напоминанием"
                         )
-                        needPermission -> notifPermission.launch(Manifest.POST_NOTIFICATIONS)
+                        needPermission -> notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                         else -> moduleWarning = vm.setModuleValue(Module11.number, descriptor, want).warningText(lang)
                     }
                 }
