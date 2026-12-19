@@ -65,7 +65,7 @@ fun CharacterDetailScreen(state: GameUiState, vm: GameViewModel, onBack: () -> U
             }
         }
 
-        TabRow(selectedTabIndex = section) {
+        PrimaryTabRow(selectedTabIndex = section) {
             Tab(
                 selected = section == 0, onClick = { section = 0 },
                 text = { Text(lang.t("PROGRESS", "ПРОГРЕСС")) },
