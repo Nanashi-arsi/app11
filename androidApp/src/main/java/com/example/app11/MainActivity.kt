@@ -151,7 +151,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** Вкладки приложения. Вкладки модуля 11 скрываются, когда модуль выключен в ModuleRegistry. */
+/** Вкладки приложения. Экраны модуля 11 заменяются заглушкой, когда модуль выключен в ModuleRegistry. */
 private enum class MainTab(val glyph: Glyph, val labelEn: String, val labelRu: String) {
     PLANS(Glyph.PLANS, "Plans", "Планы"),
     CHARACTER(Glyph.CHARACTER, "Character", "Персонаж"),
@@ -170,15 +170,9 @@ fun MainScaffold(
     var tabName by rememberSaveable { mutableStateOf(MainTab.CHARACTER.name) }
     val moduleState by gameVm.moduleState.collectAsState()
     val module11Enabled = moduleState.isEnabled(Module11.number)
-    // Пока модуль 11 выключен, его вкладки скрыты; «Настройки» остаются, чтобы модуль
-    // можно было включить обратно.
-    val tabs = buildList {
-        if (module11Enabled) {
-            add(MainTab.PLANS)
-            add(MainTab.CHARACTER)
-        }
-        add(MainTab.SETTINGS)
-    }
+    // Все три вкладки видны всегда: пока модуль 11 выключен, его экраны заменяются
+    // заглушкой с кнопкой включения; «Настройки» остаются рабочими.
+    val tabs = MainTab.entries
     val activeTab = tabs.firstOrNull { it.name == tabName } ?: MainTab.SETTINGS
     LaunchedEffect(module11Enabled) {
         if (!module11Enabled) tabName = MainTab.SETTINGS.name
@@ -208,7 +202,7 @@ fun MainScaffold(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            // Кнопки слева направо; выключенный модуль 11 оставляет только «Настройки»
+            // Кнопки слева направо; выключенный модуль 11 показывает заглушку вместо своих экранов
             NavigationBar {
                 tabs.forEach { t ->
                     NavigationBarItem(
@@ -229,8 +223,16 @@ fun MainScaffold(
                 label = "tabs"
             ) { t ->
                 when (t) {
-                    MainTab.PLANS -> PlansScreen(state, gameVm, albumVm)
-                    MainTab.CHARACTER -> CharacterScreen(state, gameVm)
+                    MainTab.PLANS -> if (module11Enabled) {
+                        PlansScreen(state, gameVm, albumVm)
+                    } else {
+                        ModuleDisabledScreen { gameVm.setModuleEnabled(Module11.number, true) }
+                    }
+                    MainTab.CHARACTER -> if (module11Enabled) {
+                        CharacterScreen(state, gameVm)
+                    } else {
+                        ModuleDisabledScreen { gameVm.setModuleEnabled(Module11.number, true) }
+                    }
                     MainTab.SETTINGS -> SettingsScreen(state, gameVm, obsidianVm)
                 }
             }

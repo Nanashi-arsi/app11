@@ -35,6 +35,12 @@ object ReminderSettings {
         hour = registry.value(Module11.number, Module11.reminderHour),
         minute = registry.value(Module11.number, Module11.reminderMinute)
     )
+
+    fun save(registry: ModuleRegistry, v: Value) {
+        registry.setValue(Module11.number, Module11.dailyReminder, v.enabled)
+        registry.setValue(Module11.number, Module11.reminderHour, v.hour)
+        registry.setValue(Module11.number, Module11.reminderMinute, v.minute)
+    }
 }
 
 /**

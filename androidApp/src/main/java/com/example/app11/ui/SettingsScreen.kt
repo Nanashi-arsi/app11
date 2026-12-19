@@ -1,5 +1,8 @@
 package com.example.app11.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -8,11 +11,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import com.example.app11.GameRules
 import com.example.app11.i18n.Lang
 import com.example.app11.i18n.LocalLang
+import com.example.app11.shared.module.Module11
 import com.example.app11.viewmodel.ObsidianUiState
 import com.example.app11.viewmodel.GameUiState
 import com.example.app11.viewmodel.GameViewModel
@@ -27,13 +34,15 @@ private fun themeColor(id: String): Color = when (id) {
 
 /**
  * Третья вкладка: настройки. Здесь только то, что не меняет игровой прогресс:
- * язык, тема, напоминание, данные и информация о приложении.
+ * настройки модуля 11 (schema-driven), оформление, данные и информация о приложении.
  */
 @Composable
 fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianImportViewModel) {
     val lang = LocalLang.current
-    var showReminder by remember { mutableStateOf(false) }
+    val ctx = LocalContext.current
     var confirmDemo by remember { mutableStateOf(false) }
+    var moduleWarning by remember { mutableStateOf<String?>(null) }
+    val moduleState by vm.moduleState.collectAsState()
     val p = state.progress
     val obsidian by obsidianVm.state.collectAsState()
     // SAF-пикер папки Obsidian: возвращает tree-URI через OpenDocumentTree;
@@ -42,7 +51,19 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
         if (uri != null) obsidianVm.onFolderPicked(uri)
     }
 
-    if (showReminder) ReminderDialog { showReminder = false }
+    // Переключатель «Ежедневное напоминание»: на Android 13+ сначала спрашиваем
+    // разрешение на уведомления и только потом пишем значение в реестр.
+    val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            moduleWarning = vm.setModuleValue(Module11.number, Module11.dailyReminder, true).warningText(lang)
+        } else {
+            moduleWarning = lang.t(
+                "[!] notifications are denied — the reminder was not enabled",
+                "[!] уведомления запрещены — напоминание не включено"
+            )
+        }
+    }
+
     if (confirmDemo) {
         ConfirmDialog(
             lang.t("> DEMO_DATA?", "> ДЕМО_ДАННЫЕ?"),
@@ -65,33 +86,33 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
                 color = MaterialTheme.colorScheme.primary)
         }
 
-        // ---------- Язык ----------
+        // ---------- Модуль 11 (schema-driven) ----------
         item {
-            Panel {
-                Text("# ${lang.t("LANGUAGE", "ЯЗЫК")}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text(
-                    lang.t(
-                        "> interface language: English / Русский",
-                        "> язык интерфейса: English / Русский"
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                OutlinedButton(
-                    onClick = { vm.setLanguage(lang.next()) },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                ) {
-                    Text("[ ${lang.t("LANGUAGE", "ЯЗЫК")}: ${lang.displayName} ]")
+            ModuleSettingsPanel(
+                vm = vm,
+                module = Module11,
+                enabled = moduleState.isEnabled(Module11.number),
+                revision = moduleState.revision,
+                warning = moduleWarning,
+                onEnabledChange = { want ->
+                    moduleWarning = vm.setModuleEnabled(Module11.number, want).warningText(lang)
+                },
+                onToggle = { descriptor, want ->
+                    val notificationsOff = want && !NotificationManagerCompat.from(ctx).areNotificationsEnabled()
+                    val needPermission = want &&
+                        Build.VERSION.SDK_INT >= 33 &&
+                        ContextCompat.checkSelfPermission(ctx, Manifest.POST_NOTIFICATIONS) !=
+                            PackageManager.PERMISSION_GRANTED
+                    when {
+                        notificationsOff -> moduleWarning = lang.t(
+                            "[!] notifications are disabled in system settings — enable them to use the reminder",
+                            "[!] уведомления выключены в настройках системы — включи их, чтобы пользоваться напоминанием"
+                        )
+                        needPermission -> notifPermission.launch(Manifest.POST_NOTIFICATIONS)
+                        else -> moduleWarning = vm.setModuleValue(Module11.number, descriptor, want).warningText(lang)
+                    }
                 }
-                Text(
-                    lang.t(
-                        "> tap to switch to English / Русский",
-                        "> нажми, чтобы переключить язык (English / Русский)"
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            )
         }
 
         // ---------- Оформление ----------
@@ -125,25 +146,6 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-            }
-        }
-
-        // ---------- Напоминание ----------
-        item {
-            Panel {
-                Text("# ${lang.t("REMINDERS", "НАПОМИНАНИЯ")}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text(
-                    lang.t(
-                        "> one notification a day at the chosen time",
-                        "> одно уведомление в день в выбранное время"
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                OutlinedButton(
-                    onClick = { showReminder = true },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                ) { Text("[ ${lang.t("DAILY REMINDER", "ЕЖЕДНЕВНОЕ НАПОМИНАНИЕ")} ]") }
             }
         }
 

@@ -10,12 +10,27 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.app11.i18n.LocalLang
+import com.example.app11.shared.domain.model.Lang
 import com.example.app11.shared.module.ChoiceSetting
+import com.example.app11.shared.module.ModuleUpdateResult
 import com.example.app11.shared.module.NumberModule
 import com.example.app11.shared.module.NumberSetting
+import com.example.app11.shared.module.SettingDescriptor
 import com.example.app11.shared.module.TextSetting
 import com.example.app11.shared.module.ToggleSetting
 import com.example.app11.viewmodel.GameViewModel
+
+/** Текст предупреждения для результата изменения настройки или модуля; null — успех. */
+fun ModuleUpdateResult.warningText(lang: Lang): String? = when (this) {
+    ModuleUpdateResult.Ok -> null
+    ModuleUpdateResult.UnknownModule -> lang.t("> unknown module", "> модуль не найден")
+    ModuleUpdateResult.NotImplemented ->
+        lang.t("> module is not implemented yet", "> модуль ещё не реализован")
+    ModuleUpdateResult.UnknownSetting ->
+        lang.t("> setting is not in the module schema", "> настройки нет в схеме модуля")
+    is ModuleUpdateResult.InvalidValue ->
+        lang.t("> value is out of range — not saved", "> значение вне диапазона — не сохранено")
+}
 
 /**
  * Schema-driven блок настроек номер-модуля.
@@ -41,6 +56,12 @@ fun ModuleSettingsPanel(
     onToggle: (ToggleSetting, Boolean) -> Unit
 ) {
     val lang = LocalLang.current
+    // Результат записи, сделанной самой панелью (кнопки ±, вариант, текст).
+    var writeWarning by remember { mutableStateOf<String?>(null) }
+
+    fun <T : Any> writeValue(descriptor: SettingDescriptor<T>, value: T) {
+        writeWarning = vm.setModuleValue(module.number, descriptor, value).warningText(lang)
+    }
 
     Panel {
         Text(
@@ -78,8 +99,8 @@ fun ModuleSettingsPanel(
                 )
             } else {
                 lang.t(
-                    "> module is disabled: its tabs are hidden, settings stay available",
-                    "> модуль выключен: его вкладки скрыты, настройки остаются доступны"
+                    "> module is disabled: its screens show a placeholder, settings stay available",
+                    "> модуль выключен: его экраны заменяются заглушкой, настройки остаются доступны"
                 )
             },
             style = MaterialTheme.typography.bodySmall,
@@ -145,7 +166,7 @@ fun ModuleSettingsPanel(
                             ) {
                                 OutlinedButton(
                                     onClick = {
-                                        vm.setModuleValue(module.number, descriptor, value - 1)
+                                        writeValue(descriptor, value - 1)
                                     },
                                     enabled = value > descriptor.range.first,
                                     modifier = Modifier.size(48.dp),
@@ -162,7 +183,7 @@ fun ModuleSettingsPanel(
                                 )
                                 OutlinedButton(
                                     onClick = {
-                                        vm.setModuleValue(module.number, descriptor, value + 1)
+                                        writeValue(descriptor, value + 1)
                                     },
                                     enabled = value < descriptor.range.last,
                                     modifier = Modifier.size(48.dp),
@@ -198,7 +219,7 @@ fun ModuleSettingsPanel(
                                 label = { it.label.resolve(lang) },
                                 color = { selectedColor },
                                 onPick = { option ->
-                                    vm.setModuleValue(module.number, descriptor, option.value)
+                                    writeValue(descriptor, option.value)
                                 }
                             )
                         }
@@ -210,7 +231,7 @@ fun ModuleSettingsPanel(
                             value = value,
                             onValueChange = { next ->
                                 if (descriptor.validate(next) == null) {
-                                    vm.setModuleValue(module.number, descriptor, next)
+                                    writeValue(descriptor, next)
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(),
@@ -230,7 +251,7 @@ fun ModuleSettingsPanel(
             }
         }
 
-        warning?.let {
+        (warning ?: writeWarning)?.let {
             Text(
                 it,
                 style = MaterialTheme.typography.bodySmall,
