@@ -217,7 +217,10 @@ class GameViewModel(
             tempMultiplier = temp,
             totalMultiplier = passive * temp * streakMult,
             boosts = boosts,
-            themes = listOf(GameRules.THEME_DEFAULT, GameRules.THEME_MATRIX, GameRules.THEME_AMBER).map {
+            themes = listOf(
+                GameRules.THEME_DEFAULT, GameRules.THEME_MATRIX, GameRules.THEME_AMBER,
+                GameRules.THEME_OCEAN, GameRules.THEME_SUNSET, GameRules.THEME_MONO, GameRules.THEME_FOREST
+            ).map {
                 ThemeInfo(it, GameRules.isThemeUnlocked(it, p.perfectDays), GameRules.themeUnlockDays(it))
             },
             rebirthLevel = GameRules.rebirthLevel(p.rebirths),

@@ -59,6 +59,16 @@ class GameRulesTest {
         assertTrue(GameRules.isThemeUnlocked(GameRules.THEME_AMBER, 3))
     }
 
+    @Test fun newThemes_availableImmediately() {
+        listOf(
+            GameRules.THEME_OCEAN, GameRules.THEME_SUNSET,
+            GameRules.THEME_MONO, GameRules.THEME_FOREST
+        ).forEach { id ->
+            assertEquals(0, GameRules.themeUnlockDays(id))
+            assertTrue(GameRules.isThemeUnlocked(id, 0))
+        }
+    }
+
     @Test fun branchWidth_growsAndCaps() {
         assertEquals(3f, GameRules.branchWidth(0), 1e-6f)
         assertEquals(9f, GameRules.branchWidth(10), 1e-6f)

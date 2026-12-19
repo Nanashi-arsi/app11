@@ -55,6 +55,10 @@ object GameRules {
     const val THEME_DEFAULT = "DEFAULT"
     const val THEME_MATRIX = "MATRIX"
     const val THEME_AMBER = "AMBER"
+    const val THEME_OCEAN = "OCEAN"
+    const val THEME_SUNSET = "SUNSET"
+    const val THEME_MONO = "MONO"
+    const val THEME_FOREST = "FOREST"
 
     // --- Дерево (толщина и яркость веток) ---
     const val BRANCH_MIN_WIDTH = 3f          // толщина пустой ветки (в dp)
@@ -207,7 +211,8 @@ object GameRules {
     }
 
     // ======================= ТЕМЫ: сколько «идеальных дней» нужно =======================
-    // DEFAULT — всегда открыта, MATRIX — за 1 идеальный день, AMBER — за 3.
+    // DEFAULT — всегда открыта, MATRIX — за 1 идеальный день, AMBER — за 3,
+    // OCEAN / SUNSET / MONO / FOREST — сразу (0 дней).
     fun themeUnlockDays(themeId: String): Int = when (themeId) {
         THEME_MATRIX -> 1
         THEME_AMBER -> 3

@@ -29,6 +29,10 @@ import com.example.app11.viewmodel.ObsidianImportViewModel
 private fun themeColor(id: String): Color = when (id) {
     GameRules.THEME_MATRIX -> Color(0xFF00FF00)
     GameRules.THEME_AMBER -> Color(0xFFFFB000)
+    GameRules.THEME_OCEAN -> Color(0xFF00E5FF)
+    GameRules.THEME_SUNSET -> Color(0xFFFF7043)
+    GameRules.THEME_MONO -> Color(0xFFE0E0E0)
+    GameRules.THEME_FOREST -> Color(0xFF4CAF50)
     else -> Color.White
 }
 

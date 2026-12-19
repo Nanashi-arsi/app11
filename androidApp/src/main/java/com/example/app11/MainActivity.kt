@@ -33,6 +33,7 @@ import com.example.app11.shared.db.AndroidSqlDelightDriverFactory
 import com.example.app11.shared.module.Module11
 import com.example.app11.shared.module.ModuleRegistry
 import com.example.app11.ui.*
+import com.example.app11.ui.theme.AppTheme
 import com.example.app11.viewmodel.AlbumViewModel
 import com.example.app11.viewmodel.GameUiState
 import com.example.app11.viewmodel.GameViewModel
@@ -79,12 +80,12 @@ class MainActivity : ComponentActivity() {
             }
             when (dbState) {
                 // Пока идёт проверка — пустой тёмный экран (без белой вспышки)
-                DbState.CHECKING -> App11Theme(themeId = GameRules.THEME_DEFAULT) {
+                DbState.CHECKING -> AppTheme(themeId = GameRules.THEME_DEFAULT) {
                     Box(Modifier.fillMaxSize().background(Color(0xFF0A0A0A)))
                 }
                 // Вместо вылета показываем понятный экран с кнопкой сброса данных
                 DbState.ERROR -> CompositionLocalProvider(LocalLang provides fallbackLang) {
-                    App11Theme(themeId = GameRules.THEME_DEFAULT) {
+                    AppTheme(themeId = GameRules.THEME_DEFAULT) {
                         DbErrorScreen(onReset = { resetData() })
                     }
                 }
@@ -92,7 +93,7 @@ class MainActivity : ComponentActivity() {
                     val state by gameVm.uiState.collectAsState()
                     // Тема и язык берутся из состояния: переключил — всё перекрасилось/перевелось
                     CompositionLocalProvider(LocalLang provides state.lang) {
-                        App11Theme(themeId = state.progress.activeTheme) {
+                        AppTheme(themeId = state.progress.activeTheme) {
                             MainScaffold(state, gameVm, albumVm, obsidianVm)
                         }
                     }

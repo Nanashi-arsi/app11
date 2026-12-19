@@ -12,6 +12,10 @@ import com.example.app11.GameRules
 fun appColorsFor(themeId: String): AppColors = when (themeId) {
     GameRules.THEME_MATRIX -> AppColors.Matrix
     GameRules.THEME_AMBER -> AppColors.Amber
+    GameRules.THEME_OCEAN -> AppColors.Ocean
+    GameRules.THEME_SUNSET -> AppColors.Sunset
+    GameRules.THEME_MONO -> AppColors.Mono
+    GameRules.THEME_FOREST -> AppColors.Forest
     GameRules.THEME_DEFAULT -> AppColors.Default
     else -> AppColors.Default
 }
