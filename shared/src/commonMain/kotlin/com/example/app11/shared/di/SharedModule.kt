@@ -1,0 +1,84 @@
+package com.example.app11.shared.di
+
+import com.example.app11.shared.data.SqlDelightAchievementRepository
+import com.example.app11.shared.data.SqlDelightAlbumRepository
+import com.example.app11.shared.data.SqlDelightChallengeRepository
+import com.example.app11.shared.data.SqlDelightDayRepository
+import com.example.app11.shared.data.SqlDelightGameTransaction
+import com.example.app11.shared.data.SqlDelightProfileRepository
+import com.example.app11.shared.data.SqlDelightTaskRepository
+import com.example.app11.shared.data.SqlDelightTreeRepository
+import com.example.app11.shared.domain.gamification.GamificationEngine
+import com.example.app11.shared.domain.repository.AchievementRepository
+import com.example.app11.shared.domain.repository.AlbumRepository
+import com.example.app11.shared.domain.repository.ChallengeRepository
+import com.example.app11.shared.domain.repository.DayRepository
+import com.example.app11.shared.domain.repository.GameTransaction
+import com.example.app11.shared.domain.repository.ProfileRepository
+import com.example.app11.shared.domain.repository.TaskRepository
+import com.example.app11.shared.domain.repository.TreeRepository
+import com.example.app11.shared.domain.usecase.AbandonChallengeUseCase
+import com.example.app11.shared.domain.usecase.AddTaskUseCase
+import com.example.app11.shared.domain.usecase.CalculateStreakUseCase
+import com.example.app11.shared.domain.usecase.CheckInChallengeUseCase
+import com.example.app11.shared.domain.usecase.CompleteTaskUseCase
+import com.example.app11.shared.domain.usecase.CreateChallengeUseCase
+import com.example.app11.shared.domain.usecase.DeleteTaskUseCase
+import com.example.app11.shared.domain.usecase.FillDemoDataUseCase
+import com.example.app11.shared.domain.usecase.InitializeGameUseCase
+import com.example.app11.shared.domain.usecase.LogDayUseCase
+import com.example.app11.shared.domain.usecase.RebirthUseCase
+import com.example.app11.shared.domain.usecase.UpdateTaskUseCase
+import com.example.app11.shared.module.ModuleCatalog
+import com.example.app11.shared.module.ModuleRegistry
+import org.koin.dsl.module
+
+/**
+ * DI-граф общего домена (commonMain): репозитории SQLDelight, транзакция,
+ * движок геймификации и все use cases.
+ *
+ * Платформенные зависимости (SqlDriver, App11Database, GameClock) объявляются
+ * в модулях приложения (androidApp / будущий iosApp). Модуль создаётся заново
+ * функцией [sharedModule], чтобы DI можно было перезапустить (например, после сброса базы).
+ */
+fun sharedModule() = module {
+
+    // ---------- Транзакции и репозитории ----------
+    single<GameTransaction> { SqlDelightGameTransaction(get()) }
+    single<ProfileRepository> { SqlDelightProfileRepository(get()) }
+    single<TaskRepository> { SqlDelightTaskRepository(get()) }
+    single<DayRepository> { SqlDelightDayRepository(get()) }
+    single<ChallengeRepository> { SqlDelightChallengeRepository(get()) }
+    single<AchievementRepository> { SqlDelightAchievementRepository(get()) }
+    single<TreeRepository> { SqlDelightTreeRepository(get()) }
+    single<AlbumRepository> { SqlDelightAlbumRepository(get()) }
+
+    // ---------- Движок геймификации ----------
+    single {
+        GamificationEngine(
+            profile = get(),
+            achievements = get(),
+            tree = get(),
+            tasks = get()
+        )
+    }
+
+    // ---------- Use cases ----------
+    single { InitializeGameUseCase(profile = get(), tree = get(), tx = get()) }
+    single { LogDayUseCase(profile = get(), tasks = get(), days = get(), challenges = get(), engine = get(), tx = get()) }
+    single { CompleteTaskUseCase(profile = get(), tasks = get(), days = get(), engine = get(), tx = get()) }
+    single { AddTaskUseCase(profile = get(), tasks = get()) }
+    single { UpdateTaskUseCase(profile = get(), tasks = get()) }
+    single { DeleteTaskUseCase(profile = get(), tasks = get(), days = get(), engine = get(), tx = get()) }
+    single { FillDemoDataUseCase(profile = get(), tasks = get(), days = get(), challenges = get(), achievements = get(), tree = get(), engine = get(), tx = get()) }
+    single { CreateChallengeUseCase(challenges = get(), tx = get()) }
+    single { AbandonChallengeUseCase(challenges = get(), tx = get()) }
+    single { CheckInChallengeUseCase(profile = get(), challenges = get(), engine = get(), tx = get()) }
+    single { RebirthUseCase(profile = get(), engine = get(), tx = get()) }
+    single { CalculateStreakUseCase() }
+
+    // ---------- Модульная платформа (NumberModule / SettingDescriptor) ----------
+    // ModuleStateStore — платформенный (AppModule: SharedPreferences; будущий iosApp: NSUserDefaults)
+    single { ModuleCatalog.default() }
+    single { ModuleRegistry(catalog = get(), store = get()) }
+}

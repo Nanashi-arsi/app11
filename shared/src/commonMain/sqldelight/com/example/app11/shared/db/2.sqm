@@ -1,0 +1,7 @@
+-- Миграция 2 -> 3 (повторяет Room MIGRATION_2_3): расширенная внешность персонажа.
+-- Новые колонки получают значения по умолчанию, старые данные не меняются.
+ALTER TABLE `user_progress` ADD COLUMN `hairStyle` INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE `user_progress` ADD COLUMN `eyeStyle` INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE `user_progress` ADD COLUMN `mouthStyle` INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE `user_progress` ADD COLUMN `accessory` INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE `user_progress` ADD COLUMN `outfitColor` INTEGER NOT NULL DEFAULT 4282085029;

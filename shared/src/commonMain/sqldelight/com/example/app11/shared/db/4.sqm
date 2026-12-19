@@ -1,0 +1,13 @@
+-- Миграция 4 -> 5 (повторяет Room MIGRATION_4_5): таблица невыполненных вовремя дейликов.
+-- Старые данные не меняются, архив начинает наполняться со следующей смены дня.
+CREATE TABLE IF NOT EXISTS `unfinished_task` (
+    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+    `title` TEXT NOT NULL,
+    `note` TEXT NOT NULL,
+    `type` TEXT NOT NULL,
+    `branch` TEXT NOT NULL,
+    `difficulty` INTEGER NOT NULL,
+    `minutes` INTEGER NOT NULL,
+    `missedDate` TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS `index_unfinished_task_missedDate` ON `unfinished_task` (`missedDate`);

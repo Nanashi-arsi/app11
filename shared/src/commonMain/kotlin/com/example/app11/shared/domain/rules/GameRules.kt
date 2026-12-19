@@ -1,0 +1,236 @@
+package com.example.app11.shared.domain.rules
+
+import com.example.app11.shared.domain.model.TaskType
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.daysUntil
+import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.roundToInt
+import kotlin.math.roundToLong
+
+/**
+ * ВСЯ «ИГРОВАЯ МАТЕМАТИКА» ПРИЛОЖЕНИЯ «11» — ТОЛЬКО В ЭТОМ ФАЙЛЕ.
+ * Чистый Kotlin (commonMain): ни Android, ни java.*, ни платформенных API.
+ * Формулы проверяются тестами в commonTest.
+ *
+ * Хочешь изменить баланс — меняй числа в начале файла, больше нигде.
+ */
+object GameRules {
+
+    // ======================= НАСТРОЙКИ (меняй цифры здесь) =======================
+    const val BASE_XP = 100.0                // базовый опыт для формулы уровней
+    const val LEVEL_POWER = 1.5              // степень роста сложности уровней
+
+    // --- Постоянные баффы (навсегда) ---
+    const val REBIRTH_BONUS = 0.1            // +0.1 к множителю за каждое перерождение
+    const val ACHIEVEMENT_BONUS_EACH = 0.01  // +1% к множителю за каждую ачивку
+
+    // --- Временный бафф после перерождения ---
+    const val REBIRTH_BUFF_BONUS = 0.2       // +20% к опыту
+    const val REBIRTH_BUFF_DAYS = 7          // на 7 дней
+
+    // --- Серия дней подряд ---
+    const val STREAK_BONUS_PER_DAY = 0.01    // +1% к опыту за каждый день серии
+    const val STREAK_BONUS_MAX = 0.20        // но не больше +20%
+
+    // --- Перерождение ---
+    const val FIRST_REBIRTH_LEVEL = 10       // с какого уровня доступно первое перерождение
+    const val REBIRTH_LEVEL_STEP = 5         // каждое следующее — на 5 уровней дальше
+    const val MAX_REBIRTH_LEVEL = 50         // потолок
+
+    // --- Дейлики и челленджи ---
+    const val XP_PER_DIFFICULTY = 5.0        // опыт за 1 балл сложности
+    const val XP_LEVEL_BONUS = 0.02          // дейлики дороже на 2% за каждый уровень
+    const val XP_ROUNDING = 5                // награду округляем до кратного 5
+    const val CHALLENGE_MIN_DAYS = 30        // минимум для «невозможного дейлика»
+    const val CHALLENGE_XP_PER_DAY = 20      // награда = дни × 20
+    const val DAILY_APPEARS_NEXT_DAY = true  // true: новый дейлик появляется только завтра
+
+    // --- Идеальный день ---
+    const val PERFECT_DAY_BONUS_XP = 100     // базовая награда (потом тоже умножается на баффы)
+    const val PERFECT_DAY_MIN_TASKS = 3      // «идеальный день» только если задач на день не меньше 3
+                                             // (иначе его можно получить одной лёгкой задачей)
+
+    // --- Темы оформления ---
+    const val THEME_DEFAULT = "DEFAULT"
+    const val THEME_MATRIX = "MATRIX"
+    const val THEME_AMBER = "AMBER"
+
+    // --- Дерево (толщина и яркость веток) ---
+    const val BRANCH_MIN_WIDTH = 3f          // толщина пустой ветки (в dp)
+    const val BRANCH_MAX_WIDTH = 16f         // максимальная толщина
+    const val BRANCH_WIDTH_PER_TASK = 0.6f   // +0.6 dp за каждую выполненную задачу
+    const val BRANCH_MIN_ALPHA = 0.25f       // яркость пустой ветки
+    const val BRANCH_ALPHA_PER_TASK = 0.04f  // +4% яркости за задачу
+
+    // ======================= ФОРМУЛА 1: опыт для уровня =======================
+    // requiredXp = BASE_XP * level^1.5
+    // Пример: уровень 1 → 100, 2 → 283, 4 → 800, 10 → 3162
+    fun requiredXp(level: Int): Long =
+        (BASE_XP * level.toDouble().pow(LEVEL_POWER)).roundToLong()
+
+    // ======================= ФОРМУЛА 2: постоянный множитель =======================
+    // множитель = 1.0 + 0.1 * перерождения + 0.01 * ачивки
+    // Пример: 2 перерождения и 3 ачивки → 1.0 + 0.2 + 0.03 = 1.23
+    fun passiveMultiplier(rebirths: Int, achievementsCount: Int): Double =
+        1.0 + REBIRTH_BONUS * rebirths + ACHIEVEMENT_BONUS_EACH * achievementsCount
+
+    // ======================= ФОРМУЛА 3: временный бафф =======================
+    // buffExpiryTime — время окончания в миллисекундах (0 = баффа нет).
+    // Если время вышло, бафф «сгорает» и множитель снова равен 1.0.
+    fun isBuffActive(buffExpiryTime: Long, now: Long): Boolean = now < buffExpiryTime
+
+    fun tempMultiplier(buffExpiryTime: Long, now: Long): Double =
+        if (isBuffActive(buffExpiryTime, now)) 1.0 + REBIRTH_BUFF_BONUS else 1.0
+
+    /** Когда закончится бафф, полученный при перерождении прямо сейчас. */
+    fun buffExpiryAfterRebirth(now: Long): Long =
+        now + REBIRTH_BUFF_DAYS * 24L * 60 * 60 * 1000
+
+    /** Сколько миллисекунд осталось у баффа (0, если уже сгорел). */
+    fun buffRemainingMillis(buffExpiryTime: Long, now: Long): Long =
+        (buffExpiryTime - now).coerceAtLeast(0L)
+
+    // ======================= ФОРМУЛА 4: серия дней подряд =======================
+    /** Сколько дней прошло с последнего выполнения (null: выполнений ещё не было). */
+    fun daysSince(lastIso: String?, todayIso: String): Long? =
+        lastIso?.let { LocalDate.parse(it).daysUntil(LocalDate.parse(todayIso)).toLong() }
+
+    /** Новая длина серии в момент выполнения дейлика. */
+    fun nextStreak(streak: Int, daysSinceLast: Long?): Int = when {
+        daysSinceLast == null -> 1                 // самое первое выполнение
+        daysSinceLast <= 0L -> maxOf(streak, 1)    // сегодня уже выполняли
+        daysSinceLast == 1L -> streak + 1          // вчера выполняли: серия растёт
+        else -> 1                                  // был пропуск: начинаем заново
+    }
+
+    /** Серия, которую показываем: если пропущен день, она уже «сгорела». */
+    fun activeStreak(streak: Int, daysSinceLast: Long?): Int =
+        if (daysSinceLast != null && daysSinceLast <= 1L) streak else 0
+
+    /** Серия под угрозой: вчера выполняли, а сегодня ещё нет. */
+    fun streakAtRisk(streak: Int, daysSinceLast: Long?): Boolean =
+        streak > 0 && daysSinceLast == 1L
+
+    /** Множитель серии. Пример: 5 дней → 1.05, 30 дней → 1.20 (максимум). */
+    fun streakMultiplier(streak: Int): Double =
+        1.0 + min(STREAK_BONUS_PER_DAY * streak, STREAK_BONUS_MAX)
+
+    // ======================= ФОРМУЛА 5: ИТОГОВЫЙ ОПЫТ =======================
+    // итог = baseXp * постоянный * временный * множитель серии
+    // Пример: 50 * 1.23 * 1.2 * 1.05 = 77.49 → 77 XP
+    fun finalXp(
+        baseXp: Int, rebirths: Int, achievementsCount: Int,
+        buffExpiryTime: Long, now: Long, streakDays: Int = 0
+    ): Long {
+        val total = baseXp *
+                passiveMultiplier(rebirths, achievementsCount) *
+                tempMultiplier(buffExpiryTime, now) *
+                streakMultiplier(streakDays)
+        return total.roundToLong()
+    }
+
+    // ======================= ФОРМУЛА 6: перерождение =======================
+    // Пример: 1-е → уровень 10, 2-е → 15, 3-е → 20 ... (максимум 50)
+    fun rebirthLevel(rebirths: Int): Int =
+        min(FIRST_REBIRTH_LEVEL + REBIRTH_LEVEL_STEP * rebirths, MAX_REBIRTH_LEVEL)
+
+    /** Доля пути до перерождения от 0 до 1. Пример: уровень 5 из 10 → 0.5 */
+    fun rebirthProgress(level: Int, rebirths: Int): Float =
+        (level.toFloat() / rebirthLevel(rebirths)).coerceIn(0f, 1f)
+
+    // ======================= ФОРМУЛА 7: опыт за дейлик по анкете =======================
+    // raw = 5 * сложность * (0.5 + минуты/60) * коэффициент_типа * (1 + 0.02 * уровень)
+    // потом ограничиваем диапазоном типа и округляем до кратного 5.
+    // Пример: СРЕДНИЙ, сложность 5, 30 мин, уровень 1: 5*5 * 1.0 * 1.0 * 1.02 = 25.5 → 25 XP
+    private fun typeFactor(type: TaskType): Double = when (type) {
+        TaskType.EASY -> 0.8
+        TaskType.MEDIUM -> 1.0
+        TaskType.HARD -> 1.3
+    }
+
+    private fun typeRange(type: TaskType): IntRange = when (type) {
+        TaskType.EASY -> 5..40
+        TaskType.MEDIUM -> 20..90
+        TaskType.HARD -> 60..200
+    }
+
+    fun dailyXp(type: TaskType, difficulty: Int, minutes: Int, playerLevel: Int): Int {
+        val d = difficulty.coerceIn(1, 10)
+        val timeFactor = 0.5 + min(minutes, 120) / 60.0      // от 0.5 до 2.5
+        val levelFactor = 1.0 + XP_LEVEL_BONUS * playerLevel
+        val raw = XP_PER_DIFFICULTY * d * timeFactor * typeFactor(type) * levelFactor
+        val range = typeRange(type)
+        val clamped = raw.coerceIn(range.first.toDouble(), range.last.toDouble())
+        return (clamped / XP_ROUNDING).roundToInt() * XP_ROUNDING
+    }
+
+    // ======================= ФОРМУЛА 8: «невозможный дейлик» =======================
+    // Пример: 30 дней → 600 XP
+    fun challengeReward(days: Int): Int = days * CHALLENGE_XP_PER_DAY
+
+    // ======================= ИДЕАЛЬНЫЙ ДЕНЬ =======================
+    /** Идеальный день: задач на сегодня не меньше минимума и все они выполнены. */
+    fun isPerfectDay(visibleCount: Int, allDone: Boolean): Boolean =
+        visibleCount >= PERFECT_DAY_MIN_TASKS && allDone
+
+    // ======================= КАЛЕНДАРЬ =======================
+    /** Состояние дня для календаря. */
+    enum class DayStatus { NONE, PENDING, MISSED, PARTIAL, FULL }
+
+    /**
+     * Пример: 3 из 3 → FULL (зелёный), 1 из 3 → PARTIAL (жёлтый),
+     * 0 из 3 в прошлом → MISSED (красный), 0 из 3 сегодня → PENDING (день ещё идёт).
+     */
+    fun dayStatus(total: Int, done: Int, isToday: Boolean): DayStatus = when {
+        total <= 0 -> DayStatus.NONE
+        done >= total -> DayStatus.FULL
+        done > 0 -> DayStatus.PARTIAL
+        isToday -> DayStatus.PENDING
+        else -> DayStatus.MISSED
+    }
+
+    // ======================= Добавление опыта и повышение уровней =======================
+    data class XpResult(val level: Int, val currentXp: Long, val levelsGained: Int)
+
+    /** Пока опыта хватает на следующий уровень, повышаем уровень (можно сразу несколько). */
+    fun addXp(level: Int, currentXp: Long, gained: Long): XpResult {
+        var lvl = level
+        var xp = currentXp + gained
+        var up = 0
+        while (xp >= requiredXp(lvl)) {
+            xp -= requiredXp(lvl)
+            lvl++
+            up++
+        }
+        return XpResult(lvl, xp, up)
+    }
+
+    // ======================= ТЕМЫ: сколько «идеальных дней» нужно =======================
+    // DEFAULT — всегда открыта, MATRIX — за 1 идеальный день, AMBER — за 3.
+    fun themeUnlockDays(themeId: String): Int = when (themeId) {
+        THEME_MATRIX -> 1
+        THEME_AMBER -> 3
+        else -> 0
+    }
+
+    fun isThemeUnlocked(themeId: String, perfectDays: Int): Boolean =
+        perfectDays >= themeUnlockDays(themeId)
+
+    // ======================= ДЕРЕВО: толщина и яркость ветки =======================
+    // Пример: 0 задач → 3 dp, 10 задач → 9 dp, 30 задач → 16 dp (максимум)
+    fun branchWidth(tasksDone: Int): Float =
+        (BRANCH_MIN_WIDTH + BRANCH_WIDTH_PER_TASK * tasksDone).coerceAtMost(BRANCH_MAX_WIDTH)
+
+    // Пример: 0 задач → 0.25, 10 задач → 0.65, 19+ задач → 1.0 (максимум)
+    fun branchAlpha(tasksDone: Int): Float =
+        (BRANCH_MIN_ALPHA + BRANCH_ALPHA_PER_TASK * tasksDone).coerceAtMost(1f)
+
+    // ======================= Вспомогательное для отображения =======================
+    /** Множитель → проценты для надписи. Пример: 1.23 → 23, 1.2 → 20 */
+    fun bonusPercent(multiplier: Double): Int = ((multiplier - 1.0) * 100).roundToInt()
+
+    /** Доля заполнения XP-бара от 0 до 1. Пример: 300 из 1000 → 0.3 */
+    fun xpFraction(currentXp: Long, level: Int): Float =
+        (currentXp.toFloat() / requiredXp(level)).coerceIn(0f, 1f)
+}

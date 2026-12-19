@@ -1,0 +1,241 @@
+package com.example.app11.ui
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.app11.i18n.LocalLang
+import com.example.app11.shared.module.ChoiceSetting
+import com.example.app11.shared.module.NumberModule
+import com.example.app11.shared.module.NumberSetting
+import com.example.app11.shared.module.TextSetting
+import com.example.app11.shared.module.ToggleSetting
+import com.example.app11.viewmodel.GameViewModel
+
+/**
+ * Schema-driven блок настроек номер-модуля.
+ *
+ * Поля не перечислены вручную: обходим [NumberModule.settings] и для каждого
+ * [com.example.app11.shared.module.SettingDescriptor] рисуем контрол по его типу
+ * (ToggleSetting / NumberSetting / ChoiceSetting / TextSetting). Заголовки, описания,
+ * диапазоны, варианты и лимиты берутся из дескриптора; значения — из ModuleRegistry.
+ *
+ * @param revision ревизия состояния модулей из GameViewModel.ModuleUiState: меняется после
+ * каждого setValue/setEnabled и заставляет перечитать значения из реестра.
+ * @param onToggle отдельный колбэк для переключателей: UI настроек может сначала
+ * запросить системное разрешение на уведомления, а потом уже писать значение в реестр.
+ */
+@Composable
+fun ModuleSettingsPanel(
+    vm: GameViewModel,
+    module: NumberModule,
+    enabled: Boolean,
+    revision: Long,
+    warning: String?,
+    onEnabledChange: (Boolean) -> Unit,
+    onToggle: (ToggleSetting, Boolean) -> Unit
+) {
+    val lang = LocalLang.current
+
+    Panel {
+        Text(
+            "# ${lang.t("MODULES", "МОДУЛИ")}",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    module.title.resolve(lang),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    module.description.resolve(lang),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Switch(
+                checked = enabled,
+                onCheckedChange = onEnabledChange
+            )
+        }
+        Text(
+            if (enabled) {
+                lang.t(
+                    "> module is enabled: its tabs are visible",
+                    "> модуль включён: его вкладки видны"
+                )
+            } else {
+                lang.t(
+                    "> module is disabled: its tabs are hidden, settings stay available",
+                    "> модуль выключен: его вкладки скрыты, настройки остаются доступны"
+                )
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        if (module.settings.isNotEmpty()) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+            module.settings.forEach { descriptor ->
+                when (descriptor) {
+                    is ToggleSetting -> {
+                        val value = remember(revision) { vm.moduleValue(module.number, descriptor) }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    descriptor.title.resolve(lang),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                descriptor.description?.let {
+                                    Text(
+                                        it.resolve(lang),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            Switch(
+                                checked = value,
+                                onCheckedChange = { onToggle(descriptor, it) }
+                            )
+                        }
+                    }
+
+                    is NumberSetting -> {
+                        val value = remember(revision) { vm.moduleValue(module.number, descriptor) }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    descriptor.title.resolve(lang),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                descriptor.description?.let {
+                                    Text(
+                                        it.resolve(lang),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                OutlinedButton(
+                                    onClick = {
+                                        vm.setModuleValue(module.number, descriptor, value - 1)
+                                    },
+                                    enabled = value > descriptor.range.first,
+                                    modifier = Modifier.size(48.dp),
+                                    contentPadding = PaddingValues(0.dp)
+                                ) {
+                                    Text("-", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                }
+                                Text(
+                                    value.toString().padStart(2, '0'),
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 18.sp,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.widthIn(min = 32.dp)
+                                )
+                                OutlinedButton(
+                                    onClick = {
+                                        vm.setModuleValue(module.number, descriptor, value + 1)
+                                    },
+                                    enabled = value < descriptor.range.last,
+                                    modifier = Modifier.size(48.dp),
+                                    contentPadding = PaddingValues(0.dp)
+                                ) {
+                                    Text("+", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                }
+                            }
+                        }
+                    }
+
+                    is ChoiceSetting -> {
+                        val value = remember(revision) { vm.moduleValue(module.number, descriptor) }
+                        val selectedColor = MaterialTheme.colorScheme.primary
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                descriptor.title.resolve(lang),
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.Bold
+                            )
+                            descriptor.description?.let {
+                                Text(
+                                    it.resolve(lang),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            ChoiceGrid(
+                                options = descriptor.options,
+                                selected = descriptor.options.firstOrNull { it.value == value }
+                                    ?: descriptor.options.first(),
+                                columns = descriptor.options.size.coerceIn(1, 3),
+                                label = { it.label.resolve(lang) },
+                                color = { selectedColor },
+                                onPick = { option ->
+                                    vm.setModuleValue(module.number, descriptor, option.value)
+                                }
+                            )
+                        }
+                    }
+
+                    is TextSetting -> {
+                        val value = remember(revision) { vm.moduleValue(module.number, descriptor) }
+                        OutlinedTextField(
+                            value = value,
+                            onValueChange = { next ->
+                                if (descriptor.validate(next) == null) {
+                                    vm.setModuleValue(module.number, descriptor, next)
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text(descriptor.title.resolve(lang)) },
+                            supportingText = descriptor.description?.let { d ->
+                                {
+                                    Text(
+                                        d.resolve(lang),
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                            },
+                            singleLine = true
+                        )
+                    }
+                }
+            }
+        }
+
+        warning?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodySmall,
+                color = ErrorRed
+            )
+        }
+    }
+}

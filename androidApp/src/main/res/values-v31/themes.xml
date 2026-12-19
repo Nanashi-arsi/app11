@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- На API 31+ системный splash-screen берёт фон из отдельного атрибута.
+         Он появился только в 31, поэтому живёт в values-v31, а не в базовой теме
+         (иначе lint падает с NewApi при minSdk 26). -->
+    <style name="Theme._11" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/app_background</item>
+        <item name="android:colorBackground">@color/app_background</item>
+        <item name="android:windowSplashScreenBackground">@color/app_background</item>
+    </style>
+</resources>

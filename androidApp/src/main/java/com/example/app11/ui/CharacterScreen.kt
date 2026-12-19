@@ -1,0 +1,950 @@
+package com.example.app11.ui
+
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.app11.GameRules
+import com.example.app11.data.*
+import com.example.app11.i18n.LocalLang
+import com.example.app11.i18n.localizedTitle
+import com.example.app11.viewmodel.GameUiState
+import com.example.app11.viewmodel.GameViewModel
+import java.time.LocalDate
+import java.util.Locale
+import kotlin.math.roundToInt
+
+private val Box4 = RoundedCornerShape(4.dp)   // почти квадратные углы = «консольный» вид
+
+/** Красивая запись множителя: 1.23 → "x1.23" (только оформление, не математика). */
+fun fmtMult(x: Double): String = "x" + String.format(Locale.US, "%.2f", x)
+
+/** Рамка-панель в стиле консоли. Её же используем на других экранах. */
+@Composable
+fun Panel(
+    modifier: Modifier = Modifier,
+    borderColor: Color = MaterialTheme.colorScheme.outline,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface, Box4)
+            .border(2.dp, borderColor, Box4)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        content = content
+    )
+}
+
+/** Заголовок блока в стиле комментария: "# ACTIVE_BOOSTS". */
+@Composable
+fun SectionTitle(text: String) {
+    Text("# $text", color = MaterialTheme.colorScheme.primary,
+        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+}
+
+/** Общее окно подтверждения («точно удалить?»). */
+@Composable
+fun ConfirmDialog(title: String, text: String, onYes: () -> Unit, onNo: () -> Unit) {
+    val lang = LocalLang.current
+    ConsoleDialog(
+        title = title,
+        onDismiss = onNo,
+        footer = {
+            TextButton(onClick = onNo) { Text(lang.t("[ NO ]", "[ НЕТ ]")) }
+            TextButton(onClick = onYes) { Text(lang.t("[ YES ]", "[ ДА ]")) }
+        }
+    ) {
+        Text(text)
+    }
+}
+
+// =====================================================================
+//                         ЭКРАН «ПЕРСОНАЖ»
+// =====================================================================
+/**
+ * Экран только рисует. Все числа готовы в state (их посчитал GameRules
+ * через ViewModel), а нажатия передаются в vm.
+ */
+@Composable
+fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
+    val lang = LocalLang.current
+    val p = state.progress
+    var showAvatarDialog by remember { mutableStateOf(false) }
+    var showCalendar by remember { mutableStateOf(false) }
+    var editingTask by remember { mutableStateOf<DailyTask?>(null) }
+    var detailOpen by rememberSaveable { mutableStateOf(false) }
+    val dayLogs by vm.dayLogs.collectAsState()
+
+    // Окно внешности: само открывается при первом запуске, потом — из экрана прокачки
+    if (state.loaded && (!p.avatarChosen || showAvatarDialog)) {
+        AvatarEditDialog(
+            initial = p.toAppearance(),
+            firstRun = !p.avatarChosen,
+            onSave = {
+                vm.setAppearance(it)
+                showAvatarDialog = false
+            },
+            onDismiss = { showAvatarDialog = false }
+        )
+    }
+
+    // Календарь (одна кнопка под аватаром)
+    if (showCalendar && state.todayStr.isNotEmpty()) {
+        CalendarDialog(dayLogs, LocalDate.parse(state.todayStr)) { showCalendar = false }
+    }
+
+    // Окно правки дейлика
+    editingTask?.let { t ->
+        EditDailyDialog(
+            task = t,
+            previewXp = { type, diff, min -> vm.previewXp(type, diff, min) },
+            onSave = { title, note, type, branch, diff, min ->
+                vm.editDaily(t, title, note, type, branch, diff, min)
+                editingTask = null
+            },
+            onDismiss = { editingTask = null }
+        )
+    }
+
+    // Нажатие на персонажа открывает отдельный экран прокачки (Back закрывает его)
+    if (detailOpen) {
+        CharacterDetailScreen(state, vm, onBack = { detailOpen = false })
+        return
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        // --- Шапка: аватар СЛЕВА, уровень и задачи СПРАВА в виде заполняющихся шкал ---
+        item {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                // Левая колонка: персонаж и календарь
+                Column(
+                    Modifier.width(138.dp),
+                    horizontalAlignment = Alignment.Start
+                ) {
+                    AvatarView(
+                        gender = p.gender, skinColor = p.skinColor, hairColor = p.hairColor,
+                        hairStyle = p.hairStyle, eyeStyle = p.eyeStyle,
+                        mouthStyle = p.mouthStyle, accessory = p.accessory,
+                        outfitColor = p.outfitColor,
+                        modifier = Modifier.size(138.dp).clickable { detailOpen = true }
+                    )
+                    Text(
+                        lang.t("> tap: leveling, look, tree", "> нажми: прокачка, вид, дерево"),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 10.sp, lineHeight = 12.sp
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    OutlinedButton(
+                        onClick = { showCalendar = true },
+                        enabled = state.todayStr.isNotEmpty(),
+                        shape = Box4,
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)
+                    ) {
+                        Text(
+                            lang.t("[ CALENDAR ]", "[ КАЛЕНДАРЬ ]"),
+                            fontSize = 11.sp, maxLines = 1
+                        )
+                    }
+                }
+
+                // Правая колонка: шкала уровня и шкала задач
+                Column(
+                    Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    CompactStatus(state)
+                    TaskSummary(state)
+                }
+            }
+        }
+
+        // --- Дейлики на сегодня ---
+        item { SectionTitle(lang.t("DAILY_TASKS", "ДЕЙЛИКИ_НА_СЕГОДНЯ")) }
+        if (state.todayTasks.isEmpty()) {
+            item {
+                Text(
+                    lang.t("> no tasks for today. create one below", "> на сегодня задач нет. создай ниже"),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        } else {
+            item {
+                Text(
+                    lang.t(
+                        "> edit with the pencil, delete with the trash. new tasks start tomorrow.",
+                        "> правка — карандаш, удаление — корзина. новые задачи стартуют завтра."
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        items(state.todayTasks, key = { it.id }) { task ->
+            DailyCard(
+                task = task,
+                xp = vm.displayXp(task),                    // с учётом всех баффов и серии
+                onComplete = { vm.completeDaily(task) },
+                onEdit = { editingTask = task },
+                onDelete = { vm.deleteDaily(task) }
+            )
+        }
+
+        // --- «Невозможный дейлик»: живёт вместе с дейликами, но со своей настройкой ---
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                SectionTitle(lang.t("IMPOSSIBLE_TASK", "НЕВОЗМОЖНАЯ_ЗАДАЧА"))
+                Text(
+                    lang.t(
+                        "> one long-term action: check in once a day, keep the chain alive",
+                        "> одно долгосрочное действие: отмечайся раз в день и не рви цепочку"
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        item {
+            val c = state.challenge
+            if (c != null) {
+                ChallengeCard(
+                    c, state.todayStr,
+                    onCheckIn = { vm.checkInChallenge() },
+                    onAbandon = { vm.abandonChallenge() }
+                )
+            } else {
+                ChallengeForm(state.challengeMinDays, onCreate = { t, b, d -> vm.createChallenge(t, b, d) })
+            }
+        }
+
+        // Задачи, которые появятся в следующие дни: их тоже видно, можно править и удалять
+        if (state.upcomingTasks.isNotEmpty()) {
+            item {
+                Text(
+                    lang.t("> QUEUED_TASKS (start later)", "> ЗАДАЧИ_В_ОЧЕРЕДИ (стартуют позже)"),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            items(state.upcomingTasks, key = { it.id }) { task ->
+                UpcomingCard(
+                    task = task,
+                    onEdit = { editingTask = task },
+                    onDelete = { vm.deleteDaily(task) }
+                )
+            }
+        }
+
+        // --- Анкета нового дейлика ---
+        item { SectionTitle(lang.t("NEW_TASK", "НОВАЯ_ЗАДАЧА")) }
+        item {
+            NewDailyForm(
+                previewXp = { type, diff, min -> vm.previewXp(type, diff, min) },
+                onCreate = { title, note, type, branch, diff, min ->
+                    vm.createDaily(title, note, type, branch, diff, min)
+                }
+            )
+        }
+    }
+}
+
+/** Сводка справа от аватара: уровень и XP-шкала. Полная — в CharacterDetailScreen. */
+@Composable
+private fun CompactStatus(state: GameUiState) {
+    val lang = LocalLang.current
+    val p = state.progress
+    val progress by animateFloatAsState(
+        targetValue = state.xpFraction, animationSpec = tween(700), label = "xpCompact"
+    )
+    Panel(borderColor = MaterialTheme.colorScheme.primary) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "${lang.t("LVL", "УР.")} ${p.level}",
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                "${lang.t("STREAK", "СЕРИЯ")}: ${state.streak}${lang.t("d", "д")}",
+                style = MaterialTheme.typography.labelMedium
+            )
+        }
+        LinearProgressIndicator(
+            progress = { progress },
+            modifier = Modifier.fillMaxWidth().height(12.dp),
+            trackColor = MaterialTheme.colorScheme.surfaceVariant
+        )
+        Text(
+            "XP ${p.currentXp}/${state.requiredXp}  |  ${lang.t("REBIRTHS", "ПЕРЕРОЖДЕНИЯ")}: ${p.rebirths}  |  ${fmtMult(state.totalMultiplier)}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (state.clockTampered) {
+            Text(
+                lang.t(
+                    "[WARNING]: system time changed — the game runs on real time",
+                    "[WARNING]: системное время изменено — игра идёт по реальному времени"
+                ),
+                style = MaterialTheme.typography.bodySmall, color = ErrorRed
+            )
+        }
+    }
+}
+
+/** Сводка по задачам дня в виде заполняющейся шкалы (справа от аватара). */
+@Composable
+private fun TaskSummary(state: GameUiState) {
+    val lang = LocalLang.current
+    val total = state.todayTasks.size
+    val done = state.todayTasks.count { it.isDone }
+    val queued = state.upcomingTasks.size
+    val fraction = if (total == 0) 0f else done.toFloat() / total
+    val progress by animateFloatAsState(
+        targetValue = fraction, animationSpec = tween(700), label = "tasksBar"
+    )
+    Panel(borderColor = taskColor(TaskType.EASY)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "${lang.t("TASKS", "ЗАДАЧИ")}: $done / $total",
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                if (queued > 0) lang.t("queued: $queued", "в очереди: $queued")
+                else lang.t("queued: 0", "в очереди: 0"),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        LinearProgressIndicator(
+            progress = { progress },
+            modifier = Modifier.fillMaxWidth().height(10.dp),
+            color = taskColor(TaskType.EASY),
+            trackColor = MaterialTheme.colorScheme.surfaceVariant
+        )
+    }
+}
+
+// ---------------------------------------------------------------------
+@Composable
+fun StatusPanel(state: GameUiState) {
+    val lang = LocalLang.current
+    val p = state.progress
+    // Плавное заполнение XP-бара
+    val progress by animateFloatAsState(
+        targetValue = state.xpFraction, animationSpec = tween(700), label = "xp"
+    )
+    // «Дыхание» строки серии: заметно с 3 дней подряд
+    val pulse by rememberInfiniteTransition(label = "streak").animateFloat(
+        initialValue = 0.55f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "pulse"
+    )
+    Panel {
+        Text("${lang.t("USER_LEVEL", "УРОВЕНЬ")}: ${p.level}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text("${lang.t("REBIRTHS", "ПЕРЕРОЖДЕНИЯ")}: ${p.rebirths}", style = MaterialTheme.typography.titleMedium)
+        Text("XP: ${p.currentXp}/${state.requiredXp}", style = MaterialTheme.typography.titleMedium)
+        LinearProgressIndicator(
+            progress = { progress },
+            modifier = Modifier.fillMaxWidth().height(14.dp),
+            trackColor = MaterialTheme.colorScheme.surfaceVariant
+        )
+        Text(
+            "${lang.t("STREAK", "СЕРИЯ")}: ${state.streak} ${lang.t("DAYS", "ДНЕЙ")}  (${lang.t("best", "рекорд")} ${state.bestStreak})",
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.alpha(if (state.streak >= 3) pulse else 1f)
+        )
+        if (state.streakAtRisk) {
+            Text(
+                lang.t(
+                    "[WARNING]: complete a task today or the streak resets",
+                    "[WARNING]: выполни задачу сегодня, иначе серия сбросится"
+                ),
+                style = MaterialTheme.typography.bodySmall, color = ErrorRed
+            )
+        }
+        if (state.clockTampered) {
+            // Сработала защита от перевода системного времени (см. ClockGuard)
+            Text(
+                lang.t(
+                    "[WARNING]: system time changed — the game runs on real time",
+                    "[WARNING]: системное время изменено — игра идёт по реальному времени"
+                ),
+                style = MaterialTheme.typography.bodySmall, color = ErrorRed
+            )
+        }
+        Text(
+            "${lang.t("MULTIPLIER", "МНОЖИТЕЛЬ")}: ${fmtMult(state.totalMultiplier)}  " +
+                    "(${lang.t("passive", "постоянный")} ${fmtMult(state.passiveMultiplier)} * " +
+                    "${lang.t("temp", "временный")} ${fmtMult(state.tempMultiplier)})",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+/** Блок ACTIVE_BOOSTS: список баффов с таймерами. */
+@Composable
+fun BoostsPanel(state: GameUiState) {
+    val lang = LocalLang.current
+    Panel(borderColor = MaterialTheme.colorScheme.primary) {
+        Text(lang.t("ACTIVE_BOOSTS", "АКТИВНЫЕ_БАФФЫ"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        state.boosts.forEach { b ->
+            Text("[${lang.t("BUFF ACTIVE", "БАФФ АКТИВЕН")}]: ${b.name} ${b.bonusText}", style = MaterialTheme.typography.bodyMedium)
+            if (b.timer != null) {
+                Text("  ${lang.t("TIMER", "ТАЙМЕР")}: ${b.timer}", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary)
+            }
+        }
+        if (state.boosts.none { it.name == "REBIRTH_BUFF" }) {
+            Text(
+                lang.t(
+                    "> temporary buff: none. do a REBIRTH to get +20% XP for 7 days",
+                    "> временного баффа нет. сделай ПЕРЕРОЖДЕНИЕ, чтобы получить +20% XP на 7 дней"
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+// ---------------------------------------------------------------------
+@Composable
+fun DailyCard(task: DailyTask, xp: Long, onComplete: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
+    val lang = LocalLang.current
+    val color = taskColor(task.type)
+    var ask by remember { mutableStateOf(false) }
+
+    if (ask) {
+        ConfirmDialog(
+            lang.t("> DELETE_TASK?", "> УДАЛИТЬ_ЗАДАЧУ?"), task.title,
+            onYes = { ask = false; onDelete() }, onNo = { ask = false }
+        )
+    }
+
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface, Box4)
+            .border(2.dp, color, Box4)
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Checkbox(
+            checked = task.isDone,
+            onCheckedChange = { if (!task.isDone) onComplete() },   // повторно нажать нельзя
+            colors = CheckboxDefaults.colors(checkedColor = color, uncheckedColor = color, checkmarkColor = Color.Black)
+        )
+        Column(Modifier.weight(1f)) {
+            Text(
+                task.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                textDecoration = if (task.isDone) TextDecoration.LineThrough else TextDecoration.None
+            )
+            Text(
+                "${task.type.localizedTitle(lang)} | ${task.branch.localizedTitle(lang)} | ${task.minutes} ${lang.t("MIN", "МИН")}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (task.note.isNotBlank()) {
+                Text(task.note, style = MaterialTheme.typography.bodySmall, maxLines = 2,
+                    overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Text("+$xp XP", color = color, fontWeight = FontWeight.Bold)
+        if (!task.isDone) {
+            IconButton(onClick = onEdit) {
+                GlyphIcon(
+                    Glyph.PENCIL, sizeDp = 18.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    contentDescription = lang.t("edit task", "редактировать задачу")
+                )
+            }
+        }
+        IconButton(onClick = { ask = true }) {
+            GlyphIcon(
+                Glyph.TRASH, sizeDp = 18.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                contentDescription = lang.t("delete task", "удалить задачу")
+            )
+        }
+    }
+}
+
+/**
+ * Карточка дейлика, который ещё не «наступил» (startDate в будущем).
+ * Отметить его нельзя, но он виден, и его можно поправить или удалить,
+ * чтобы ошибочно созданная задача не висела невидимой до своей даты.
+ */
+@Composable
+fun UpcomingCard(task: DailyTask, onEdit: () -> Unit, onDelete: () -> Unit) {
+    val lang = LocalLang.current
+    val color = taskColor(task.type)
+    var ask by remember { mutableStateOf(false) }
+    if (ask) {
+        ConfirmDialog(
+            lang.t("> DELETE_TASK?", "> УДАЛИТЬ_ЗАДАЧУ?"), task.title,
+            onYes = { ask = false; onDelete() }, onNo = { ask = false }
+        )
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface, Box4)
+            .border(2.dp, color.copy(alpha = 0.5f), Box4)
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f).padding(start = 8.dp)) {
+            Text(task.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(
+                "${task.type.localizedTitle(lang)} | ${task.branch.localizedTitle(lang)} | ${task.minutes} ${lang.t("MIN", "МИН")}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (task.note.isNotBlank()) {
+                Text(task.note, style = MaterialTheme.typography.bodySmall, maxLines = 2,
+                    overflow = TextOverflow.Ellipsis)
+            }
+            Text(
+                "${lang.t("starts", "старт")}: ${task.startDate}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+        IconButton(onClick = onEdit) {
+            GlyphIcon(
+                Glyph.PENCIL, sizeDp = 18.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                contentDescription = lang.t("edit task", "редактировать задачу")
+            )
+        }
+        IconButton(onClick = { ask = true }) {
+            GlyphIcon(
+                Glyph.TRASH, sizeDp = 18.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                contentDescription = lang.t("delete task", "удалить задачу")
+            )
+        }
+    }
+}
+
+/** Окно правки дейлика: те же поля, что в анкете. Награда пересчитывается «вживую». */
+@Composable
+fun EditDailyDialog(
+    task: DailyTask,
+    previewXp: (TaskType, Int, Int) -> Int,
+    onSave: (String, String, TaskType, Branch, Int, Int) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val lang = LocalLang.current
+    var title by remember(task.id) { mutableStateOf(task.title) }
+    var note by remember(task.id) { mutableStateOf(task.note) }
+    var type by remember(task.id) { mutableStateOf(task.type) }
+    var branch by remember(task.id) { mutableStateOf(task.branch) }
+    var difficulty by remember(task.id) { mutableFloatStateOf(task.difficulty.toFloat()) }
+    var minutes by remember(task.id) { mutableFloatStateOf(task.minutes.toFloat()) }
+    val xp = previewXp(type, difficulty.roundToInt(), minutes.roundToInt())
+
+    ConsoleDialog(
+        title = lang.t("> EDIT_TASK", "> РЕДАКТИРОВАТЬ_ЗАДАЧУ"),
+        onDismiss = onDismiss,
+        footer = {
+            TextButton(onClick = onDismiss) { Text(lang.t("[ CANCEL ]", "[ ОТМЕНА ]")) }
+            TextButton(
+                onClick = {
+                    onSave(title.trim(), note.trim(), type, branch, difficulty.roundToInt(), minutes.roundToInt())
+                },
+                enabled = title.isNotBlank()
+            ) { Text(lang.t("[ SAVE ]", "[ СОХРАНИТЬ ]")) }
+        }
+    ) {
+        OutlinedTextField(
+            value = title, onValueChange = { title = it }, singleLine = true,
+            label = { Text(lang.t("task name", "название задачи")) },
+            isError = title.isBlank(),
+            supportingText = if (title.isBlank()) {
+                { Text(lang.t("name is required", "нужно название")) }
+            } else null
+        )
+        OutlinedTextField(
+            value = note, onValueChange = { note = it },
+            label = { Text(lang.t("description (optional)", "описание (необязательно)")) },
+            modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 4
+        )
+        ChoiceGrid(TaskType.entries, type, 3, { it.localizedTitle(lang) }, ::taskColor) { type = it }
+        ChoiceGrid(Branch.entries, branch, 2, { it.localizedTitle(lang) }, ::branchColor, { it.glyph }) { branch = it }
+        Text("${lang.t("DIFFICULTY", "СЛОЖНОСТЬ")}: ${difficulty.roundToInt()}/10", style = MaterialTheme.typography.labelLarge)
+        Slider(value = difficulty, onValueChange = { difficulty = it }, valueRange = 1f..10f, steps = 8)
+        Text("${lang.t("TIME", "ВРЕМЯ")}: ${minutes.roundToInt()} ${lang.t("MIN", "МИН")}", style = MaterialTheme.typography.labelLarge)
+        Slider(value = minutes, onValueChange = { minutes = it }, valueRange = 5f..120f, steps = 22)
+        Text(
+            "${lang.t("REWARD_BASE", "БАЗОВАЯ_НАГРАДА")}: ~$xp XP",
+            color = taskColor(type), fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+/** АНКЕТА нового дейлика: название, описание, тип, ветвь, сложность, время. Награда считается «вживую». */
+@Composable
+fun NewDailyForm(
+    previewXp: (TaskType, Int, Int) -> Int,
+    onCreate: (String, String, TaskType, Branch, Int, Int) -> Unit
+) {
+    val lang = LocalLang.current
+    var title by remember { mutableStateOf("") }
+    var note by remember { mutableStateOf("") }
+    var type by remember { mutableStateOf(TaskType.EASY) }
+    var branch by remember { mutableStateOf(Branch.STUDY) }
+    var difficulty by remember { mutableFloatStateOf(3f) }
+    var minutes by remember { mutableFloatStateOf(30f) }
+
+    // Формула лежит в GameRules, экран только вызывает её через ViewModel
+    val xp = previewXp(type, difficulty.roundToInt(), minutes.roundToInt())
+
+    Panel {
+        OutlinedTextField(
+            value = title, onValueChange = { title = it }, singleLine = true,
+            label = { Text(lang.t("task name", "название задачи")) }, modifier = Modifier.fillMaxWidth(),
+            isError = title.isBlank(),
+            supportingText = if (title.isBlank()) {
+                { Text(lang.t("name is required", "нужно название")) }
+            } else null
+        )
+        OutlinedTextField(
+            value = note, onValueChange = { note = it },
+            label = { Text(lang.t("description (optional)", "описание (необязательно)")) },
+            modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 4
+        )
+        Text(lang.t("TYPE", "ТИП"), style = MaterialTheme.typography.labelLarge)
+        ChoiceGrid(TaskType.entries, type, 3, { it.localizedTitle(lang) }, ::taskColor) { type = it }
+
+        Text(lang.t("BRANCH", "ВЕТВЬ"), style = MaterialTheme.typography.labelLarge)
+        ChoiceGrid(Branch.entries, branch, 2, { it.localizedTitle(lang) }, ::branchColor, { it.glyph }) { branch = it }
+
+        Text("${lang.t("DIFFICULTY", "СЛОЖНОСТЬ")}: ${difficulty.roundToInt()}/10", style = MaterialTheme.typography.labelLarge)
+        Slider(value = difficulty, onValueChange = { difficulty = it }, valueRange = 1f..10f, steps = 8)
+
+        Text("${lang.t("TIME", "ВРЕМЯ")}: ${minutes.roundToInt()} ${lang.t("MIN", "МИН")}", style = MaterialTheme.typography.labelLarge)
+        Slider(value = minutes, onValueChange = { minutes = it }, valueRange = 5f..120f, steps = 22)
+
+        Text(
+            "${lang.t("REWARD_BASE", "БАЗОВАЯ_НАГРАДА")}: ~$xp XP (${lang.t("before buffs", "до баффов")})",
+            color = taskColor(type), fontWeight = FontWeight.Bold
+        )
+
+        Button(
+            onClick = {
+                onCreate(title.trim(), note.trim(), type, branch, difficulty.roundToInt(), minutes.roundToInt())
+                // Сбрасываем анкету, чтобы случайно не создать дубль
+                title = ""
+                note = ""
+                difficulty = 3f
+                minutes = 30f
+            },
+            enabled = title.isNotBlank(),
+            shape = Box4,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+        ) { Text(lang.t("[ CREATE TASK ]", "[ СОЗДАТЬ ЗАДАЧУ ]")) }
+    }
+}
+
+/** Универсальный выбор одного варианта кнопками (тип дейлика, ветвь дерева, тема, MBTI). */
+@Composable
+fun <T> ChoiceGrid(
+    options: List<T>, selected: T, columns: Int,
+    label: (T) -> String, color: (T) -> Color,
+    glyph: (T) -> Glyph? = { null },
+    onPick: (T) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        options.chunked(columns).forEach { rowItems ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                rowItems.forEach { o ->
+                    val sel = o == selected
+                    Button(
+                        onClick = { onPick(o) },
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        shape = Box4,
+                        contentPadding = PaddingValues(4.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (sel) color(o) else MaterialTheme.colorScheme.surfaceVariant,
+                            contentColor = if (sel) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            glyph(o)?.let {
+                                GlyphIcon(
+                                    it, sizeDp = 16.dp,
+                                    tint = if (sel) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Text(label(o), maxLines = 1, fontSize = 13.sp)
+                        }
+                    }
+                }
+                // Если в строке меньше кнопок, чем колонок, добавляем пустое место
+                repeat(columns - rowItems.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------
+// Выбор внешности (пол, кожа, волосы, мимика, аксессуары, одежда)
+private val SkinPalette = listOf(0xFFFFDBB4, 0xFFF1C27D, 0xFFE0AC69, 0xFFC68642, 0xFF8D5524, 0xFF5C3A21)
+private val HairPalette = listOf(0xFF2B1B17, 0xFF6B4423, 0xFFE6C068, 0xFFC0392B, 0xFF9E9E9E, 0xFF5B5BD6)
+private val OutfitPalette = listOf(0xFF3B6EA5, 0xFF2EAD5B, 0xFFB46BFF, 0xFFE5484D, 0xFFE8B100, 0xFF374151)
+
+private val HairStylesEn = listOf("SHORT", "LONG", "BOB", "CURLY", "BUZZ")
+private val HairStylesRu = listOf("КОРОТКИЕ", "ДЛИННЫЕ", "КАРЕ", "КУДРИ", "ЁЖИК")
+private val EyeStylesEn = listOf("NORMAL", "HAPPY", "CALM", "WINK", "SURPRISED")
+private val EyeStylesRu = listOf("ОБЫЧНЫЕ", "ВЕСЁЛЫЕ", "СПОКОЙНЫЕ", "ПОДМИГ", "УДИВЛЕНИЕ")
+private val MouthStylesEn = listOf("SMILE", "NEUTRAL", "SMIRK", "OPEN")
+private val MouthStylesRu = listOf("УЛЫБКА", "НЕЙТРАЛЬНЫЙ", "УХМЫЛКА", "ОТКРЫТ")
+private val AccessoriesEn = listOf("NONE", "GLASSES", "HEADPHONES", "CAP", "EARRINGS", "MASK")
+private val AccessoriesRu = listOf("НЕТ", "ОЧКИ", "НАУШНИКИ", "КЕПКА", "СЕРЬГИ", "МАСКА")
+
+@Composable
+fun AvatarEditDialog(
+    initial: Appearance,
+    firstRun: Boolean,
+    onSave: (Appearance) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val lang = LocalLang.current
+    var gender by remember(initial) { mutableStateOf(initial.gender) }
+    var skin by remember(initial) { mutableStateOf(initial.skinColor) }
+    var hair by remember(initial) { mutableStateOf(initial.hairColor) }
+    var hairStyle by remember(initial) { mutableIntStateOf(initial.hairStyle) }
+    var eyeStyle by remember(initial) { mutableIntStateOf(initial.eyeStyle) }
+    var mouthStyle by remember(initial) { mutableIntStateOf(initial.mouthStyle) }
+    var accessory by remember(initial) { mutableIntStateOf(initial.accessory) }
+    var outfit by remember(initial) { mutableStateOf(initial.outfitColor) }
+
+    val preview = Appearance(
+        gender = gender, skinColor = skin, hairColor = hair, hairStyle = hairStyle,
+        eyeStyle = eyeStyle, mouthStyle = mouthStyle, accessory = accessory, outfitColor = outfit
+    )
+    val accent = MaterialTheme.colorScheme.primary
+    val hairNames = if (lang == com.example.app11.i18n.Lang.RU) HairStylesRu else HairStylesEn
+    val eyeNames = if (lang == com.example.app11.i18n.Lang.RU) EyeStylesRu else EyeStylesEn
+    val mouthNames = if (lang == com.example.app11.i18n.Lang.RU) MouthStylesRu else MouthStylesEn
+    val accessoryNames = if (lang == com.example.app11.i18n.Lang.RU) AccessoriesRu else AccessoriesEn
+
+    ConsoleDialog(
+        title = if (firstRun) lang.t("> CREATE_CHARACTER", "> СОЗДАНИЕ_ПЕРСОНАЖА")
+        else lang.t("> EDIT_CHARACTER", "> РЕДАКТИРОВАТЬ_ПЕРСОНАЖА"),
+        onDismiss = onDismiss,
+        // При первом запуске закрыть окно нельзя: нужно выбрать внешность
+        dismissible = !firstRun,
+        footer = {
+            TextButton(onClick = { onSave(preview) }) { Text(lang.t("[ OK ]", "[ ОК ]")) }
+        }
+    ) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            AvatarView(
+                gender = preview.gender, skinColor = preview.skinColor,
+                hairColor = preview.hairColor, hairStyle = preview.hairStyle,
+                eyeStyle = preview.eyeStyle, mouthStyle = preview.mouthStyle,
+                accessory = preview.accessory, outfitColor = preview.outfitColor,
+                modifier = Modifier.size(124.dp)                    // предпросмотр
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("male" to lang.t("MALE", "МУЖСКОЙ"), "female" to lang.t("FEMALE", "ЖЕНСКИЙ")).forEach { (g, name) ->
+                if (gender == g) Button(onClick = { gender = g }, shape = Box4) { Text(name) }
+                else OutlinedButton(onClick = { gender = g }, shape = Box4) { Text(name) }
+            }
+        }
+
+        Text(lang.t("SKIN", "КОЖА"), style = MaterialTheme.typography.labelLarge)
+        ColorRow(SkinPalette, skin) { skin = it }
+
+        Text(lang.t("HAIR COLOR", "ЦВЕТ ВОЛОС"), style = MaterialTheme.typography.labelLarge)
+        ColorRow(HairPalette, hair) { hair = it }
+
+        Text(lang.t("HAIR STYLE", "ПРИЧЁСКА"), style = MaterialTheme.typography.labelLarge)
+        ChoiceGrid(
+            (0..4).toList(), hairStyle, 3, { hairNames[it] }, { accent }
+        ) { hairStyle = it }
+
+        Text(lang.t("EYES", "ГЛАЗА"), style = MaterialTheme.typography.labelLarge)
+        ChoiceGrid(
+            (0..4).toList(), eyeStyle, 3, { eyeNames[it] }, { accent }
+        ) { eyeStyle = it }
+
+        Text(lang.t("MOUTH", "РОТ"), style = MaterialTheme.typography.labelLarge)
+        ChoiceGrid(
+            (0..3).toList(), mouthStyle, 2, { mouthNames[it] }, { accent }
+        ) { mouthStyle = it }
+
+        Text(lang.t("ACCESSORY", "АКСЕССУАР"), style = MaterialTheme.typography.labelLarge)
+        ChoiceGrid(
+            (0..5).toList(), accessory, 3, { accessoryNames[it] }, { accent }
+        ) { accessory = it }
+
+        Text(lang.t("OUTFIT", "ОДЕЖДА"), style = MaterialTheme.typography.labelLarge)
+        ColorRow(OutfitPalette, outfit) { outfit = it }
+    }
+}
+
+@Composable
+private fun ColorRow(colors: List<Long>, selected: Long, onPick: (Long) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        colors.forEach { c ->
+            val isSel = c == selected
+            Box(
+                Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(Color(c))
+                    .border(
+                        if (isSel) 3.dp else 1.dp,
+                        if (isSel) MaterialTheme.colorScheme.primary else Color.Gray,
+                        CircleShape
+                    )
+                    .clickable { onPick(c) }
+            )
+        }
+    }
+}
+
+// =====================================================================
+//            «НЕВОЗМОЖНАЯ ЗАДАЧА» (живёт рядом с дейликами)
+// =====================================================================
+/**
+ * Карточка активного испытания: прогресс-шкала, отметка раз в сутки и отмена.
+ * Настройка та же, что была раньше: check-in не чаще одного раза в день,
+ * отметка назад по дате заблокирована.
+ */
+@Composable
+fun ChallengeCard(c: Challenge, todayStr: String, onCheckIn: () -> Unit, onAbandon: () -> Unit) {
+    val lang = LocalLang.current
+    val progress by animateFloatAsState(
+        targetValue = c.daysDone.toFloat() / c.durationDays, animationSpec = tween(700), label = "ch"
+    )
+    var confirm by remember { mutableStateOf(false) }
+    if (confirm) {
+        ConfirmDialog(
+            lang.t("> ABORT_CHALLENGE?", "> ОТМЕНИТЬ_ИСПЫТАНИЕ?"),
+            lang.t(
+                "Progress ${c.daysDone}/${c.durationDays} will be lost.",
+                "Прогресс ${c.daysDone}/${c.durationDays} будет потерян."
+            ),
+            onYes = { confirm = false; onAbandon() }, onNo = { confirm = false }
+        )
+    }
+    // Та же проверка, что и в репозитории: отметка «сегодня или раньше уже отмеченного»
+    // недоступна (защита от перевода даты назад).
+    // Локальная копия: свойство из другого модуля не подлежит smart cast
+    val lastCheck = c.lastCheckDate
+    val alreadyChecked = lastCheck != null && todayStr <= lastCheck
+
+    Panel(borderColor = ChallengeColor) {
+        Text(c.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(
+            "${lang.t("BRANCH", "ВЕТВЬ")}: ${c.branch.localizedTitle(lang)}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        LinearProgressIndicator(
+            progress = { progress }, color = ChallengeColor,
+            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            modifier = Modifier.fillMaxWidth().height(12.dp)
+        )
+        Text(
+            "${lang.t("DAY", "ДЕНЬ")} ${c.daysDone}/${c.durationDays}  |  " +
+                    "${lang.t("REWARD", "НАГРАДА")}: ${c.rewardXp} XP (${lang.t("base", "база")})",
+            style = MaterialTheme.typography.bodySmall
+        )
+        Button(
+            onClick = onCheckIn,
+            enabled = !alreadyChecked,                   // отмечать можно раз в сутки
+            shape = Box4,
+            colors = ButtonDefaults.buttonColors(containerColor = ChallengeColor, contentColor = Color.Black),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+        ) {
+            Text(
+                if (alreadyChecked) lang.t("[ CHECKED TODAY ]", "[ ОТМЕЧЕНО СЕГОДНЯ ]")
+                else lang.t("[ CHECK-IN DAY ]", "[ ОТМЕТИТЬ ДЕНЬ ]")
+            )
+        }
+        TextButton(onClick = { confirm = true }) {
+            Text(lang.t("[ ABORT ]", "[ ОТМЕНИТЬ ]"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** Форма запуска нового испытания. Минимум дней задаёт GameRules через state. */
+@Composable
+fun ChallengeForm(minDays: Int, onCreate: (String, Branch, String) -> Unit) {
+    val lang = LocalLang.current
+    var title by remember { mutableStateOf("") }
+    var days by remember { mutableStateOf(minDays.toString()) }
+    var branch by remember { mutableStateOf(Branch.SPORT) }
+    Panel(borderColor = ChallengeColor) {
+        Text(
+            lang.t(
+                "> no active challenge. start one (min $minDays days)",
+                "> активного испытания нет. запусти одно (минимум $minDays дней)"
+            ),
+            style = MaterialTheme.typography.bodyMedium
+        )
+        OutlinedTextField(
+            value = title, onValueChange = { title = it }, singleLine = true,
+            label = { Text(lang.t("30 days without social media", "30 дней без соцсетей")) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = days, onValueChange = { days = it.filter(Char::isDigit) }, singleLine = true,
+            label = { Text(lang.t("days (min $minDays)", "дней (минимум $minDays)")) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth()
+        )
+        ChoiceGrid(
+            Branch.entries, branch, 2,
+            { it.localizedTitle(lang) }, ::branchColor, { it.glyph }
+        ) { branch = it }
+        Button(
+            onClick = { onCreate(title, branch, days); title = "" },
+            shape = Box4,
+            colors = ButtonDefaults.buttonColors(containerColor = ChallengeColor, contentColor = Color.Black),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+        ) { Text(lang.t("[ START CHALLENGE ]", "[ ЗАПУСТИТЬ ИСПЫТАНИЕ ]")) }
+    }
+}

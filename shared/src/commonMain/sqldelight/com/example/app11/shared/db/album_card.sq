@@ -1,0 +1,30 @@
+-- Карточка-рамочка на бесконечном поле альбома.
+CREATE TABLE album_card (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    albumId INTEGER NOT NULL REFERENCES album(id) ON DELETE CASCADE,
+    text TEXT NOT NULL,
+    description TEXT NOT NULL,
+    x REAL NOT NULL,
+    y REAL NOT NULL
+);
+
+CREATE INDEX index_album_card_albumId ON album_card(albumId);
+
+selectByAlbum:
+SELECT id, albumId, text, description, x, y FROM album_card WHERE albumId = ?;
+
+insert:
+INSERT INTO album_card(albumId, text, description, x, y) VALUES (?, ?, ?, ?, ?);
+
+lastInsertId:
+SELECT last_insert_rowid() AS lastId;
+
+updateById:
+UPDATE album_card SET albumId = ?, text = ?, description = ?, x = ?, y = ? WHERE id = ?;
+
+deleteById:
+DELETE FROM album_card WHERE id = ?;
+
+-- Двигаем карточку: пишем только новые координаты
+moveCard:
+UPDATE album_card SET x = ?, y = ? WHERE id = ?;

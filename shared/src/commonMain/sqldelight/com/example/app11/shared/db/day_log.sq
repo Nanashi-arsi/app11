@@ -1,0 +1,18 @@
+-- История дня для календаря: сколько было задач и сколько выполнено.
+CREATE TABLE day_log (
+    date TEXT NOT NULL PRIMARY KEY,
+    total INTEGER NOT NULL,
+    done INTEGER NOT NULL
+);
+
+selectAll:
+SELECT date, total, done FROM day_log;
+
+selectByDate:
+SELECT date, total, done FROM day_log WHERE date = ?;
+
+countAll:
+SELECT COUNT(*) FROM day_log;
+
+upsert:
+INSERT OR REPLACE INTO day_log(date, total, done) VALUES (?, ?, ?);

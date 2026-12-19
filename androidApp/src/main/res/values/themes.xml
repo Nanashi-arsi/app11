@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Тёмная тема-заглушка, пока Compose не нарисовал интерфейс.
+         Без неё при запуске на долю секунды вспыхивал белый экран. -->
+    <style name="Theme._11" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/app_background</item>
+        <item name="android:colorBackground">@color/app_background</item>
+    </style>
+</resources>

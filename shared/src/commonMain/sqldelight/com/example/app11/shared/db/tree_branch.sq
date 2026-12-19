@@ -1,0 +1,22 @@
+-- Прогресс ветвей дерева «Духовное состояние» (4 строки).
+CREATE TABLE tree_branch (
+    branchId TEXT NOT NULL PRIMARY KEY,
+    tasksDone INTEGER NOT NULL
+);
+
+selectAll:
+SELECT branchId, tasksDone FROM tree_branch;
+
+selectById:
+SELECT branchId, tasksDone FROM tree_branch WHERE branchId = ?;
+
+upsert:
+INSERT OR REPLACE INTO tree_branch(branchId, tasksDone) VALUES (?, ?);
+
+-- Суммарный прогресс по всем ветвям (признак непустого профиля)
+totalTasks:
+SELECT COALESCE(SUM(tasksDone), 0) FROM tree_branch;
+
+-- Создаём ветви при первом запуске (если уже есть — ничего не делаем)
+insertIfAbsent:
+INSERT OR IGNORE INTO tree_branch(branchId, tasksDone) VALUES (?, ?);

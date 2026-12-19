@@ -1,0 +1,40 @@
+-- В«РќРµРІРѕР·РјРѕР¶РЅС‹Р№ РґРµР№Р»РёРєВ» вЂ” РёСЃРїС‹С‚Р°РЅРёРµ РЅР° 30+ РґРЅРµР№.
+CREATE TABLE challenge (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    branch TEXT NOT NULL,
+    durationDays INTEGER NOT NULL,
+    daysDone INTEGER NOT NULL,
+    startDate TEXT NOT NULL,
+    lastCheckDate TEXT,
+    rewardXp INTEGER NOT NULL,
+    isCompleted INTEGER AS kotlin.Boolean NOT NULL
+);
+
+selectActive:
+SELECT id, title, branch, durationDays, daysDone, startDate, lastCheckDate, rewardXp, isCompleted FROM challenge WHERE isCompleted = 0 LIMIT 1;
+
+selectById:
+SELECT id, title, branch, durationDays, daysDone, startDate, lastCheckDate, rewardXp, isCompleted FROM challenge WHERE id = ?;
+
+-- РџРѕСЃР»РµРґРЅСЏСЏ РґР°С‚Р° РѕС‚РјРµС‚РєРё РІ Р»СЋР±РѕРј С‡РµР»Р»РµРЅРґР¶Рµ (РІРєР»СЋС‡Р°СЏ Р·Р°РІРµСЂС€С‘РЅРЅС‹Рµ).
+lastCheckDate:
+SELECT MAX(lastCheckDate) AS lastCheckDate FROM challenge;
+
+countAll:
+SELECT COUNT(*) FROM challenge;
+
+insert:
+INSERT INTO challenge(title, branch, durationDays, daysDone, startDate, lastCheckDate, rewardXp, isCompleted)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+lastInsertId:
+SELECT last_insert_rowid() AS lastId;
+
+updateById:
+UPDATE challenge
+SET title = ?, branch = ?, durationDays = ?, daysDone = ?, startDate = ?, lastCheckDate = ?, rewardXp = ?, isCompleted = ?
+WHERE id = ?;
+
+deleteById:
+DELETE FROM challenge WHERE id = ?;

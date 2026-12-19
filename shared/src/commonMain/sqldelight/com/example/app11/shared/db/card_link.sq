@@ -1,0 +1,31 @@
+-- Линия-связь между двумя карточками альбома.
+CREATE TABLE card_link (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    albumId INTEGER NOT NULL REFERENCES album(id) ON DELETE CASCADE,
+    fromId INTEGER NOT NULL REFERENCES album_card(id) ON DELETE CASCADE,
+    toId INTEGER NOT NULL REFERENCES album_card(id) ON DELETE CASCADE,
+    color INTEGER NOT NULL
+);
+
+CREATE INDEX index_card_link_albumId ON card_link(albumId);
+CREATE INDEX index_card_link_fromId ON card_link(fromId);
+CREATE INDEX index_card_link_toId ON card_link(toId);
+
+selectByAlbum:
+SELECT id, albumId, fromId, toId, color FROM card_link WHERE albumId = ?;
+
+insert:
+INSERT INTO card_link(albumId, fromId, toId, color) VALUES (?, ?, ?, ?);
+
+lastInsertId:
+SELECT last_insert_rowid() AS lastId;
+
+deleteById:
+DELETE FROM card_link WHERE id = ?;
+
+setColor:
+UPDATE card_link SET color = ? WHERE id = ?;
+
+-- Уже есть связь между этими карточками (в любую сторону)?
+countBetween:
+SELECT COUNT(*) FROM card_link WHERE (fromId = ? AND toId = ?) OR (fromId = ? AND toId = ?);

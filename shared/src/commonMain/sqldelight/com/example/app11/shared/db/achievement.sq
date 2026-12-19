@@ -1,0 +1,18 @@
+-- Факты получения ачивок. Названия и условия — в AchievementCatalog (код).
+CREATE TABLE achievement (
+    id TEXT NOT NULL PRIMARY KEY,
+    unlockedAt INTEGER NOT NULL
+);
+
+selectAll:
+SELECT id, unlockedAt FROM achievement;
+
+selectIds:
+SELECT id FROM achievement;
+
+countAll:
+SELECT COUNT(*) FROM achievement;
+
+-- IGNORE: если ачивка уже есть, вторая запись не создаётся
+insertIgnore:
+INSERT OR IGNORE INTO achievement(id, unlockedAt) VALUES (?, ?);

@@ -1,0 +1,102 @@
+package com.example.app11.shared.domain.rules
+
+import com.example.app11.shared.domain.model.TaskType
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/** Проверяем игровую математику. Платформа не нужна: GameRules не знает ни про Android, ни про iOS. */
+class GameRulesTest {
+
+    @Test fun requiredXp_level1_is100() = assertEquals(100L, GameRules.requiredXp(1))
+    @Test fun requiredXp_level10_is3162() = assertEquals(3162L, GameRules.requiredXp(10))
+
+    @Test fun passiveMultiplier_2rebirths_3achievements() =
+        assertEquals(1.23, GameRules.passiveMultiplier(2, 3), 1e-9)
+
+    @Test fun tempMultiplier_active() = assertEquals(1.2, GameRules.tempMultiplier(2000L, 1000L), 1e-9)
+    @Test fun tempMultiplier_expired() = assertEquals(1.0, GameRules.tempMultiplier(1000L, 2000L), 1e-9)
+
+    @Test fun finalXp_withBuff_is74() =
+        assertEquals(74L, GameRules.finalXp(50, 2, 3, buffExpiryTime = 2000L, now = 1000L))
+
+    @Test fun finalXp_noBonuses_isBase() =
+        assertEquals(50L, GameRules.finalXp(50, 0, 0, buffExpiryTime = 0L, now = 1000L))
+
+    @Test fun finalXp_withStreak_is77() =
+        assertEquals(77L, GameRules.finalXp(50, 2, 3, 2000L, 1000L, 5))
+
+    @Test fun rebirthLevel_growsAndCaps() {
+        assertEquals(10, GameRules.rebirthLevel(0))
+        assertEquals(15, GameRules.rebirthLevel(1))
+        assertEquals(50, GameRules.rebirthLevel(20))
+    }
+
+    @Test fun addXp_exactBorder_levelsUp() {
+        val r = GameRules.addXp(1, 0, 100)
+        assertEquals(2, r.level); assertEquals(0L, r.currentXp); assertEquals(1, r.levelsGained)
+    }
+
+    @Test fun addXp_severalLevelsAtOnce() {
+        val r = GameRules.addXp(1, 0, 388)          // 100 + 283 + 5
+        assertEquals(3, r.level); assertEquals(5L, r.currentXp); assertEquals(2, r.levelsGained)
+    }
+
+    @Test fun dailyXp_medium_5_30min_level1_is25() =
+        assertEquals(25, GameRules.dailyXp(TaskType.MEDIUM, 5, 30, 1))
+
+    @Test fun dailyXp_easy_neverBelowMin() =
+        assertEquals(5, GameRules.dailyXp(TaskType.EASY, 1, 5, 1))
+
+    @Test fun challengeReward_30days_is600() = assertEquals(600, GameRules.challengeReward(30))
+
+    @Test fun themes_unlockByPerfectDays() {
+        assertTrue(GameRules.isThemeUnlocked(GameRules.THEME_DEFAULT, 0))
+        assertFalse(GameRules.isThemeUnlocked(GameRules.THEME_MATRIX, 0))
+        assertTrue(GameRules.isThemeUnlocked(GameRules.THEME_MATRIX, 1))
+        assertFalse(GameRules.isThemeUnlocked(GameRules.THEME_AMBER, 2))
+        assertTrue(GameRules.isThemeUnlocked(GameRules.THEME_AMBER, 3))
+    }
+
+    @Test fun branchWidth_growsAndCaps() {
+        assertEquals(3f, GameRules.branchWidth(0), 1e-6f)
+        assertEquals(9f, GameRules.branchWidth(10), 1e-6f)
+        assertEquals(16f, GameRules.branchWidth(100), 1e-6f)
+    }
+
+    // ----- серия дней -----
+    @Test fun streak_nextStreak_rules() {
+        assertEquals(1, GameRules.nextStreak(0, null))   // первое выполнение
+        assertEquals(3, GameRules.nextStreak(2, 1L))     // вчера выполняли: растёт
+        assertEquals(2, GameRules.nextStreak(2, 0L))     // сегодня уже выполняли
+        assertEquals(1, GameRules.nextStreak(5, 2L))     // пропуск: заново
+    }
+    @Test fun streak_activeStreak() {
+        assertEquals(4, GameRules.activeStreak(4, 1L))
+        assertEquals(0, GameRules.activeStreak(4, 2L))
+    }
+    @Test fun streakMultiplier_growsAndCaps() {
+        assertEquals(1.05, GameRules.streakMultiplier(5), 1e-9)
+        assertEquals(1.20, GameRules.streakMultiplier(100), 1e-9)
+    }
+    @Test fun daysSince_oneDay() =
+        assertEquals(1L, GameRules.daysSince("2026-12-09", "2026-12-10"))
+
+    @Test fun daysSince_nullWhenNoCompletions() =
+        assertEquals(null, GameRules.daysSince(null, "2026-12-10"))
+
+    // ----- идеальный день и календарь -----
+    @Test fun perfectDay_needsMinimumTasks() {
+        assertFalse(GameRules.isPerfectDay(1, true))     // одна задача — мало
+        assertFalse(GameRules.isPerfectDay(3, false))    // не все выполнены
+        assertTrue(GameRules.isPerfectDay(3, true))
+    }
+    @Test fun dayStatus_rules() {
+        assertEquals(GameRules.DayStatus.FULL, GameRules.dayStatus(3, 3, false))
+        assertEquals(GameRules.DayStatus.PARTIAL, GameRules.dayStatus(3, 1, false))
+        assertEquals(GameRules.DayStatus.MISSED, GameRules.dayStatus(3, 0, false))
+        assertEquals(GameRules.DayStatus.PENDING, GameRules.dayStatus(3, 0, true))
+        assertEquals(GameRules.DayStatus.NONE, GameRules.dayStatus(0, 0, false))
+    }
+}

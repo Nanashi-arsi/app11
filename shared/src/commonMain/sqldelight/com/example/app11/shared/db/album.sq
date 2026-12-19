@@ -1,0 +1,18 @@
+-- Альбом — отдельное бесконечное поле с карточками.
+CREATE TABLE album (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    createdAt INTEGER NOT NULL
+);
+
+selectAllOrdered:
+SELECT id, title, createdAt FROM album ORDER BY createdAt DESC;
+
+insert:
+INSERT INTO album(title, createdAt) VALUES (?, ?);
+
+lastInsertId:
+SELECT last_insert_rowid() AS lastId;
+
+deleteById:
+DELETE FROM album WHERE id = ?;

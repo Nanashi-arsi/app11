@@ -1,0 +1,3 @@
+-- Миграция 1 -> 2 (повторяет Room MIGRATION_1_2): индекс по дате старта дейлика.
+-- Данные не меняются.
+CREATE INDEX IF NOT EXISTS `index_daily_task_startDate` ON `daily_task` (`startDate`);

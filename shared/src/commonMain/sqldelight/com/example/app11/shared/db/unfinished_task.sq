@@ -1,0 +1,29 @@
+-- Архив дейликов, не выполненных вовремя (кнопка «Невыполненные» на вкладке «Планы»).
+CREATE TABLE unfinished_task (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    note TEXT NOT NULL,
+    type TEXT NOT NULL,
+    branch TEXT NOT NULL,
+    difficulty INTEGER NOT NULL,
+    minutes INTEGER NOT NULL,
+    missedDate TEXT NOT NULL
+);
+
+CREATE INDEX index_unfinished_task_missedDate ON unfinished_task(missedDate);
+
+selectAllOrdered:
+SELECT id, title, note, type, branch, difficulty, minutes, missedDate FROM unfinished_task ORDER BY missedDate DESC, id DESC;
+
+insert:
+INSERT INTO unfinished_task(title, note, type, branch, difficulty, minutes, missedDate)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+lastInsertId:
+SELECT last_insert_rowid() AS lastId;
+
+deleteById:
+DELETE FROM unfinished_task WHERE id = ?;
+
+clearAll:
+DELETE FROM unfinished_task;

@@ -1,0 +1,51 @@
+-- Р•Р¶РµРґРЅРµРІРЅС‹Рµ Р·Р°РґР°С‡Рё (РґРµР№Р»РёРєРё).
+CREATE TABLE daily_task (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    note TEXT NOT NULL DEFAULT '',
+    type TEXT NOT NULL,
+    branch TEXT NOT NULL,
+    difficulty INTEGER NOT NULL,
+    minutes INTEGER NOT NULL,
+    xpBase INTEGER NOT NULL,
+    startDate TEXT NOT NULL,
+    isDone INTEGER AS kotlin.Boolean NOT NULL
+);
+
+CREATE INDEX index_daily_task_startDate ON daily_task(startDate);
+
+selectAll:
+SELECT id, title, note, type, branch, difficulty, minutes, xpBase, startDate, isDone FROM daily_task;
+
+-- Р”РµР№Р»РёРєРё, РєРѕС‚РѕСЂС‹Рµ СѓР¶Рµ В«РЅР°СЃС‚СѓРїРёР»РёВ» (ISO-РґР°С‚С‹ РјРѕР¶РЅРѕ СЃСЂР°РІРЅРёРІР°С‚СЊ РєР°Рє СЃС‚СЂРѕРєРё)
+selectVisible:
+SELECT id, title, note, type, branch, difficulty, minutes, xpBase, startDate, isDone FROM daily_task WHERE startDate <= ?;
+
+-- РЎРєРѕР»СЊРєРѕ РґРµР№Р»РёРєРѕРІ СЃСѓС‰РµСЃС‚РІРѕРІР°Р»Рѕ Рє СѓРєР°Р·Р°РЅРЅРѕР№ РґР°С‚Рµ (РґР»СЏ В«СЃРёСЃС‚РµРјРЅРѕР№ РѕС€РёР±РєРёВ» Рё РєР°Р»РµРЅРґР°СЂСЏ)
+countStartedBy:
+SELECT COUNT(*) FROM daily_task WHERE startDate <= ?;
+
+selectById:
+SELECT id, title, note, type, branch, difficulty, minutes, xpBase, startDate, isDone FROM daily_task WHERE id = ?;
+
+countAll:
+SELECT COUNT(*) FROM daily_task;
+
+insert:
+INSERT INTO daily_task(title, note, type, branch, difficulty, minutes, xpBase, startDate, isDone)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+lastInsertId:
+SELECT last_insert_rowid() AS lastId;
+
+updateById:
+UPDATE daily_task
+SET title = ?, note = ?, type = ?, branch = ?, difficulty = ?, minutes = ?, xpBase = ?, startDate = ?, isDone = ?
+WHERE id = ?;
+
+deleteById:
+DELETE FROM daily_task WHERE id = ?;
+
+-- РќРѕРІС‹Р№ РґРµРЅСЊ вЂ” СЃРЅРёРјР°РµРј РіР°Р»РѕС‡РєРё Сѓ РІСЃРµС… РґРµР№Р»РёРєРѕРІ
+resetAllDone:
+UPDATE daily_task SET isDone = 0;
