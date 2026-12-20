@@ -2,14 +2,22 @@ package com.example.app11.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import com.example.app11.i18n.LocalLang
+import com.example.app11.i18n.avatarTitleLabel
 
 /**
  * Аватар рисуется слоями, один поверх другого (как в графическом редакторе).
@@ -25,7 +33,10 @@ fun AvatarView(
     eyeStyle: Int = 0,
     mouthStyle: Int = 0,
     accessory: Int = 0,
-    outfitColor: Long = 0xFF3B6EA5
+    outfitColor: Long = 0xFF3B6EA5,
+    frameShape: String = "circle",
+    frameStyle: String = "thin",
+    glowColor: String = "primary"
 ) {
     val skin = Color(skinColor)
     val hair = Color(hairColor)
@@ -45,8 +56,25 @@ fun AvatarView(
         val eyeDx = w * 0.07f
         val mouthY = h * 0.475f
 
+        // Слой -1: мягкое свечение вокруг аватара (glowColor = "none" — без свечения)
+        if (glowColor != "none") {
+            val glow = avatarGlowColor(glowColor)
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(glow.copy(alpha = 0.45f), glow.copy(alpha = 0f)),
+                    center = Offset(cx, h / 2f),
+                    radius = w * 0.62f
+                ),
+                radius = w * 0.62f,
+                center = Offset(cx, h / 2f)
+            )
+        }
+
         // Слой 0: круглый фон
         drawCircle(color = Color(0x33FFFFFF), radius = w / 2f)
+
+        // Слой 0.5: рамка — форма и стиль берутся из настроек аватара
+        drawAvatarFrame(frameShape, frameStyle, glowColor, cx, h / 2f, w)
 
         // Слой 1: волосы сзади (зависят от причёски)
         when (hairStyle) {
@@ -325,6 +353,122 @@ fun AvatarView(
                     strokeWidth = w * 0.012f, cap = StrokeCap.Round
                 )
             }
+        }
+    }
+}
+
+/** Цвет свечения и рамки по id из GameRules.GLOW_COLORS. */
+private fun avatarGlowColor(id: String): Color = when (id) {
+    "amber" -> Color(0xFFFFB000)
+    "green" -> Color(0xFF4CAF50)
+    "purple" -> Color(0xFFB46BFF)
+    else -> Color(0xFF7DD3FC)
+}
+
+/** Контур шестиугольника (общий для рамки и мини-превью). */
+private fun hexagonPath(cx: Float, cy: Float, r: Float): Path = Path().apply {
+    for (i in 0 until 6) {
+        val a = Math.toRadians(60.0 * i - 90.0)
+        val px = cx + (r * kotlin.math.cos(a)).toFloat()
+        val py = cy + (r * kotlin.math.sin(a)).toFloat()
+        if (i == 0) moveTo(px, py) else lineTo(px, py)
+    }
+    close()
+}
+
+/** Рамка вокруг фона аватара: форма, стиль и цвет берутся из настроек. */
+private fun DrawScope.drawAvatarFrame(
+    shape: String, style: String, glowId: String, cx: Float, cy: Float, w: Float
+) {
+    val col = if (glowId == "none") Color(0x99FFFFFF) else avatarGlowColor(glowId)
+    val r = w * 0.475f
+    val thin = w * 0.022f
+
+    fun paint(
+        color: Color = col, brush: Brush? = null, width: Float,
+        inset: Float = 0f, effect: PathEffect? = null
+    ) {
+        val rr = r - inset
+        val st = Stroke(width = width, pathEffect = effect)
+        when (shape) {
+            "rounded_square" -> {
+                val tl = Offset(cx - rr, cy - rr)
+                val sz = Size(rr * 2f, rr * 2f)
+                val cr = CornerRadius(rr * 0.34f)
+                if (brush != null) drawRoundRect(brush, tl, sz, cr, style = st)
+                else drawRoundRect(color, tl, sz, cr, style = st)
+            }
+            "capsule" -> {
+                val hh = rr * 0.72f
+                val tl = Offset(cx - rr, cy - hh)
+                val sz = Size(rr * 2f, hh * 2f)
+                if (brush != null) drawRoundRect(brush, tl, sz, CornerRadius(hh), style = st)
+                else drawRoundRect(color, tl, sz, CornerRadius(hh), style = st)
+            }
+            "hexagon" -> {
+                val path = hexagonPath(cx, cy, rr)
+                if (brush != null) drawPath(path, brush, style = st)
+                else drawPath(path, color, style = st)
+            }
+            else -> {
+                if (brush != null) drawCircle(brush, center = Offset(cx, cy), radius = rr, style = st)
+                else drawCircle(color, center = Offset(cx, cy), radius = rr, style = st)
+            }
+        }
+    }
+
+    when (style) {
+        "double" -> {
+            paint(width = thin)
+            paint(width = thin * 0.6f, inset = w * 0.035f)
+        }
+        "gradient" -> paint(
+            brush = Brush.sweepGradient(listOf(col, col.copy(alpha = 0.35f), col)),
+            width = thin * 1.3f
+        )
+        "level" -> paint(
+            width = thin * 1.2f,
+            effect = PathEffect.dashPathEffect(floatArrayOf(w * 0.06f, w * 0.045f))
+        )
+        else -> paint(width = thin)
+    }
+}
+
+/** Титул под аватаром: подпись выбранного звания. */
+@Composable
+fun AvatarTitle(titleId: String, modifier: Modifier = Modifier) {
+    val lang = LocalLang.current
+    Text(
+        avatarTitleLabel(titleId, lang),
+        modifier = modifier,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary
+    )
+}
+
+/** Мини-превью формы рамки для редактора внешности. */
+@Composable
+fun FrameShapePreview(shape: String, selected: Boolean, modifier: Modifier = Modifier) {
+    val color = if (selected) MaterialTheme.colorScheme.primary
+    else MaterialTheme.colorScheme.onSurfaceVariant
+    Canvas(modifier) {
+        val r = size.minDimension / 2f * 0.82f
+        val c = center
+        val sw = size.minDimension * 0.07f
+        when (shape) {
+            "rounded_square" -> drawRoundRect(
+                color, Offset(c.x - r, c.y - r), Size(r * 2f, r * 2f),
+                CornerRadius(r * 0.34f), style = Stroke(sw)
+            )
+            "capsule" -> {
+                val hh = r * 0.72f
+                drawRoundRect(
+                    color, Offset(c.x - r, c.y - hh), Size(r * 2f, hh * 2f),
+                    CornerRadius(hh), style = Stroke(sw)
+                )
+            }
+            "hexagon" -> drawPath(hexagonPath(c.x, c.y, r), color, style = Stroke(sw))
+            else -> drawCircle(color, center = c, radius = r, style = Stroke(sw))
         }
     }
 }

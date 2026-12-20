@@ -1,0 +1,6 @@
+-- 6 -> 7: персонализация аватара — форма и стиль рамки, свечение, титул.
+-- Существующие строки получают дефолтные значения, старые данные не меняются.
+ALTER TABLE user_progress ADD COLUMN avatarFrameShape TEXT NOT NULL DEFAULT 'circle';
+ALTER TABLE user_progress ADD COLUMN avatarFrameStyle TEXT NOT NULL DEFAULT 'thin';
+ALTER TABLE user_progress ADD COLUMN avatarGlowColor TEXT NOT NULL DEFAULT 'primary';
+ALTER TABLE user_progress ADD COLUMN avatarTitleId TEXT NOT NULL DEFAULT 'novice';

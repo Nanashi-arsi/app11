@@ -32,6 +32,11 @@ import androidx.compose.ui.unit.sp
 import com.example.app11.GameRules
 import com.example.app11.data.*
 import com.example.app11.i18n.LocalLang
+import com.example.app11.i18n.avatarFrameShapeLabel
+import com.example.app11.i18n.avatarFrameStyleLabel
+import com.example.app11.i18n.avatarGlowLabel
+import com.example.app11.i18n.avatarTitleLabel
+import com.example.app11.i18n.avatarTitleRequirement
 import com.example.app11.i18n.localizedTitle
 import com.example.app11.ui.theme.AppShapes
 import com.example.app11.ui.theme.AppSpacing
@@ -109,6 +114,8 @@ fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
         AvatarEditDialog(
             initial = p.toAppearance(),
             firstRun = !p.avatarChosen,
+            level = p.level,
+            rebirths = p.rebirths,
             onSave = {
                 vm.setAppearance(it)
                 showAvatarDialog = false
@@ -163,8 +170,11 @@ fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
                         hairStyle = p.hairStyle, eyeStyle = p.eyeStyle,
                         mouthStyle = p.mouthStyle, accessory = p.accessory,
                         outfitColor = p.outfitColor,
+                        frameShape = p.avatarFrameShape, frameStyle = p.avatarFrameStyle,
+                        glowColor = p.avatarGlowColor,
                         modifier = Modifier.size(138.dp).clickable { detailOpen = true }
                     )
+                    AvatarTitle(p.avatarTitleId)
                     Text(
                         lang.t("Tap: leveling, look, tree", "Нажми: прокачка, вид, дерево"),
                         style = MaterialTheme.typography.bodySmall,
@@ -728,6 +738,15 @@ fun <T> ChoiceGrid(
 
 // ---------------------------------------------------------------------
 // Выбор внешности (пол, кожа, волосы, мимика, аксессуары, одежда)
+/** Цвет-образец свечения для выбранной кнопки в редакторе. */
+private fun glowSwatch(id: String): Color = when (id) {
+    "amber" -> Color(0xFFFFB000)
+    "green" -> Color(0xFF4CAF50)
+    "purple" -> Color(0xFFB46BFF)
+    "none" -> Color(0xFF6B7280)
+    else -> Color(0xFF7DD3FC)
+}
+
 private val SkinPalette = listOf(0xFFFFDBB4, 0xFFF1C27D, 0xFFE0AC69, 0xFFC68642, 0xFF8D5524, 0xFF5C3A21)
 private val HairPalette = listOf(0xFF2B1B17, 0xFF6B4423, 0xFFE6C068, 0xFFC0392B, 0xFF9E9E9E, 0xFF5B5BD6)
 private val OutfitPalette = listOf(0xFF3B6EA5, 0xFF2EAD5B, 0xFFB46BFF, 0xFFE5484D, 0xFFE8B100, 0xFF374151)
@@ -745,6 +764,8 @@ private val AccessoriesRu = listOf("Нет", "Очки", "Наушники", "К
 fun AvatarEditDialog(
     initial: Appearance,
     firstRun: Boolean,
+    level: Int = 1,
+    rebirths: Int = 0,
     onSave: (Appearance) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -757,10 +778,16 @@ fun AvatarEditDialog(
     var mouthStyle by remember(initial) { mutableIntStateOf(initial.mouthStyle) }
     var accessory by remember(initial) { mutableIntStateOf(initial.accessory) }
     var outfit by remember(initial) { mutableStateOf(initial.outfitColor) }
+    var frameShape by remember(initial) { mutableStateOf(initial.avatarFrameShape) }
+    var frameStyle by remember(initial) { mutableStateOf(initial.avatarFrameStyle) }
+    var glowColor by remember(initial) { mutableStateOf(initial.avatarGlowColor) }
+    var titleId by remember(initial) { mutableStateOf(initial.avatarTitleId) }
 
     val preview = Appearance(
         gender = gender, skinColor = skin, hairColor = hair, hairStyle = hairStyle,
-        eyeStyle = eyeStyle, mouthStyle = mouthStyle, accessory = accessory, outfitColor = outfit
+        eyeStyle = eyeStyle, mouthStyle = mouthStyle, accessory = accessory, outfitColor = outfit,
+        avatarFrameShape = frameShape, avatarFrameStyle = frameStyle,
+        avatarGlowColor = glowColor, avatarTitleId = titleId
     )
     val accent = MaterialTheme.colorScheme.primary
     val hairNames = if (lang == com.example.app11.i18n.Lang.RU) HairStylesRu else HairStylesEn
@@ -779,13 +806,18 @@ fun AvatarEditDialog(
         }
     ) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            AvatarView(
-                gender = preview.gender, skinColor = preview.skinColor,
-                hairColor = preview.hairColor, hairStyle = preview.hairStyle,
-                eyeStyle = preview.eyeStyle, mouthStyle = preview.mouthStyle,
-                accessory = preview.accessory, outfitColor = preview.outfitColor,
-                modifier = Modifier.size(124.dp)                    // предпросмотр
-            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                AvatarView(
+                    gender = preview.gender, skinColor = preview.skinColor,
+                    hairColor = preview.hairColor, hairStyle = preview.hairStyle,
+                    eyeStyle = preview.eyeStyle, mouthStyle = preview.mouthStyle,
+                    accessory = preview.accessory, outfitColor = preview.outfitColor,
+                    frameShape = preview.avatarFrameShape, frameStyle = preview.avatarFrameStyle,
+                    glowColor = preview.avatarGlowColor,
+                    modifier = Modifier.size(124.dp)                // предпросмотр
+                )
+                AvatarTitle(preview.avatarTitleId)
+            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("male" to lang.t("Male", "Мужской"), "female" to lang.t("Female", "Женский")).forEach { (g, name) ->
@@ -822,6 +854,95 @@ fun AvatarEditDialog(
 
         Text(lang.t("Outfit", "Одежда"), style = MaterialTheme.typography.labelLarge)
         ColorRow(OutfitPalette, outfit) { outfit = it }
+
+        Text(lang.t("Frame shape", "Форма рамки"), style = MaterialTheme.typography.labelLarge)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            GameRules.FRAME_SHAPES.forEach { s ->
+                val sel = s == frameShape
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(ConsoleShape)
+                        .background(
+                            if (sel) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent,
+                            ConsoleShape
+                        )
+                        .border(
+                            1.dp,
+                            if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                            ConsoleShape
+                        )
+                        .clickable { frameShape = s }
+                        .padding(vertical = 6.dp)
+                ) {
+                    FrameShapePreview(s, selected = sel, modifier = Modifier.size(30.dp))
+                    Text(
+                        avatarFrameShapeLabel(s, lang),
+                        fontSize = 10.sp, maxLines = 1,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+        }
+
+        Text(lang.t("Frame style", "Стиль рамки"), style = MaterialTheme.typography.labelLarge)
+        ChoiceGrid(
+            GameRules.FRAME_STYLES, frameStyle, 4,
+            { avatarFrameStyleLabel(it, lang) }, { accent }
+        ) { frameStyle = it }
+
+        Text(lang.t("Glow color", "Цвет свечения"), style = MaterialTheme.typography.labelLarge)
+        ChoiceGrid(
+            GameRules.GLOW_COLORS, glowColor, 3,
+            { avatarGlowLabel(it, lang) }, { glowSwatch(it) }
+        ) { glowColor = it }
+
+        Text(lang.t("Title", "Титул"), style = MaterialTheme.typography.labelLarge)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            GameRules.AVATAR_TITLES.forEach { id ->
+                val unlocked = GameRules.avatarTitleUnlocked(id, level, rebirths)
+                val sel = id == titleId
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(ConsoleShape)
+                        .background(
+                            if (sel) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent,
+                            ConsoleShape
+                        )
+                        .border(
+                            1.dp,
+                            if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                            ConsoleShape
+                        )
+                        .then(if (unlocked) Modifier.clickable { titleId = id } else Modifier)
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                ) {
+                    if (!unlocked) {
+                        GlyphIcon(Glyph.LOCK, sizeDp = 14.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            avatarTitleLabel(id, lang),
+                            fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal,
+                            color = if (unlocked) MaterialTheme.colorScheme.onSurface
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (!unlocked) {
+                            Text(
+                                avatarTitleRequirement(id, lang),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

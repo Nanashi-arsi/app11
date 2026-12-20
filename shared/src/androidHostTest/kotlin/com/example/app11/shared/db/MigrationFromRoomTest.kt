@@ -14,6 +14,7 @@ import com.example.app11.shared.data.SqlDelightTreeRepository
 import com.example.app11.shared.domain.model.Appearance
 import com.example.app11.shared.domain.model.Branch
 import com.example.app11.shared.domain.model.TaskType
+import com.example.app11.shared.domain.model.toAppearance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import java.io.File
@@ -26,18 +27,18 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Тест миграции базы Room v5 → SQLDelight v6 БЕЗ ПОТЕРИ ДАННЫХ.
+ * Тест миграции базы Room v5 → SQLDelight v7 БЕЗ ПОТЕРИ ДАННЫХ.
  *
  * На Windows-JVM нет нативной библиотеки SQLCipher, поэтому файл базы создаётся
  * в plaintext обычным sqlite-jdbc, но со СХЕМОЙ Room (DDL и identity_hash взяты
  * из app/schemas/5.json и 1.json) и с тем же PRAGMA user_version, что и у реальной
  * зашифрованной базы. Дальше файл открывается ровно тем же кодовым путём SQLDelight,
- * что и на Android: `App11Database.Schema` (version = 6) + миграции 1.sqm..5.sqm.
+ * что и на Android: `App11Database.Schema` (version = 7) + миграции 1.sqm..6.sqm.
  *
  * На Android вместо JdbcSqliteDriver используется AndroidSqliteDriver + SQLCipher
  * SupportOpenHelperFactory, но логика версий та же: SupportSQLiteOpenHelper сравнивает
- * PRAGMA user_version с version схемы (6): при равных версиях onUpgrade не вызывается,
- * при разных — применяются недостающие .sqm (для файла v5 это 5.sqm).
+ * PRAGMA user_version с version схемы (7): при равных версиях onUpgrade не вызывается,
+ * при разных — применяются недостающие .sqm (для файла v5 это 5.sqm и 6.sqm).
  */
 class MigrationFromRoomTest {
 
@@ -120,16 +121,16 @@ class MigrationFromRoomTest {
     // ============================ Тесты ============================
 
     @Test
-    fun roomV5DatabaseOpensWithSqlDelightMigratingToV6AndKeepsAllData() = runBlocking {
+    fun roomV5DatabaseOpensWithSqlDelightMigratingToV7AndKeepsAllData() = runBlocking {
         val file = newDbFile("room_v5")
         createLegacyDb(file, roomV5Ddl + roomV5Data)
 
-        // Открываем так же, как AndroidSqliteDriver.Callback: схема v6, user_version в файле = 5.
-        // Драйвер применяет 5.sqm (новая таблица seven_why_session), данные старых таблиц не трогает.
+        // Открываем так же, как AndroidSqliteDriver.Callback: схема v7, user_version в файле = 5.
+        // Драйвер применяет 5.sqm и 6.sqm, данные старых таблиц не трогают.
         val driver = app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver(url = url(file), schema = App11Database.Schema)
         try {
-            assertEquals(6L, userVersion(driver), "user_version должен подняться до 6")
-            assertEquals(6, App11Database.Schema.version)
+            assertEquals(7L, userVersion(driver), "user_version должен подняться до 7")
+            assertEquals(7, App11Database.Schema.version)
 
             val db = createApp11Database(driver)
             assertTrue(tableExists(driver, "seven_why_session"))
@@ -142,9 +143,9 @@ class MigrationFromRoomTest {
     }
 
     @Test
-    fun roomV5DataSurvivesMigrationToV6WithoutRecreatingTables() {
-        // Дополнительная страховка: открытие файла v5 к схеме v6 вызывает только
-        // migrate (5.sqm), а не schema.create — таблицы не пересоздаются, данные целы.
+    fun roomV5DataSurvivesMigrationToV7WithoutRecreatingTables() {
+        // Дополнительная страховка: открытие файла v5 к схеме v7 вызывает только
+        // migrate (5.sqm + 6.sqm), а не schema.create — таблицы не пересоздаются, данные целы.
         val file = newDbFile("room_v5_raw")
         createLegacyDb(file, roomV5Ddl + roomV5Data)
         val driver = app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver(url = url(file), schema = App11Database.Schema)
@@ -159,13 +160,13 @@ class MigrationFromRoomTest {
     }
 
     @Test
-    fun roomV1DatabaseMigratesToV6KeepsDataAndAddsNewColumnsAndArchive() = runBlocking {
+    fun roomV1DatabaseMigratesToV7KeepsDataAndAddsNewColumnsAndArchive() = runBlocking {
         val file = newDbFile("room_v1")
         createLegacyDb(file, roomV1Ddl + roomV1Data)
 
         val driver = app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver(url = url(file), schema = App11Database.Schema)
         try {
-            assertEquals(6L, userVersion(driver), "миграция должна поднять user_version до 6")
+            assertEquals(7L, userVersion(driver), "миграция должна поднять user_version до 7")
 
             val db = createApp11Database(driver)
             val profileRepo = SqlDelightProfileRepository(db)
@@ -194,6 +195,12 @@ class MigrationFromRoomTest {
             assertEquals(0, p.mouthStyle)
             assertEquals(0, p.accessory)
             assertEquals(4282085029L, p.outfitColor)
+
+            // 6.sqm: колонки аватара получили дефолтные значения
+            assertEquals("circle", p.avatarFrameShape)
+            assertEquals("thin", p.avatarFrameStyle)
+            assertEquals("primary", p.avatarGlowColor)
+            assertEquals("novice", p.avatarTitleId)
 
             // 3.sqm: у старого дейлика появилось пустое описание, остальные поля целы
             val t = taskRepo.getTask(1L)
@@ -255,12 +262,74 @@ class MigrationFromRoomTest {
     }
 
     @Test
-    fun freshDatabaseIsCreatedAsV6WithAllElevenTables() = runBlocking {
+    fun sqlDelightV6DatabaseMigratesToV7KeepsDataAndAddsAvatarColumns() = runBlocking {
+        // Файл в схеме v6 (user_progress без колонок аватара) + user_version = 6:
+        // открытие схемой v7 применяет только 6.sqm — строки целы, колонки получают дефолты.
+        val file = newDbFile("sql_v6")
+        createLegacyDb(
+            file,
+            listOf(
+                "CREATE TABLE user_progress (id INTEGER NOT NULL PRIMARY KEY, level INTEGER NOT NULL, currentXp INTEGER NOT NULL, totalXp INTEGER NOT NULL, rebirths INTEGER NOT NULL, maxLevelEver INTEGER NOT NULL, totalDailiesDone INTEGER NOT NULL, challengesDone INTEGER NOT NULL, lastResetDate TEXT, lastCompletionDate TEXT, lastPerfectDate TEXT, perfectDays INTEGER NOT NULL, streakDays INTEGER NOT NULL, bestStreak INTEGER NOT NULL, activeTheme TEXT NOT NULL, mbtiType TEXT NOT NULL, buffExpiryTime INTEGER NOT NULL, errorPending INTEGER NOT NULL, avatarChosen INTEGER NOT NULL, gender TEXT NOT NULL, skinColor INTEGER NOT NULL, hairColor INTEGER NOT NULL, hairStyle INTEGER NOT NULL DEFAULT 0, eyeStyle INTEGER NOT NULL DEFAULT 0, mouthStyle INTEGER NOT NULL DEFAULT 0, accessory INTEGER NOT NULL DEFAULT 0, outfitColor INTEGER NOT NULL DEFAULT 4282085029)",
+                "INSERT INTO user_progress (id, level, currentXp, totalXp, rebirths, maxLevelEver, totalDailiesDone, challengesDone, lastResetDate, lastCompletionDate, lastPerfectDate, perfectDays, streakDays, bestStreak, activeTheme, mbtiType, buffExpiryTime, errorPending, avatarChosen, gender, skinColor, hairColor, hairStyle, eyeStyle, mouthStyle, accessory, outfitColor) VALUES (1, 7, 250, 4200, 1, 9, 42, 2, '2026-12-18', '2026-12-17', '2026-12-10', 3, 5, 11, 'MATRIX', 'ENFP', 1999999999999, 1, 1, 'female', 4294119282, 4285211171, 3, 2, 4, 1, 4282085029)",
+                "PRAGMA user_version = 6"
+            )
+        )
+        val driver = app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver(url = url(file), schema = App11Database.Schema)
+        try {
+            assertEquals(7L, userVersion(driver), "user_version должен подняться до 7")
+            val db = createApp11Database(driver)
+            val repo = SqlDelightProfileRepository(db)
+
+            // Старые данные целы
+            val p = repo.getProgress()
+            assertNotNull(p)
+            assertEquals(7, p.level)
+            assertEquals(4200L, p.totalXp)
+            assertEquals("MATRIX", p.activeTheme)
+            assertEquals("female", p.gender)
+            assertEquals(4282085029L, p.outfitColor)
+
+            // Новые колонки получили дефолтные значения
+            assertEquals("circle", p.avatarFrameShape)
+            assertEquals("thin", p.avatarFrameStyle)
+            assertEquals("primary", p.avatarGlowColor)
+            assertEquals("novice", p.avatarTitleId)
+
+            // Round-trip новых полей (master открыт при 1 перерождении)
+            repo.setAppearance(
+                p.toAppearance().copy(
+                    avatarFrameShape = "hexagon", avatarFrameStyle = "gradient",
+                    avatarGlowColor = "purple", avatarTitleId = "master"
+                )
+            )
+            val q = repo.getProgress()!!
+            assertEquals("hexagon", q.avatarFrameShape)
+            assertEquals("gradient", q.avatarFrameStyle)
+            assertEquals("purple", q.avatarGlowColor)
+            assertEquals("master", q.avatarTitleId)
+
+            // Неизвестные id заменяются дефолтами при сохранении
+            repo.setAppearance(q.toAppearance().copy(avatarFrameShape = "star", avatarGlowColor = "neon"))
+            val r = repo.getProgress()!!
+            assertEquals("circle", r.avatarFrameShape)
+            assertEquals("primary", r.avatarGlowColor)
+
+            // Закрытый титул (legend: уровень 20 или 3 перерождения) не сохраняется
+            repo.setAppearance(r.toAppearance().copy(avatarTitleId = "legend"))
+            assertEquals("master", repo.getProgress()!!.avatarTitleId)
+        } finally {
+            driver.close()
+            file.delete()
+        }
+    }
+
+    @Test
+    fun freshDatabaseIsCreatedAsV7WithAllElevenTables() = runBlocking {
         val file = newDbFile("fresh")
         val driver = app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver(url = url(file), schema = App11Database.Schema)
         try {
-            assertEquals(6L, userVersion(driver))
-            assertEquals(6, App11Database.Schema.version)
+            assertEquals(7L, userVersion(driver))
+            assertEquals(7, App11Database.Schema.version)
             listOf(
                 "user_progress", "daily_task", "challenge", "achievement", "tree_branch",
                 "day_log", "album", "album_card", "card_link", "unfinished_task", "seven_why_session"
@@ -310,6 +379,12 @@ class MigrationFromRoomTest {
         assertEquals(4, p.mouthStyle)
         assertEquals(1, p.accessory)
         assertEquals(4282085029L, p.outfitColor)
+
+        // 6.sqm: колонки аватара получили дефолтные значения
+        assertEquals("circle", p.avatarFrameShape)
+        assertEquals("thin", p.avatarFrameStyle)
+        assertEquals("primary", p.avatarGlowColor)
+        assertEquals("novice", p.avatarTitleId)
         assertEquals(p, profileRepo.observeProgress().first())
 
         // Дейлики и заметки

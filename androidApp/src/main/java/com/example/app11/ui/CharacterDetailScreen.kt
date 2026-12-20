@@ -34,6 +34,8 @@ fun CharacterDetailScreen(state: GameUiState, vm: GameViewModel, onBack: () -> U
         AvatarEditDialog(
             initial = p.toAppearance(),
             firstRun = false,
+            level = p.level,
+            rebirths = p.rebirths,
             onSave = {
                 vm.setAppearance(it)
                 showAvatarDialog = false
@@ -93,8 +95,11 @@ fun CharacterDetailScreen(state: GameUiState, vm: GameViewModel, onBack: () -> U
                             hairStyle = p.hairStyle, eyeStyle = p.eyeStyle,
                             mouthStyle = p.mouthStyle, accessory = p.accessory,
                             outfitColor = p.outfitColor,
+                            frameShape = p.avatarFrameShape, frameStyle = p.avatarFrameStyle,
+                            glowColor = p.avatarGlowColor,
                             modifier = Modifier.size(150.dp).clickable { showAvatarDialog = true }
                         )
+                        AvatarTitle(p.avatarTitleId)
                         Text(
                             lang.t("Tap avatar to change look", "Нажми на аватара, чтобы изменить внешность"),
                             style = MaterialTheme.typography.bodySmall,

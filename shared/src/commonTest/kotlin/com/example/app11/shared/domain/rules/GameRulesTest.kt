@@ -1,6 +1,8 @@
 package com.example.app11.shared.domain.rules
 
+import com.example.app11.shared.domain.model.Appearance
 import com.example.app11.shared.domain.model.TaskType
+import com.example.app11.shared.domain.model.UserProgress
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -67,6 +69,44 @@ class GameRulesTest {
             assertEquals(0, GameRules.themeUnlockDays(id))
             assertTrue(GameRules.isThemeUnlocked(id, 0))
         }
+    }
+
+    // ===== Аватар: рамка, свечение, титул =====
+    @Test fun avatarDefaults_onNewProgressAndAppearance() {
+        val p = UserProgress()
+        assertEquals("circle", p.avatarFrameShape)
+        assertEquals("thin", p.avatarFrameStyle)
+        assertEquals("primary", p.avatarGlowColor)
+        assertEquals("novice", p.avatarTitleId)
+        val a = Appearance()
+        assertEquals("circle", a.avatarFrameShape)
+        assertEquals("thin", a.avatarFrameStyle)
+        assertEquals("primary", a.avatarGlowColor)
+        assertEquals("novice", a.avatarTitleId)
+    }
+
+    @Test fun avatarIds_validPassThroughAndUnknownFallBackToDefaults() {
+        assertEquals("hexagon", GameRules.normalizeFrameShape("hexagon"))
+        assertEquals("capsule", GameRules.normalizeFrameShape("star"))
+        assertEquals("double", GameRules.normalizeFrameStyle("double"))
+        assertEquals("thin", GameRules.normalizeFrameStyle("thick"))
+        assertEquals("purple", GameRules.normalizeGlowColor("purple"))
+        assertEquals("primary", GameRules.normalizeGlowColor("neon"))
+        assertEquals("legend", GameRules.normalizeAvatarTitle("legend"))
+        assertEquals("novice", GameRules.normalizeAvatarTitle("vip"))
+    }
+
+    @Test fun avatarTitleUnlocked_byLevelOrRebirths() {
+        assertTrue(GameRules.avatarTitleUnlocked("novice", 1, 0))
+        assertFalse(GameRules.avatarTitleUnlocked("seeker", 4, 0))
+        assertTrue(GameRules.avatarTitleUnlocked("seeker", 5, 0))
+        assertFalse(GameRules.avatarTitleUnlocked("master", 9, 0))
+        assertTrue(GameRules.avatarTitleUnlocked("master", 10, 0))
+        assertTrue(GameRules.avatarTitleUnlocked("master", 1, 1))
+        assertFalse(GameRules.avatarTitleUnlocked("legend", 19, 2))
+        assertTrue(GameRules.avatarTitleUnlocked("legend", 20, 0))
+        assertTrue(GameRules.avatarTitleUnlocked("legend", 1, 3))
+        assertFalse(GameRules.avatarTitleUnlocked("unknown", 99, 99))
     }
 
     @Test fun branchWidth_growsAndCaps() {

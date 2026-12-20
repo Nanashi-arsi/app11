@@ -27,7 +27,12 @@ data class Appearance(
     val eyeStyle: Int = 0,         // 0 NORMAL, 1 HAPPY, 2 CALM, 3 WINK, 4 SURPRISED
     val mouthStyle: Int = 0,       // 0 SMILE, 1 NEUTRAL, 2 SMIRK, 3 OPEN
     val accessory: Int = 0,        // 0 NONE, 1 GLASSES, 2 HEADPHONES, 3 CAP, 4 EARRINGS, 5 MASK
-    val outfitColor: Long = 0xFF3B6EA5
+    val outfitColor: Long = 0xFF3B6EA5,
+    // Персонализация аватара: рамка, свечение и титул (id — из списков GameRules)
+    val avatarFrameShape: String = "circle",   // circle / rounded_square / hexagon / capsule
+    val avatarFrameStyle: String = "thin",     // thin / double / gradient / level
+    val avatarGlowColor: String = "primary",   // primary / amber / green / purple / none
+    val avatarTitleId: String = "novice"       // novice / seeker / master / legend
 )
 
 /** Превращает сохранённого игрока в объект внешности. */
@@ -39,7 +44,11 @@ fun UserProgress.toAppearance(): Appearance = Appearance(
     eyeStyle = eyeStyle,
     mouthStyle = mouthStyle,
     accessory = accessory,
-    outfitColor = outfitColor
+    outfitColor = outfitColor,
+    avatarFrameShape = avatarFrameShape,
+    avatarFrameStyle = avatarFrameStyle,
+    avatarGlowColor = avatarGlowColor,
+    avatarTitleId = avatarTitleId
 )
 
 /** Прогресс игрока. В таблице всегда ОДНА строка (id = 1). */
@@ -70,7 +79,11 @@ data class UserProgress(
     val eyeStyle: Int = 0,
     val mouthStyle: Int = 0,
     val accessory: Int = 0,
-    val outfitColor: Long = 0xFF3B6EA5
+    val outfitColor: Long = 0xFF3B6EA5,
+    val avatarFrameShape: String = "circle",   // рамка: circle / rounded_square / hexagon / capsule
+    val avatarFrameStyle: String = "thin",     // стиль рамки: thin / double / gradient / level
+    val avatarGlowColor: String = "primary",   // свечение: primary / amber / green / purple / none
+    val avatarTitleId: String = "novice"       // титул: novice / seeker / master / legend
 )
 
 /**

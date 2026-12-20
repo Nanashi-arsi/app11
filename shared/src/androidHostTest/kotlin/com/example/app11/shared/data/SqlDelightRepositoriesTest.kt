@@ -126,13 +126,33 @@ class SqlDelightRepositoriesTest {
         assertEquals(loaded, profile.observeProgress().first())
 
         // Внешность: сохраняется и помечается как выбранная; остальные поля не теряются
-        profile.setAppearance(Appearance(gender = "female", hairStyle = 4, accessory = 2, outfitColor = 0xFF445566))
+        profile.setAppearance(
+            Appearance(
+                gender = "female", hairStyle = 4, accessory = 2, outfitColor = 0xFF445566,
+                avatarFrameShape = "hexagon", avatarFrameStyle = "double",
+                avatarGlowColor = "amber", avatarTitleId = "novice"
+            )
+        )
         val afterAppearance = profile.getProgress()!!
         assertTrue(afterAppearance.avatarChosen)
         assertEquals(4, afterAppearance.hairStyle)
         assertEquals(2, afterAppearance.accessory)
         assertEquals(0xFF445566, afterAppearance.outfitColor)
         assertEquals(5120, afterAppearance.totalXp)
+        assertEquals("hexagon", afterAppearance.avatarFrameShape)
+        assertEquals("double", afterAppearance.avatarFrameStyle)
+        assertEquals("amber", afterAppearance.avatarGlowColor)
+        assertEquals("novice", afterAppearance.avatarTitleId)
+
+        // Неизвестные id рамки и свечения заменяются дефолтами при сохранении
+        profile.setAppearance(Appearance(avatarFrameShape = "star", avatarGlowColor = "neon"))
+        val fallback = profile.getProgress()!!
+        assertEquals("circle", fallback.avatarFrameShape)
+        assertEquals("primary", fallback.avatarGlowColor)
+
+        // Закрытый титул (legend при level 7 / rebirths 2) не сохраняется
+        profile.setAppearance(Appearance(avatarTitleId = "legend"))
+        assertEquals("novice", profile.getProgress()!!.avatarTitleId)
 
         // MBTI: меняется только из списка
         profile.setMbti("INVALID")

@@ -54,17 +54,30 @@ class SqlDelightProfileRepository(private val db: App11Database) : ProfileReposi
             eyeStyle = p.eyeStyle.toLong(),
             mouthStyle = p.mouthStyle.toLong(),
             accessory = p.accessory.toLong(),
-            outfitColor = p.outfitColor
+            outfitColor = p.outfitColor,
+            avatarFrameShape = p.avatarFrameShape,
+            avatarFrameStyle = p.avatarFrameStyle,
+            avatarGlowColor = p.avatarGlowColor,
+            avatarTitleId = p.avatarTitleId
         )
     }
 
     override fun setAppearance(a: Appearance) {
         val p = getProgress() ?: return
+        // Титул ставим только если он открыт (правило в GameRules), иначе остаётся прежний
+        val titleId = a.avatarTitleId
+            .takeIf { GameRules.avatarTitleUnlocked(it, p.level, p.rebirths) }
+            ?.let { GameRules.normalizeAvatarTitle(it) }
+            ?: GameRules.normalizeAvatarTitle(p.avatarTitleId)
         saveProgress(
             p.copy(
                 gender = a.gender, skinColor = a.skinColor, hairColor = a.hairColor,
                 hairStyle = a.hairStyle, eyeStyle = a.eyeStyle, mouthStyle = a.mouthStyle,
                 accessory = a.accessory, outfitColor = a.outfitColor,
+                avatarFrameShape = GameRules.normalizeFrameShape(a.avatarFrameShape),
+                avatarFrameStyle = GameRules.normalizeFrameStyle(a.avatarFrameStyle),
+                avatarGlowColor = GameRules.normalizeGlowColor(a.avatarGlowColor),
+                avatarTitleId = titleId,
                 avatarChosen = true
             )
         )
@@ -124,5 +137,9 @@ private fun UserProgressRow.toDomain(): UserProgress = UserProgress(
     eyeStyle = eyeStyle.toInt(),
     mouthStyle = mouthStyle.toInt(),
     accessory = accessory.toInt(),
-    outfitColor = outfitColor
+    outfitColor = outfitColor,
+    avatarFrameShape = GameRules.normalizeFrameShape(avatarFrameShape),
+    avatarFrameStyle = GameRules.normalizeFrameStyle(avatarFrameStyle),
+    avatarGlowColor = GameRules.normalizeGlowColor(avatarGlowColor),
+    avatarTitleId = GameRules.normalizeAvatarTitle(avatarTitleId)
 )

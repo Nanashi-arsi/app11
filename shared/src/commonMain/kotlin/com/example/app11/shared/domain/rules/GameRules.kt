@@ -225,6 +225,44 @@ object GameRules {
     fun isThemeUnlocked(themeId: String, perfectDays: Int): Boolean =
         perfectDays >= themeUnlockDays(themeId)
 
+    // ======================= АВАТАР: РАМКА, СВЕЧЕНИЕ, ТИТУЛ =======================
+    // Идентификаторы валидны только из этих списков: неизвестные значения
+    // при чтении и записи заменяются дефолтными (см. normalize*).
+    val FRAME_SHAPES = listOf("circle", "rounded_square", "hexagon", "capsule")
+    const val FRAME_SHAPE_DEFAULT = "circle"
+    val FRAME_STYLES = listOf("thin", "double", "gradient", "level")
+    const val FRAME_STYLE_DEFAULT = "thin"
+    val GLOW_COLORS = listOf("primary", "amber", "green", "purple", "none")
+    const val GLOW_COLOR_DEFAULT = "primary"
+    val AVATAR_TITLES = listOf("novice", "seeker", "master", "legend")
+    const val AVATAR_TITLE_DEFAULT = "novice"
+
+    fun normalizeFrameShape(id: String): String =
+        id.takeIf { it in FRAME_SHAPES } ?: FRAME_SHAPE_DEFAULT
+
+    fun normalizeFrameStyle(id: String): String =
+        id.takeIf { it in FRAME_STYLES } ?: FRAME_STYLE_DEFAULT
+
+    fun normalizeGlowColor(id: String): String =
+        id.takeIf { it in GLOW_COLORS } ?: GLOW_COLOR_DEFAULT
+
+    fun normalizeAvatarTitle(id: String): String =
+        id.takeIf { it in AVATAR_TITLES } ?: AVATAR_TITLE_DEFAULT
+
+    /**
+     * Открытие титулов (правило намеренно простое): novice — всегда;
+     * seeker — уровень 5; master — уровень 10 или 1 перерождение;
+     * legend — уровень 20 или 3 перерождения. Неизвестный титул не открывается.
+     */
+    fun avatarTitleUnlocked(titleId: String, level: Int, rebirths: Int): Boolean =
+        when (titleId) {
+            "novice" -> true
+            "seeker" -> level >= 5
+            "master" -> level >= 10 || rebirths >= 1
+            "legend" -> level >= 20 || rebirths >= 3
+            else -> false
+        }
+
     // ======================= ДЕРЕВО: толщина и яркость ветки =======================
     // Пример: 0 задач → 3 dp, 10 задач → 9 dp, 30 задач → 16 dp (максимум)
     fun branchWidth(tasksDone: Int): Float =

@@ -46,9 +46,9 @@ import java.io.File
  *
  * Проверяется:
  *  - файл действительно зашифрован (нет заголовка plaintext SQLite);
- *  - существующая база v5 открывается миграцией 5→6 (5.sqm), все данные целы;
- *  - старая база v1 мигрирует 1→6 через .sqm, данные целы, новые колонки/таблица архива есть;
- *  - свежая база создаётся сразу как v6.
+ *  - существующая база v5 открывается миграцией 5→7 (5.sqm и 6.sqm), все данные целы;
+ *  - старая база v1 мигрирует 1→7 через .sqm, данные целы, новые колонки/таблица архива есть;
+ *  - свежая база создаётся сразу как v7.
  *
  * Запуск: .\gradlew.bat :androidApp:connectedDebugAndroidTest --console=plain
  * (или на устройстве: adb shell am instrument -w -e class com.example.app11.SqlCipherMigrationOnDeviceTest \
@@ -85,26 +85,26 @@ class SqlCipherMigrationOnDeviceTest {
     }
 
     @Test
-    fun encryptedRoomV5OpensMigratingToV6AndKeepsAllData() {
+    fun encryptedRoomV5OpensMigratingToV7AndKeepsAllData() {
         createEncryptedLegacyDb(roomV5Ddl + roomV5Data + "PRAGMA user_version = 5")
         assertFileEncrypted()
 
         driver = factory.createDriver()
         val db = createApp11Database(driver!!)
 
-        assertEquals(6L, userVersion())
+        assertEquals(7L, userVersion())
         assertAllRoomV5DataIntact(db)
     }
 
     @Test
-    fun encryptedRoomV1MigratesToV6AndKeepsData() {
+    fun encryptedRoomV1MigratesToV7AndKeepsData() {
         createEncryptedLegacyDb(roomV1Ddl + roomV1Data + "PRAGMA user_version = 1")
         assertFileEncrypted()
 
         driver = factory.createDriver()
         val db = createApp11Database(driver!!)
 
-        assertEquals(6L, userVersion())
+        assertEquals(7L, userVersion())
         val profile = SqlDelightProfileRepository(db)
         val tasks = SqlDelightTaskRepository(db)
 
@@ -169,11 +169,11 @@ class SqlCipherMigrationOnDeviceTest {
     }
 
     @Test
-    fun freshEncryptedDatabaseIsCreatedAsV6() {
+    fun freshEncryptedDatabaseIsCreatedAsV7() {
         driver = factory.createDriver()
         val db = createApp11Database(driver!!)
 
-        assertEquals(6L, userVersion())
+        assertEquals(7L, userVersion())
         listOf(
             "user_progress", "daily_task", "challenge", "achievement", "tree_branch",
             "day_log", "album", "album_card", "card_link", "unfinished_task", "seven_why_session"

@@ -45,7 +45,8 @@ class AppearanceDialogTest {
         }
 
         // Каждая секция должна быть в прокручиваемом содержимом
-        listOf("Skin", "Hair color", "Hair style", "Eyes", "Mouth", "Accessory", "Outfit").forEach {
+        listOf("Skin", "Hair color", "Hair style", "Eyes", "Mouth", "Accessory", "Outfit",
+            "Frame shape", "Frame style", "Glow color", "Title").forEach {
             rule.onNodeWithText(it).performScrollTo().assertIsDisplayed()
         }
 
@@ -54,6 +55,9 @@ class AppearanceDialogTest {
         rule.onNodeWithText("Wink").performScrollTo().performClick()     // eyeStyle = 3
         rule.onNodeWithText("Open").performScrollTo().performClick()     // mouthStyle = 3
         rule.onNodeWithText("Mask").performScrollTo().performClick()     // accessory = 5
+        rule.onNodeWithText("Hexagon").performScrollTo().performClick()  // frameShape = hexagon
+        rule.onNodeWithText("Amber").performScrollTo().performClick()    // glowColor = amber
+        rule.onNodeWithText("Reach level 5").performScrollTo().assertIsDisplayed()  // seeker закрыт
         rule.onNodeWithText("OK").performClick()
 
         assertEquals("female", saved?.gender)
@@ -61,6 +65,10 @@ class AppearanceDialogTest {
         assertEquals(3, saved?.eyeStyle)
         assertEquals(3, saved?.mouthStyle)
         assertEquals(5, saved?.accessory)
+        assertEquals("hexagon", saved?.avatarFrameShape)
+        assertEquals("thin", saved?.avatarFrameStyle)
+        assertEquals("amber", saved?.avatarGlowColor)
+        assertEquals("novice", saved?.avatarTitleId)
     }
 
     @Test
