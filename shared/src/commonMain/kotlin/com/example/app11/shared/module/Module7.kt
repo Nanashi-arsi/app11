@@ -6,10 +6,10 @@ package com.example.app11.shared.module
  */
 object Module7 : NumberModule {
     override val number: Int = 7
-    override val title = LocalizedText("7 почему", "7 whys")
+    override val title = LocalizedText(en = "7 whys", ru = "7 почему")
     override val description = LocalizedText(
-        "Задай вопрос, ответь на него семь раз подряд и сделай вывод — так видно настоящая причина проблемы.",
-        "Ask a question, answer it seven times in a row and draw a conclusion — that's how the real cause of a problem shows itself."
+        en = "Ask a question, answer it seven times in a row and draw a conclusion — that's how the real cause of a problem shows itself.",
+        ru = "Задай вопрос, ответь на него семь раз подряд и сделай вывод — так видно настоящая причина проблемы."
     )
     override val status: ModuleStatus = ModuleStatus.AVAILABLE
     override val defaultEnabled: Boolean = true
