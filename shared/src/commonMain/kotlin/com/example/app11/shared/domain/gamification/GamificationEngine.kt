@@ -34,6 +34,7 @@ class GamificationEngine(
         is GameEvent.TaskCompleted -> onTaskCompleted(event)
         is GameEvent.TaskDeleted -> onTaskDeleted(event)
         is GameEvent.ChallengeCheckedIn -> onChallengeCheckedIn(event)
+        is GameEvent.ReflectionDone -> onReflectionDone(event)
         is GameEvent.RebirthPerformed -> onRebirth(event)
         is GameEvent.DemoDataFilled -> onDemoData(event)
     }
@@ -136,6 +137,15 @@ class GamificationEngine(
             c.rewardXp, p.rebirths, achCount, p.buffExpiryTime, event.now, streak
         )
         return applyXp(p.copy(challengesDone = p.challengesDone + 1), gained, event.now)
+    }
+
+    /** Награда за завершённую рефлексию «7 почему» (см. [GameRules.REFLECTION_XP]). */
+    private fun onReflectionDone(event: GameEvent.ReflectionDone): GainResult {
+        val p = profile.getProgress() ?: return GainResult()
+        val gained = GameRules.finalXp(
+            GameRules.REFLECTION_XP, p.rebirths, achievements.getAchievementIds().size, p.buffExpiryTime, event.now
+        )
+        return applyXp(p, gained, event.now)
     }
 
     /** После перерождения уровень уже сброшен сценарием — движок только выдаёт заслуженные ачивки. */

@@ -10,8 +10,8 @@ import kotlinx.datetime.LocalDate
  * Сценарии (use cases) меняют своё состояние (дейлики, календарь, челленджи) и эмитят
  * событие в [GamificationEngine]; сами XP, уровни и ачивки не считают.
  *
- * Событий ReflectionDone и SkillLearned из ТЗ здесь нет: в «11» нет рефлексий
- * («7 почему») и изучения навыков — их нечем эмитить.
+ * Событие SkillLearned из ТЗ здесь нет: в «11» нет изучения навыков — их нечем эмитить.
+ * ReflectionDone эмитит модуль 7 («7 почему») при завершении сессии.
  */
 sealed interface GameEvent {
     /** Момент события (epoch ms). */
@@ -42,6 +42,9 @@ sealed interface GameEvent {
         val today: LocalDate,
         override val now: Long
     ) : GameEvent
+
+    /** Завершённая рефлексия «7 почему»: [moduleId] — номер модуля, [depth] — глубина (7). */
+    data class ReflectionDone(val moduleId: String, val depth: Int, override val now: Long) : GameEvent
 
     /** Игрок переродился; профиль уже сохранён со сброшенным уровнем и опытом. */
     data class RebirthPerformed(override val now: Long) : GameEvent

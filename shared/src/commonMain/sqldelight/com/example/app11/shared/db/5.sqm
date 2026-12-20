@@ -1,0 +1,8 @@
+-- 5 -> 6: сессии рефлексии «7 почему» (модуль 7).
+CREATE TABLE IF NOT EXISTS seven_why_session (
+    id TEXT NOT NULL PRIMARY KEY,
+    question TEXT NOT NULL,
+    answers TEXT NOT NULL,
+    conclusion TEXT,
+    created_at TEXT NOT NULL
+);

@@ -1,4 +1,4 @@
-﻿package com.example.app11.shared.db
+package com.example.app11.shared.db
 
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
@@ -8,6 +8,7 @@ import com.example.app11.shared.data.SqlDelightAlbumRepository
 import com.example.app11.shared.data.SqlDelightChallengeRepository
 import com.example.app11.shared.data.SqlDelightDayRepository
 import com.example.app11.shared.data.SqlDelightProfileRepository
+import com.example.app11.shared.data.SqlDelightSevenWhyRepository
 import com.example.app11.shared.data.SqlDelightTaskRepository
 import com.example.app11.shared.data.SqlDelightTreeRepository
 import com.example.app11.shared.domain.model.Appearance
@@ -25,18 +26,18 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Тест миграции базы Room v5 → SQLDelight v5 БЕЗ ПОТЕРИ ДАННЫХ.
+ * Тест миграции базы Room v5 → SQLDelight v6 БЕЗ ПОТЕРИ ДАННЫХ.
  *
  * На Windows-JVM нет нативной библиотеки SQLCipher, поэтому файл базы создаётся
  * в plaintext обычным sqlite-jdbc, но со СХЕМОЙ Room (DDL и identity_hash взяты
  * из app/schemas/5.json и 1.json) и с тем же PRAGMA user_version, что и у реальной
  * зашифрованной базы. Дальше файл открывается ровно тем же кодовым путём SQLDelight,
- * что и на Android: `App11Database.Schema` (version = 5) + миграции 1.sqm..4.sqm.
+ * что и на Android: `App11Database.Schema` (version = 6) + миграции 1.sqm..5.sqm.
  *
  * На Android вместо JdbcSqliteDriver используется AndroidSqliteDriver + SQLCipher
  * SupportOpenHelperFactory, но логика версий та же: SupportSQLiteOpenHelper сравнивает
- * PRAGMA user_version с version схемы (5) и не вызывает onUpgrade/onDowngrade,
- * если версии равны.
+ * PRAGMA user_version с version схемы (6): при равных версиях onUpgrade не вызывается,
+ * при разных — применяются недостающие .sqm (для файла v5 это 5.sqm).
  */
 class MigrationFromRoomTest {
 
@@ -119,18 +120,20 @@ class MigrationFromRoomTest {
     // ============================ Тесты ============================
 
     @Test
-    fun roomV5DatabaseOpensWithSqlDelightWithoutMigrationAndKeepsAllData() = runBlocking {
+    fun roomV5DatabaseOpensWithSqlDelightMigratingToV6AndKeepsAllData() = runBlocking {
         val file = newDbFile("room_v5")
         createLegacyDb(file, roomV5Ddl + roomV5Data)
 
-        // Открываем так же, как AndroidSqliteDriver.Callback: схема v5, user_version в файле = 5.
-        // JdbcSqliteDriver(schema) при равных версиях не вызывает ни create, ни migrate.
+        // Открываем так же, как AndroidSqliteDriver.Callback: схема v6, user_version в файле = 5.
+        // Драйвер применяет 5.sqm (новая таблица seven_why_session), данные старых таблиц не трогает.
         val driver = app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver(url = url(file), schema = App11Database.Schema)
         try {
-            assertEquals(5L, userVersion(driver), "user_version должен остаться 5")
-            assertEquals(5, App11Database.Schema.version)
+            assertEquals(6L, userVersion(driver), "user_version должен подняться до 6")
+            assertEquals(6, App11Database.Schema.version)
 
             val db = createApp11Database(driver)
+            assertTrue(tableExists(driver, "seven_why_session"))
+            assertEquals(0, SqlDelightSevenWhyRepository(db).list().size)
             assertRoomV5DataIntact(db)
         } finally {
             driver.close()
@@ -139,10 +142,9 @@ class MigrationFromRoomTest {
     }
 
     @Test
-    fun roomV5DataSurvivesEvenIfOpenedViaCreateOrMigrateEntryPointsAreNotCalled() {
-        // Дополнительная страховка: открытие файла v5 не должно пересоздавать таблицы
-        // (иначе данные бы пропали). Проверяем, что при version == schema.version
-        // не вызывается schema.create: создаём подключение и читаем строки напрямую.
+    fun roomV5DataSurvivesMigrationToV6WithoutRecreatingTables() {
+        // Дополнительная страховка: открытие файла v5 к схеме v6 вызывает только
+        // migrate (5.sqm), а не schema.create — таблицы не пересоздаются, данные целы.
         val file = newDbFile("room_v5_raw")
         createLegacyDb(file, roomV5Ddl + roomV5Data)
         val driver = app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver(url = url(file), schema = App11Database.Schema)
@@ -157,13 +159,13 @@ class MigrationFromRoomTest {
     }
 
     @Test
-    fun roomV1DatabaseMigratesToV5KeepsDataAndAddsNewColumnsAndArchive() = runBlocking {
+    fun roomV1DatabaseMigratesToV6KeepsDataAndAddsNewColumnsAndArchive() = runBlocking {
         val file = newDbFile("room_v1")
         createLegacyDb(file, roomV1Ddl + roomV1Data)
 
         val driver = app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver(url = url(file), schema = App11Database.Schema)
         try {
-            assertEquals(5L, userVersion(driver), "миграция должна поднять user_version до 5")
+            assertEquals(6L, userVersion(driver), "миграция должна поднять user_version до 6")
 
             val db = createApp11Database(driver)
             val profileRepo = SqlDelightProfileRepository(db)
@@ -212,6 +214,10 @@ class MigrationFromRoomTest {
             assertTrue(tableExists(driver, "unfinished_task"))
             assertTrue(taskRepo.observeUnfinished().first().isEmpty())
 
+            // 5.sqm: таблица сессий рефлексии «7 почему» создана, старые таблицы целы
+            assertTrue(tableExists(driver, "seven_why_session"))
+            assertEquals(0, SqlDelightSevenWhyRepository(db).list().size)
+
             // Остальные таблицы не пострадали
             val challenges = SqlDelightChallengeRepository(db)
             assertEquals("Курс", challenges.getActiveChallenge()?.title)
@@ -249,15 +255,15 @@ class MigrationFromRoomTest {
     }
 
     @Test
-    fun freshDatabaseIsCreatedAsV5WithAllTenTables() = runBlocking {
+    fun freshDatabaseIsCreatedAsV6WithAllElevenTables() = runBlocking {
         val file = newDbFile("fresh")
         val driver = app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver(url = url(file), schema = App11Database.Schema)
         try {
-            assertEquals(5L, userVersion(driver))
-            assertEquals(5, App11Database.Schema.version)
+            assertEquals(6L, userVersion(driver))
+            assertEquals(6, App11Database.Schema.version)
             listOf(
                 "user_progress", "daily_task", "challenge", "achievement", "tree_branch",
-                "day_log", "album", "album_card", "card_link", "unfinished_task"
+                "day_log", "album", "album_card", "card_link", "unfinished_task", "seven_why_session"
             ).forEach { assertTrue(tableExists(driver, it), "нет таблицы $it") }
 
             val db = createApp11Database(driver)

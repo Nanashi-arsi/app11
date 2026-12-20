@@ -12,6 +12,7 @@ import com.example.app11.shared.domain.model.Challenge
 import com.example.app11.shared.domain.model.DailyTask
 import com.example.app11.shared.domain.model.DayLog
 import com.example.app11.shared.domain.model.Lang
+import com.example.app11.shared.domain.model.SevenWhySession
 import com.example.app11.shared.domain.model.TaskType
 import com.example.app11.shared.domain.model.TreeBranch
 import com.example.app11.shared.domain.model.UnfinishedTask
@@ -26,6 +27,7 @@ import com.example.app11.shared.domain.usecase.InitializeGameUseCase
 import com.example.app11.shared.domain.usecase.LogDayUseCase
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 import kotlin.test.AfterTest
@@ -480,6 +482,36 @@ class SqlDelightRepositoriesTest {
         assertTrue(p.totalXp >= GameRules.challengeReward(30))
         assertEquals(30, tree.getBranch(Branch.SPORT.name)!!.tasksDone)
         assertEquals("2026-12-30", challenges.lastChallengeCheckDate())
+    }
+
+    @Test
+    fun sevenWhySessionsRoundTripOverSqlDelight() {
+        val sevenWhy = SqlDelightSevenWhyRepository(db)
+        val answers = listOf(
+            "не выспался", "кавычки \"и\" перенос\nстроки",
+            "ответ 3", "ответ 4", "ответ 5", "ответ 6", "ответ 7"
+        )
+        val session = SevenWhySession(
+            id = "sw-1",
+            question = "Почему опаздываю?",
+            answers = answers,
+            conclusion = "Вывод",
+            createdAt = Instant.fromEpochMilliseconds(1_800_000_000_000L)
+        )
+
+        sevenWhy.create(session)
+        assertEquals(session, sevenWhy.get("sw-1"))
+        assertEquals(listOf(session), sevenWhy.list())
+
+        // Черновик перезаписывается (INSERT OR REPLACE), вопрос и вывод меняются
+        val draft = session.copy(conclusion = null, answers = answers.toMutableList().also { it[0] = "" }.toList())
+        sevenWhy.create(draft)
+        assertEquals(draft, sevenWhy.get("sw-1"))
+        assertEquals(1, sevenWhy.list().size)
+
+        sevenWhy.delete("sw-1")
+        assertNull(sevenWhy.get("sw-1"))
+        assertTrue(sevenWhy.list().isEmpty())
     }
 
     private fun LocalDate.minusDays(n: Int): LocalDate =

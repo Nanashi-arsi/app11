@@ -51,6 +51,9 @@ object GameRules {
     const val PERFECT_DAY_MIN_TASKS = 3      // «идеальный день» только если задач на день не меньше 3
                                              // (иначе его можно получить одной лёгкой задачей)
 
+    // --- Рефлексия «7 почему» (модуль 7) ---
+    const val REFLECTION_XP = 70             // за завершённую сессию (7 × 10)
+
     // --- Темы оформления ---
     const val THEME_DEFAULT = "DEFAULT"
     const val THEME_MATRIX = "MATRIX"

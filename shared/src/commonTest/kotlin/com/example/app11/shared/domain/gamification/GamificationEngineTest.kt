@@ -305,4 +305,36 @@ class GamificationEngineTest {
         assertTrue(second.newAchievements.isEmpty())
         assertEquals(expected.size, store.countAchievements())
     }
+
+    // ===================== ReflectionDone =====================
+
+    @Test fun reflectionDone_awardsXpWithoutLevelUp() {
+        profile()
+
+        val gain = engine.emit(GameEvent.ReflectionDone(moduleId = "7", depth = 7, now = now))
+
+        assertEquals(GameRules.REFLECTION_XP.toLong(), gain.xp)
+        assertEquals(0, gain.levelsGained)
+        assertEquals(1, gain.newLevel)
+        val p = store.getProgress()!!
+        assertEquals(GameRules.REFLECTION_XP.toLong(), p.currentXp) // 70 < 100 — уровень 1
+        assertEquals(GameRules.REFLECTION_XP.toLong(), p.totalXp)
+        assertEquals(1, p.level)
+    }
+
+    @Test fun reflectionDone_appliesActiveBuff() {
+        profile(buffExpiryTime = now + 60_000)
+
+        val gain = engine.emit(GameEvent.ReflectionDone(moduleId = "7", depth = 7, now = now))
+
+        assertEquals(84L, gain.xp, "70 × 1.2 активного баффа")
+        assertEquals(84L, store.getProgress()!!.totalXp)
+    }
+
+    @Test fun reflectionDone_withoutProfileIsNoop() {
+        val gain = engine.emit(GameEvent.ReflectionDone(moduleId = "7", depth = 7, now = now))
+
+        assertEquals(0, gain.xp)
+        assertEquals(0, gain.levelsGained)
+    }
 }
