@@ -21,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -62,7 +61,6 @@ fun Panel(
         modifier
             .fillMaxWidth()
             .animateContentSize()
-            .shadow(2.dp, ConsoleShape)
             .background(MaterialTheme.colorScheme.surfaceVariant, ConsoleShape)
             .border(1.dp, borderColor, ConsoleShape)
             .padding(AppSpacing.md),
@@ -74,10 +72,7 @@ fun Panel(
 /** Заголовок секции экрана. */
 @Composable
 fun SectionTitle(text: String) {
-    Text(
-        text, style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary
-    )
+    Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
 }
 
 /** Общее окно подтверждения («точно удалить?»). */
@@ -464,7 +459,6 @@ fun DailyCard(task: DailyTask, xp: Long, onComplete: () -> Unit, onEdit: () -> U
     Row(
         Modifier
             .fillMaxWidth()
-            .shadow(1.5.dp, ConsoleShape)
             .background(MaterialTheme.colorScheme.surfaceVariant, ConsoleShape)
             .border(1.dp, color, ConsoleShape)
             .padding(horizontal = 4.dp, vertical = 4.dp),
@@ -527,7 +521,6 @@ fun UpcomingCard(task: DailyTask, onEdit: () -> Unit, onDelete: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .shadow(1.5.dp, ConsoleShape)
             .background(MaterialTheme.colorScheme.surfaceVariant, ConsoleShape)
             .border(1.dp, color.copy(alpha = 0.5f), ConsoleShape)
             .padding(horizontal = 4.dp, vertical = 4.dp),
@@ -598,10 +591,14 @@ fun EditDailyDialog(
         OutlinedTextField(
             value = title, onValueChange = { title = it }, singleLine = true,
             label = { Text(lang.t("task name", "название задачи")) },
-            isError = title.isBlank(),
-            supportingText = if (title.isBlank()) {
+            isError = title.isNotEmpty() && title.isBlank(),
+            supportingText = if (title.isNotEmpty() && title.isBlank()) {
                 { Text(lang.t("name is required", "нужно название")) }
-            } else null
+            } else null,
+            colors = OutlinedTextFieldDefaults.colors(
+                errorTextColor = MaterialTheme.colorScheme.onSurface,
+                errorLabelColor = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         )
         OutlinedTextField(
             value = note, onValueChange = { note = it },
@@ -642,10 +639,14 @@ fun NewDailyForm(
         OutlinedTextField(
             value = title, onValueChange = { title = it }, singleLine = true,
             label = { Text(lang.t("task name", "название задачи")) }, modifier = Modifier.fillMaxWidth(),
-            isError = title.isBlank(),
-            supportingText = if (title.isBlank()) {
+            isError = title.isNotEmpty() && title.isBlank(),
+            supportingText = if (title.isNotEmpty() && title.isBlank()) {
                 { Text(lang.t("name is required", "нужно название")) }
-            } else null
+            } else null,
+            colors = OutlinedTextFieldDefaults.colors(
+                errorTextColor = MaterialTheme.colorScheme.onSurface,
+                errorLabelColor = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         )
         OutlinedTextField(
             value = note, onValueChange = { note = it },
@@ -700,12 +701,26 @@ fun <T> ChoiceGrid(
                     val sel = o == selected
                     Button(
                         onClick = { onPick(o) },
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .background(
+                                if (sel) color(o) else MaterialTheme.colorScheme.surfaceVariant,
+                                ConsoleShape
+                            )
+                            .border(
+                                1.dp,
+                                if (sel) color(o) else MaterialTheme.colorScheme.outline,
+                                ConsoleShape
+                            ),
                         shape = ConsoleShape,
                         contentPadding = PaddingValues(4.dp),
+                        elevation = ButtonDefaults.buttonElevation(
+                            defaultElevation = 0.dp, pressedElevation = 0.dp
+                        ),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (sel) color(o).copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceVariant,
-                            contentColor = if (sel) color(o) else MaterialTheme.colorScheme.onSurfaceVariant
+                            containerColor = Color.Transparent,
+                            contentColor = if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                         )
                     ) {
                         Row(
@@ -715,7 +730,7 @@ fun <T> ChoiceGrid(
                             glyph(o)?.let {
                                 GlyphIcon(
                                     it, sizeDp = 16.dp,
-                                    tint = if (sel) color(o) else MaterialTheme.colorScheme.onSurfaceVariant
+                                    tint = if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                                 )
                             }
                             Text(label(o), maxLines = 1, fontSize = 13.sp)

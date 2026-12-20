@@ -8,7 +8,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -166,7 +165,6 @@ private fun DailyNoteRow(task: DailyTask, queued: Boolean, onClick: () -> Unit) 
     Column(
         Modifier
             .fillMaxWidth()
-            .shadow(1.5.dp, Sq)
             .background(MaterialTheme.colorScheme.surfaceVariant, Sq)
             .border(1.dp, if (queued) MaterialTheme.colorScheme.outline else color.copy(alpha = 0.7f), Sq)
             .clickable(onClick = onClick)
@@ -343,7 +341,6 @@ private fun UnfinishedRow(u: UnfinishedTask, onDelete: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .shadow(1.5.dp, Sq)
             .background(MaterialTheme.colorScheme.surfaceVariant, Sq)
             .border(1.dp, color.copy(alpha = 0.6f), Sq)
             .padding(start = 10.dp, top = 8.dp, bottom = 8.dp, end = 2.dp),

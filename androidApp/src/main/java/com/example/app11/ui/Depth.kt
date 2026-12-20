@@ -5,10 +5,8 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
-import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
@@ -73,14 +71,14 @@ fun GradientProgress(
 }
 
 /**
- * Появление секции или карточки: короткий fade со сдвигом снизу (200 мс),
- * без физики и отскока.
+ * Появление секции или карточки: короткий fade (200 мс),
+ * без сдвига, физики и отскока.
  */
 @Composable
 fun AppearSection(content: @Composable AnimatedVisibilityScope.() -> Unit) {
     AnimatedVisibility(
         visible = true,
-        enter = fadeIn(tween(200)) + slideInVertically(tween(200)) { it / 12 },
+        enter = fadeIn(tween(200)),
         content = content
     )
 }
@@ -100,8 +98,8 @@ fun <T> LazyListScope.appearItems(
 }
 
 /**
- * Залитая кнопка действия: лёгкий градиент заливки, тоновая высота,
- * явное состояние нажатия, минимальная высота 48 dp.
+ * Залитая кнопка действия: однотонная акцентная заливка, лёгкая тоновая
+ * высота (до 2 dp), состояние нажатия, минимальная высота 48 dp.
  */
 @Composable
 fun AppButton(
@@ -118,25 +116,22 @@ fun AppButton(
     val scale by animateFloatAsState(
         targetValue = if (pressed) 0.97f else 1f, animationSpec = tween(120), label = "btnPress"
     )
-    val fill = if (enabled) listOf(color, color.copy(alpha = 0.78f))
-    else listOf(color.copy(alpha = 0.38f), color.copy(alpha = 0.28f))
     Button(
         onClick = onClick,
         modifier = modifier
             .heightIn(min = 48.dp)
-            .graphicsLayer { scaleX = scale; scaleY = scale }
-            .background(Brush.horizontalGradient(fill), shape),
+            .graphicsLayer { scaleX = scale; scaleY = scale },
         enabled = enabled,
         shape = shape,
         interactionSource = interaction,
         colors = ButtonDefaults.buttonColors(
-            containerColor = Color.Transparent,
+            containerColor = color,
             contentColor = contentColor,
-            disabledContainerColor = Color.Transparent,
+            disabledContainerColor = color.copy(alpha = 0.38f),
             disabledContentColor = contentColor.copy(alpha = 0.38f)
         ),
         elevation = ButtonDefaults.buttonElevation(
-            defaultElevation = 2.dp, pressedElevation = 4.dp, disabledElevation = 0.dp
+            defaultElevation = 2.dp, pressedElevation = 2.dp, disabledElevation = 0.dp
         ),
         content = content
     )

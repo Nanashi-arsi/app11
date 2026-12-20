@@ -485,7 +485,15 @@ private fun CardEditDialog(
     ) {
         OutlinedTextField(
             value = text, onValueChange = { text = it }, label = { Text(lang.t("title", "название")) },
-            modifier = Modifier.fillMaxWidth(), isError = text.isBlank()
+            modifier = Modifier.fillMaxWidth(),
+            isError = text.isNotEmpty() && text.isBlank(),
+            supportingText = if (text.isNotEmpty() && text.isBlank()) {
+                { Text(lang.t("name is required", "нужно название")) }
+            } else null,
+            colors = OutlinedTextFieldDefaults.colors(
+                errorTextColor = MaterialTheme.colorScheme.onSurface,
+                errorLabelColor = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         )
         OutlinedTextField(
             value = desc, onValueChange = { desc = it }, label = { Text(lang.t("description", "описание")) },
@@ -534,7 +542,14 @@ private fun TextInputDialog(
         OutlinedTextField(
             value = text, onValueChange = { text = it }, singleLine = true,
             label = { Text(label) }, modifier = Modifier.fillMaxWidth(),
-            isError = text.isBlank()
+            isError = text.isNotEmpty() && text.isBlank(),
+            supportingText = if (text.isNotEmpty() && text.isBlank()) {
+                { Text(lang.t("required", "обязательно")) }
+            } else null,
+            colors = OutlinedTextFieldDefaults.colors(
+                errorTextColor = MaterialTheme.colorScheme.onSurface,
+                errorLabelColor = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         )
     }
 }
