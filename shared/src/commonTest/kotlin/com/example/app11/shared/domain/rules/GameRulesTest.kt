@@ -87,7 +87,7 @@ class GameRulesTest {
 
     @Test fun avatarIds_validPassThroughAndUnknownFallBackToDefaults() {
         assertEquals("hexagon", GameRules.normalizeFrameShape("hexagon"))
-        assertEquals("capsule", GameRules.normalizeFrameShape("star"))
+        assertEquals("circle", GameRules.normalizeFrameShape("star"))
         assertEquals("double", GameRules.normalizeFrameStyle("double"))
         assertEquals("thin", GameRules.normalizeFrameStyle("thick"))
         assertEquals("purple", GameRules.normalizeGlowColor("purple"))
