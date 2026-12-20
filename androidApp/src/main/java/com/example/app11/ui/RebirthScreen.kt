@@ -114,11 +114,7 @@ fun RebirthScreen(state: GameUiState, vm: GameViewModel) {
                             "(${lang.t("now", "сейчас")}: ${p.level})",
                     style = MaterialTheme.typography.bodyMedium
                 )
-                LinearProgressIndicator(
-                    progress = { GameRules.rebirthProgress(p.level, p.rebirths) },
-                    modifier = Modifier.fillMaxWidth().height(10.dp),
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant
-                )
+                GradientProgress(GameRules.rebirthProgress(p.level, p.rebirths), Modifier.fillMaxWidth())
                 Text(
                     "${lang.t("Passive multiplier", "Постоянный множитель")}: ${fmtMult(state.passiveMultiplier)} -> ${fmtMult(state.nextPassiveMultiplier)}",
                     style = MaterialTheme.typography.bodyMedium
@@ -131,11 +127,11 @@ fun RebirthScreen(state: GameUiState, vm: GameViewModel) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary
                 )
-                Button(
+                AppButton(
                     onClick = { confirm = true },
                     enabled = state.canRebirth,
-                    shape = Sq,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    color = CtaOrange,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
                         if (state.canRebirth) lang.t("Reboot system", "Перезагрузить систему")

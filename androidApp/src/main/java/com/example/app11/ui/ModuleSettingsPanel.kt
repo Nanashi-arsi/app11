@@ -165,7 +165,7 @@ fun ModuleSettingsPanel(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                OutlinedButton(
+                                AppOutlinedButton(
                                     onClick = {
                                         writeValue(descriptor, value - 1)
                                     },
@@ -182,7 +182,7 @@ fun ModuleSettingsPanel(
                                     textAlign = TextAlign.Center,
                                     modifier = Modifier.widthIn(min = 32.dp)
                                 )
-                                OutlinedButton(
+                                AppOutlinedButton(
                                     onClick = {
                                         writeValue(descriptor, value + 1)
                                     },

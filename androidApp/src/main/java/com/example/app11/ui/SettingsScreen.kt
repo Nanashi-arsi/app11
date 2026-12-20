@@ -170,13 +170,13 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                OutlinedButton(
+                AppOutlinedButton(
                     onClick = { vm.optimizeStorage() },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    modifier = Modifier.fillMaxWidth()
                 ) { Text(lang.t("Optimize storage", "Оптимизировать память")) }
-                OutlinedButton(
+                AppOutlinedButton(
                     onClick = { confirmDemo = true },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    modifier = Modifier.fillMaxWidth()
                 ) { Text(lang.t("Demo data", "Демо-данные")) }
                 Text(
                     lang.t("Demo data can only be added to a clean profile.", "Демо-данные можно добавить только на чистом профиле."),
@@ -250,17 +250,17 @@ private fun ObsidianImportActions(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
-    OutlinedButton(
+    AppOutlinedButton(
         onClick = onPickFolder,
         enabled = !state.importing,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+        modifier = Modifier.fillMaxWidth()
     ) { Text(lang.t("Choose Obsidian folder", "Выбрать папку Obsidian")) }
 
     if (label != null) {
-        OutlinedButton(
+        AppOutlinedButton(
             onClick = { vm.importSaved() },
             enabled = !state.importing,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            modifier = Modifier.fillMaxWidth()
         ) { Text(lang.t("Import notes", "Импорт заметок")) }
     }
 

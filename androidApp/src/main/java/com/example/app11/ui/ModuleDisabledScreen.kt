@@ -6,10 +6,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -45,9 +43,10 @@ fun ModuleDisabledScreen(onEnable: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(16.dp))
-        OutlinedButton(
+        AppButton(
             onClick = onEnable,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            color = CtaOrange,
+            modifier = Modifier.fillMaxWidth()
         ) {
             Text(lang.t("Enable", "Включить"), fontSize = 16.sp)
         }

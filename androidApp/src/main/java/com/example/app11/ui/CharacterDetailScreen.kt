@@ -1,6 +1,11 @@
 package com.example.app11.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -82,44 +87,58 @@ fun CharacterDetailScreen(state: GameUiState, vm: GameViewModel, onBack: () -> U
             )
         }
 
-        when (section) {
-            0 -> LazyColumn(
-                modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                item {
-                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        AvatarView(
-                            gender = p.gender, skinColor = p.skinColor, hairColor = p.hairColor,
-                            hairStyle = p.hairStyle, eyeStyle = p.eyeStyle,
-                            mouthStyle = p.mouthStyle, accessory = p.accessory,
-                            outfitColor = p.outfitColor,
-                            frameShape = p.avatarFrameShape, frameStyle = p.avatarFrameStyle,
-                            glowColor = p.avatarGlowColor,
-                            modifier = Modifier.size(150.dp).clickable { showAvatarDialog = true }
-                        )
-                        AvatarTitle(p.avatarTitleId)
-                        Text(
-                            lang.t("Tap avatar to change look", "Нажми на аватара, чтобы изменить внешность"),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                item { StatusPanel(state) }
-                item { BoostsPanel(state) }
-                item {
-                    OutlinedButton(
-                        onClick = { showAvatarDialog = true },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                    ) { Text(lang.t("Customize character", "Настроить персонажа")) }
+        Box(Modifier.weight(1f)) {
+            AnimatedContent(
+                targetState = section,
+                transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(120)) },
+                label = "detailSections"
+            ) { s -> DetailBody(s, state, vm, onEditLook = { showAvatarDialog = true }) }
+        }
+    }
+}
+
+/** Содержимое вкладок экрана прокачки; вынесено, чтобы вкладки переключались кроссфейдом. */
+@Composable
+private fun DetailBody(section: Int, state: GameUiState, vm: GameViewModel, onEditLook: () -> Unit) {
+    val lang = LocalLang.current
+    val p = state.progress
+    when (section) {
+        0 -> LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            item {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    AvatarView(
+                        gender = p.gender, skinColor = p.skinColor, hairColor = p.hairColor,
+                        hairStyle = p.hairStyle, eyeStyle = p.eyeStyle,
+                        mouthStyle = p.mouthStyle, accessory = p.accessory,
+                        outfitColor = p.outfitColor,
+                        frameShape = p.avatarFrameShape, frameStyle = p.avatarFrameStyle,
+                        glowColor = p.avatarGlowColor,
+                        modifier = Modifier.size(150.dp).clickable(onClick = onEditLook)
+                    )
+                    AvatarTitle(p.avatarTitleId)
+                    Text(
+                        lang.t("Tap avatar to change look", "Нажми на аватара, чтобы изменить внешность"),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
-
-            1 -> Box(Modifier.weight(1f)) { TreeScreen(state, vm) }
-
-            else -> Box(Modifier.weight(1f)) { RebirthScreen(state, vm) }
+            item { StatusPanel(state) }
+            item { BoostsPanel(state) }
+            item {
+                AppOutlinedButton(
+                    onClick = onEditLook,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(lang.t("Customize character", "Настроить персонажа")) }
+            }
         }
+
+        1 -> TreeScreen(state, vm)
+
+        else -> RebirthScreen(state, vm)
     }
 }

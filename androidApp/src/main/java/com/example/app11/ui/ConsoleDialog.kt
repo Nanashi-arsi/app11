@@ -43,7 +43,7 @@ fun ConsoleDialog(
     dismissible: Boolean = true,
     borderColor: Color = MaterialTheme.colorScheme.outline,
     titleColor: Color = MaterialTheme.colorScheme.onSurface,
-    containerColor: Color = MaterialTheme.colorScheme.surface,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceVariant,
     footer: @Composable RowScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit
 ) {

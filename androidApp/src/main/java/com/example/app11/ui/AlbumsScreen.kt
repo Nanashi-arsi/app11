@@ -147,8 +147,10 @@ private fun AlbumList(
         FloatingActionButton(
             onClick = { showCreate = true },
             shape = Sq,
+            containerColor = CtaOrange,
+            contentColor = Color.Black,
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
-        ) { GlyphIcon(Glyph.PLUS, sizeDp = 24.dp, tint = MaterialTheme.colorScheme.onPrimaryContainer) }
+        ) { GlyphIcon(Glyph.PLUS, sizeDp = 24.dp, tint = Color.Black) }
     }
 }
 
@@ -399,8 +401,10 @@ private fun AlbumField(album: Album, cards: List<AlbumCard>, links: List<CardLin
             FloatingActionButton(
                 onClick = { showAdd = true },
                 shape = Sq,
+                containerColor = CtaOrange,
+                contentColor = Color.Black,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
-            ) { GlyphIcon(Glyph.PLUS, sizeDp = 24.dp, tint = MaterialTheme.colorScheme.onPrimaryContainer) }
+            ) { GlyphIcon(Glyph.PLUS, sizeDp = 24.dp, tint = Color.Black) }
         }
     }
 }

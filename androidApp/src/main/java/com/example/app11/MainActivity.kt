@@ -94,7 +94,7 @@ class MainActivity : ComponentActivity() {
                 when (dbState) {
                     // Пока идёт проверка — пустой тёмный экран (без белой вспышки)
                     DbState.CHECKING -> AppTheme(themeId = GameRules.THEME_DEFAULT) {
-                        Box(Modifier.fillMaxSize().background(Color(0xFF0A0A0A)))
+                        Box(Modifier.fillMaxSize().background(appBackgroundBrush()))
                     }
                     // Вместо вылета показываем понятный экран с кнопкой сброса данных
                     DbState.ERROR -> CompositionLocalProvider(LocalLang provides fallbackLang) {
@@ -225,7 +225,9 @@ fun MainScaffold(
         )
     }
 
+    Box(Modifier.fillMaxSize().background(appBackgroundBrush())) {
     Scaffold(
+        containerColor = Color.Transparent,
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             // Кнопки слева направо; выключенный модуль 11 показывает заглушку вместо своих экранов
@@ -265,6 +267,7 @@ fun MainScaffold(
             // Слой анимаций поверх всех экранов
             EffectsOverlay(gameVm.events)
         }
+    }
     }
 }
 

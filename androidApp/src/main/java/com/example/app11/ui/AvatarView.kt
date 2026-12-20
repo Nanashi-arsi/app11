@@ -61,7 +61,7 @@ fun AvatarView(
             val glow = avatarGlowColor(glowColor)
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(glow.copy(alpha = 0.45f), glow.copy(alpha = 0f)),
+                    colors = listOf(glow.copy(alpha = 0.32f), glow.copy(alpha = 0f)),
                     center = Offset(cx, h / 2f),
                     radius = w * 0.62f
                 ),
@@ -72,6 +72,19 @@ fun AvatarView(
 
         // Слой 0: круглый фон
         drawCircle(color = Color(0x33FFFFFF), radius = w / 2f)
+
+        // Тонкое кольцо по краю: акцентный градиент «акцент -> прозрачный»
+        val ringAccent = if (glowColor == "none") Color(0x66FFFFFF) else avatarGlowColor(glowColor)
+        drawCircle(
+            brush = Brush.linearGradient(
+                listOf(ringAccent, ringAccent.copy(alpha = 0.06f)),
+                start = Offset(cx - w / 2f, h / 2f - w / 2f),
+                end = Offset(cx + w / 2f, h / 2f + w / 2f)
+            ),
+            radius = (w / 2f - 1f).coerceAtLeast(1f),
+            center = Offset(cx, h / 2f),
+            style = Stroke(width = (w * 0.014f).coerceAtLeast(2f))
+        )
 
         // Слой 0.5: рамка — форма и стиль берутся из настроек аватара
         drawAvatarFrame(frameShape, frameStyle, glowColor, cx, h / 2f, w)

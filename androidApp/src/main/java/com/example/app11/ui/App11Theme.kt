@@ -18,6 +18,7 @@ fun taskColor(type: TaskType): Color = when (type) {
 
 val ChallengeColor = Color(0xFFB46BFF)    // фиолетовый: «невозможный дейлик»
 val ErrorRed = Color(0xFFFF3B30)          // красный для «системной ошибки»
+val CtaOrange = Color(0xFFFF9F43)         // оранжевый для главных действий
 
 /** Цвет ветви дерева. */
 fun branchColor(b: Branch): Color = when (b) {

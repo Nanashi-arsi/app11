@@ -3,7 +3,6 @@ package com.example.app11.ui
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -22,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -46,7 +46,7 @@ import java.time.LocalDate
 import java.util.Locale
 import kotlin.math.roundToInt
 
-private val ConsoleShape = AppShapes.small   // скруглённые углы панелей и кнопок (AppShapes)
+private val ConsoleShape = AppShapes.medium  // скруглённые углы панелей и карточек (AppShapes)
 
 /** Красивая запись множителя: 1.23 → "x1.23" (только оформление, не математика). */
 fun fmtMult(x: Double): String = "x" + String.format(Locale.US, "%.2f", x)
@@ -62,7 +62,8 @@ fun Panel(
         modifier
             .fillMaxWidth()
             .animateContentSize()
-            .background(MaterialTheme.colorScheme.surface, ConsoleShape)
+            .shadow(2.dp, ConsoleShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant, ConsoleShape)
             .border(1.dp, borderColor, ConsoleShape)
             .padding(AppSpacing.md),
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -73,7 +74,10 @@ fun Panel(
 /** Заголовок секции экрана. */
 @Composable
 fun SectionTitle(text: String) {
-    Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    Text(
+        text, style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary
+    )
 }
 
 /** Общее окно подтверждения («точно удалить?»). */
@@ -154,7 +158,7 @@ fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // --- Шапка: аватар СЛЕВА, уровень и задачи СПРАВА в виде заполняющихся шкал ---
-        item {
+        appearItem {
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -182,12 +186,11 @@ fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
                         fontSize = 10.sp, lineHeight = 12.sp
                     )
                     Spacer(Modifier.height(4.dp))
-                    OutlinedButton(
+                    AppOutlinedButton(
                         onClick = { showCalendar = true },
                         enabled = state.todayStr.isNotEmpty(),
-                        shape = ConsoleShape,
                         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
                             lang.t("Calendar", "Календарь"),
@@ -208,9 +211,9 @@ fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
         }
 
         // --- Дейлики на сегодня ---
-        item { SectionTitle(lang.t("Daily tasks", "Дейлики на сегодня")) }
+        appearItem { SectionTitle(lang.t("Daily tasks", "Дейлики на сегодня")) }
         if (state.todayTasks.isEmpty()) {
-            item {
+            appearItem {
                 Text(
                     lang.t("No tasks for today. Create one below", "На сегодня задач нет. Создай ниже"),
                     style = MaterialTheme.typography.bodyMedium,
@@ -218,7 +221,7 @@ fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
                 )
             }
         } else {
-            item {
+            appearItem {
                 Text(
                     lang.t(
                         "Edit with the pencil, delete with the trash. New tasks start tomorrow.",
@@ -229,7 +232,7 @@ fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
                 )
             }
         }
-        items(state.todayTasks, key = { it.id }) { task ->
+        appearItems(state.todayTasks, key = { it.id }) { task ->
             DailyCard(
                 task = task,
                 xp = vm.displayXp(task),                    // с учётом всех баффов и серии
@@ -240,7 +243,7 @@ fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
         }
 
         // --- «Невозможный дейлик»: живёт вместе с дейликами, но со своей настройкой ---
-        item {
+        appearItem {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 SectionTitle(lang.t("Impossible task", "Невозможная задача"))
                 Text(
@@ -253,7 +256,7 @@ fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
                 )
             }
         }
-        item {
+        appearItem {
             val c = state.challenge
             if (c != null) {
                 ChallengeCard(
@@ -268,14 +271,14 @@ fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
 
         // Задачи, которые появятся в следующие дни: их тоже видно, можно править и удалять
         if (state.upcomingTasks.isNotEmpty()) {
-            item {
+            appearItem {
                 Text(
                     lang.t("Queued tasks (start later)", "Задачи в очереди (стартуют позже)"),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            items(state.upcomingTasks, key = { it.id }) { task ->
+            appearItems(state.upcomingTasks, key = { it.id }) { task ->
                 UpcomingCard(
                     task = task,
                     onEdit = { editingTask = task },
@@ -285,8 +288,8 @@ fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
         }
 
         // --- Анкета нового дейлика ---
-        item { SectionTitle(lang.t("New task", "Новая задача")) }
-        item {
+        appearItem { SectionTitle(lang.t("New task", "Новая задача")) }
+        appearItem {
             NewDailyForm(
                 previewXp = { type, diff, min -> vm.previewXp(type, diff, min) },
                 onCreate = { title, note, type, branch, diff, min ->
@@ -302,14 +305,12 @@ fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
 private fun CompactStatus(state: GameUiState) {
     val lang = LocalLang.current
     val p = state.progress
-    val progress by animateFloatAsState(
-        targetValue = state.xpFraction, animationSpec = tween(700), label = "xpCompact"
-    )
     Panel(borderColor = MaterialTheme.colorScheme.primary) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "${lang.t("Level", "Уровень")} ${p.level}",
-                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
             )
             Spacer(Modifier.weight(1f))
             Text(
@@ -317,14 +318,11 @@ private fun CompactStatus(state: GameUiState) {
                 style = MaterialTheme.typography.labelMedium
             )
         }
-        LinearProgressIndicator(
-            progress = { progress },
-            modifier = Modifier.fillMaxWidth().height(12.dp),
-            trackColor = MaterialTheme.colorScheme.surfaceVariant
-        )
+        GradientProgress(state.xpFraction, Modifier.fillMaxWidth())
         Text(
             "XP ${p.currentXp}/${state.requiredXp}  |  ${lang.t("Rebirths", "Перерождения")}: ${p.rebirths}  |  ${fmtMult(state.totalMultiplier)}",
             style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         if (state.clockTampered) {
@@ -347,9 +345,6 @@ private fun TaskSummary(state: GameUiState) {
     val done = state.todayTasks.count { it.isDone }
     val queued = state.upcomingTasks.size
     val fraction = if (total == 0) 0f else done.toFloat() / total
-    val progress by animateFloatAsState(
-        targetValue = fraction, animationSpec = tween(700), label = "tasksBar"
-    )
     Panel(borderColor = taskColor(TaskType.EASY)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -364,11 +359,9 @@ private fun TaskSummary(state: GameUiState) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        LinearProgressIndicator(
-            progress = { progress },
-            modifier = Modifier.fillMaxWidth().height(10.dp),
-            color = taskColor(TaskType.EASY),
-            trackColor = MaterialTheme.colorScheme.surfaceVariant
+        GradientProgress(
+            fraction, Modifier.fillMaxWidth(),
+            colors = listOf(taskColor(TaskType.EASY), Color(0xFF4ADE80))
         )
     }
 }
@@ -378,24 +371,22 @@ private fun TaskSummary(state: GameUiState) {
 fun StatusPanel(state: GameUiState) {
     val lang = LocalLang.current
     val p = state.progress
-    // Плавное заполнение XP-бара
-    val progress by animateFloatAsState(
-        targetValue = state.xpFraction, animationSpec = tween(700), label = "xp"
-    )
     // «Дыхание» строки серии: заметно с 3 дней подряд
     val pulse by rememberInfiniteTransition(label = "streak").animateFloat(
         initialValue = 0.55f, targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "pulse"
     )
     Panel {
-        Text("${lang.t("Level", "Уровень")}: ${p.level}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text("${lang.t("Rebirths", "Перерождения")}: ${p.rebirths}", style = MaterialTheme.typography.titleMedium)
-        Text("XP: ${p.currentXp}/${state.requiredXp}", style = MaterialTheme.typography.titleMedium)
-        LinearProgressIndicator(
-            progress = { progress },
-            modifier = Modifier.fillMaxWidth().height(14.dp),
-            trackColor = MaterialTheme.colorScheme.surfaceVariant
+        Text(
+            "${lang.t("Level", "Уровень")}: ${p.level}", style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary
         )
+        Text("${lang.t("Rebirths", "Перерождения")}: ${p.rebirths}", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "XP: ${p.currentXp}/${state.requiredXp}", style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary
+        )
+        GradientProgress(state.xpFraction, Modifier.fillMaxWidth())
         Text(
             "${lang.t("Streak", "Серия")}: ${state.streak} ${lang.t("days", "дней")}  (${lang.t("best", "рекорд")} ${state.bestStreak})",
             style = MaterialTheme.typography.titleMedium,
@@ -473,7 +464,8 @@ fun DailyCard(task: DailyTask, xp: Long, onComplete: () -> Unit, onEdit: () -> U
     Row(
         Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface, ConsoleShape)
+            .shadow(1.5.dp, ConsoleShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant, ConsoleShape)
             .border(1.dp, color, ConsoleShape)
             .padding(horizontal = 4.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -535,7 +527,8 @@ fun UpcomingCard(task: DailyTask, onEdit: () -> Unit, onDelete: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface, ConsoleShape)
+            .shadow(1.5.dp, ConsoleShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant, ConsoleShape)
             .border(1.dp, color.copy(alpha = 0.5f), ConsoleShape)
             .padding(horizontal = 4.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -676,7 +669,7 @@ fun NewDailyForm(
             color = taskColor(type), fontWeight = FontWeight.Bold
         )
 
-        Button(
+        AppButton(
             onClick = {
                 onCreate(title.trim(), note.trim(), type, branch, difficulty.roundToInt(), minutes.roundToInt())
                 // Сбрасываем анкету, чтобы случайно не создать дубль
@@ -686,8 +679,8 @@ fun NewDailyForm(
                 minutes = 30f
             },
             enabled = title.isNotBlank(),
-            shape = ConsoleShape,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            color = CtaOrange,
+            modifier = Modifier.fillMaxWidth()
         ) { Text(lang.t("Create task", "Создать задачу")) }
     }
 }
@@ -711,8 +704,8 @@ fun <T> ChoiceGrid(
                         shape = ConsoleShape,
                         contentPadding = PaddingValues(4.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (sel) color(o) else MaterialTheme.colorScheme.surfaceVariant,
-                            contentColor = if (sel) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant
+                            containerColor = if (sel) color(o).copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceVariant,
+                            contentColor = if (sel) color(o) else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     ) {
                         Row(
@@ -722,7 +715,7 @@ fun <T> ChoiceGrid(
                             glyph(o)?.let {
                                 GlyphIcon(
                                     it, sizeDp = 16.dp,
-                                    tint = if (sel) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant
+                                    tint = if (sel) color(o) else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             Text(label(o), maxLines = 1, fontSize = 13.sp)
@@ -978,9 +971,6 @@ private fun ColorRow(colors: List<Long>, selected: Long, onPick: (Long) -> Unit)
 @Composable
 fun ChallengeCard(c: Challenge, todayStr: String, onCheckIn: () -> Unit, onAbandon: () -> Unit) {
     val lang = LocalLang.current
-    val progress by animateFloatAsState(
-        targetValue = c.daysDone.toFloat() / c.durationDays, animationSpec = tween(700), label = "ch"
-    )
     var confirm by remember { mutableStateOf(false) }
     if (confirm) {
         ConfirmDialog(
@@ -1005,22 +995,20 @@ fun ChallengeCard(c: Challenge, todayStr: String, onCheckIn: () -> Unit, onAband
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        LinearProgressIndicator(
-            progress = { progress }, color = ChallengeColor,
-            trackColor = MaterialTheme.colorScheme.surfaceVariant,
-            modifier = Modifier.fillMaxWidth().height(12.dp)
+        GradientProgress(
+            c.daysDone.toFloat() / c.durationDays, Modifier.fillMaxWidth(),
+            colors = listOf(ChallengeColor, Color(0xFFD3A8FF))
         )
         Text(
             "${lang.t("Day", "День")} ${c.daysDone}/${c.durationDays}  |  " +
                     "${lang.t("Reward", "Награда")}: ${c.rewardXp} XP (${lang.t("base", "база")})",
             style = MaterialTheme.typography.bodySmall
         )
-        Button(
+        AppButton(
             onClick = onCheckIn,
             enabled = !alreadyChecked,                   // отмечать можно раз в сутки
-            shape = ConsoleShape,
-            colors = ButtonDefaults.buttonColors(containerColor = ChallengeColor, contentColor = Color.Black),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            color = ChallengeColor,
+            modifier = Modifier.fillMaxWidth()
         ) {
             Text(
                 if (alreadyChecked) lang.t("Checked today", "Отмечено сегодня")
@@ -1063,11 +1051,10 @@ fun ChallengeForm(minDays: Int, onCreate: (String, Branch, String) -> Unit) {
             Branch.entries, branch, 2,
             { it.localizedTitle(lang) }, ::branchColor, { it.glyph }
         ) { branch = it }
-        Button(
+        AppButton(
             onClick = { onCreate(title, branch, days); title = "" },
-            shape = ConsoleShape,
-            colors = ButtonDefaults.buttonColors(containerColor = ChallengeColor, contentColor = Color.Black),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            color = ChallengeColor,
+            modifier = Modifier.fillMaxWidth()
         ) { Text(lang.t("Start challenge", "Запустить испытание")) }
     }
 }

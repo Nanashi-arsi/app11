@@ -24,16 +24,16 @@ data class AppColors(
         private val Surface = Color(0xFF141414)
         private val SurfaceVariant = Color(0xFF1E1E1E)
 
-        /** Базовая тема (DEFAULT): белый текст, голубой акцент. */
+        /** Базовая тема (DEFAULT): белый текст, голубой акцент, глубокие тёмные поверхности. */
         val Default = AppColors(
-            background = Background,
-            surface = Surface,
-            surfaceVariant = SurfaceVariant,
+            background = Color(0xFF0F1115),
+            surface = Color(0xFF141A22),
+            surfaceVariant = Color(0xFF1A2028),
             onSurface = Color.White,
             primary = Color(0xFF7DD3FC),
             secondary = Color(0xFF38BDF8),
             error = ErrorRed,
-            outline = Color.White.copy(alpha = 0.45f)
+            outline = Color(0xFF2A3441)
         )
 
         /** Тема MATRIX: зелёный текст и акцент. */
