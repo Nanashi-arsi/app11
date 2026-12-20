@@ -8,7 +8,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -24,12 +23,13 @@ import com.example.app11.data.Glyph
 import com.example.app11.i18n.LocalLang
 import com.example.app11.i18n.localizedDescription
 import com.example.app11.i18n.localizedTitle
+import com.example.app11.ui.theme.AppShapes
 import com.example.app11.viewmodel.GameUiState
 import com.example.app11.viewmodel.GameViewModel
 import java.time.Instant
 import java.time.ZoneId
 
-private val Sq = RoundedCornerShape(4.dp)   // «консольные» углы
+private val Sq = AppShapes.small   // «консольные» углы
 
 private fun formatDate(ms: Long): String =
     Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).toLocalDate().toString()

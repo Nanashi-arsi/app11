@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -37,13 +36,14 @@ import com.example.app11.data.AlbumCard
 import com.example.app11.data.CardLink
 import com.example.app11.data.Glyph
 import com.example.app11.i18n.LocalLang
+import com.example.app11.ui.theme.AppShapes
 import com.example.app11.viewmodel.AlbumViewModel
 import kotlin.math.roundToInt
 
 private const val CARD_W_DP = 160f
 private const val CARD_H_DP = 80f
 private const val GRID_STEP_DP = 50f
-private val Sq = RoundedCornerShape(4.dp)
+private val Sq = AppShapes.small
 
 /** Цвета, из которых можно выбрать цвет линии. */
 private val LinkPalette = listOf(0xFF888888, 0xFF2EAD5B, 0xFFE8B100, 0xFFE5484D, 0xFF54A0FF, 0xFFB46BFF)
@@ -361,6 +361,15 @@ private fun AlbumField(album: Album, cards: List<AlbumCard>, links: List<CardLin
                         strokeWidth = 4f * density * scale.coerceAtLeast(0.6f)
                     )
                 }
+            }
+
+            if (cards.isEmpty()) {
+                Text(
+                    lang.t("No cards yet — tap + to add one", "Карточек пока нет — нажми +, чтобы добавить"),
+                    Modifier.align(Alignment.Center).padding(16.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
 
             // Слой 2: карточки

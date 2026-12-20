@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -20,11 +19,12 @@ import com.example.app11.data.Glyph
 import com.example.app11.data.UnfinishedTask
 import com.example.app11.i18n.LocalLang
 import com.example.app11.i18n.localizedTitle
+import com.example.app11.ui.theme.AppShapes
 import com.example.app11.viewmodel.AlbumViewModel
 import com.example.app11.viewmodel.GameUiState
 import com.example.app11.viewmodel.GameViewModel
 
-private val Sq = RoundedCornerShape(4.dp)
+private val Sq = AppShapes.small
 
 /**
  * Первая вкладка: «Планы».

@@ -1,5 +1,6 @@
 package com.example.app11.ui
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -33,13 +33,15 @@ import com.example.app11.GameRules
 import com.example.app11.data.*
 import com.example.app11.i18n.LocalLang
 import com.example.app11.i18n.localizedTitle
+import com.example.app11.ui.theme.AppShapes
+import com.example.app11.ui.theme.AppSpacing
 import com.example.app11.viewmodel.GameUiState
 import com.example.app11.viewmodel.GameViewModel
 import java.time.LocalDate
 import java.util.Locale
 import kotlin.math.roundToInt
 
-private val Box4 = RoundedCornerShape(8.dp)   // скруглённые углы панелей и кнопок
+private val ConsoleShape = AppShapes.small   // скруглённые углы панелей и кнопок (AppShapes)
 
 /** Красивая запись множителя: 1.23 → "x1.23" (только оформление, не математика). */
 fun fmtMult(x: Double): String = "x" + String.format(Locale.US, "%.2f", x)
@@ -54,9 +56,10 @@ fun Panel(
     Column(
         modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface, Box4)
-            .border(2.dp, borderColor, Box4)
-            .padding(12.dp),
+            .animateContentSize()
+            .background(MaterialTheme.colorScheme.surface, ConsoleShape)
+            .border(2.dp, borderColor, ConsoleShape)
+            .padding(AppSpacing.md),
         verticalArrangement = Arrangement.spacedBy(6.dp),
         content = content
     )
@@ -173,9 +176,9 @@ fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
                     OutlinedButton(
                         onClick = { showCalendar = true },
                         enabled = state.todayStr.isNotEmpty(),
-                        shape = Box4,
+                        shape = ConsoleShape,
                         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) {
                         Text(
                             lang.t("Calendar", "Календарь"),
@@ -461,8 +464,8 @@ fun DailyCard(task: DailyTask, xp: Long, onComplete: () -> Unit, onEdit: () -> U
     Row(
         Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface, Box4)
-            .border(2.dp, color, Box4)
+            .background(MaterialTheme.colorScheme.surface, ConsoleShape)
+            .border(2.dp, color, ConsoleShape)
             .padding(horizontal = 4.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -523,8 +526,8 @@ fun UpcomingCard(task: DailyTask, onEdit: () -> Unit, onDelete: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface, Box4)
-            .border(2.dp, color.copy(alpha = 0.5f), Box4)
+            .background(MaterialTheme.colorScheme.surface, ConsoleShape)
+            .border(2.dp, color.copy(alpha = 0.5f), ConsoleShape)
             .padding(horizontal = 4.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -674,7 +677,7 @@ fun NewDailyForm(
                 minutes = 30f
             },
             enabled = title.isNotBlank(),
-            shape = Box4,
+            shape = ConsoleShape,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
         ) { Text(lang.t("Create task", "Создать задачу")) }
     }
@@ -696,7 +699,7 @@ fun <T> ChoiceGrid(
                     Button(
                         onClick = { onPick(o) },
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        shape = Box4,
+                        shape = ConsoleShape,
                         contentPadding = PaddingValues(4.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (sel) color(o) else MaterialTheme.colorScheme.surfaceVariant,
@@ -787,8 +790,8 @@ fun AvatarEditDialog(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("male" to lang.t("MALE", "МУЖСКОЙ"), "female" to lang.t("FEMALE", "ЖЕНСКИЙ")).forEach { (g, name) ->
-                if (gender == g) Button(onClick = { gender = g }, shape = Box4) { Text(name) }
-                else OutlinedButton(onClick = { gender = g }, shape = Box4) { Text(name) }
+                if (gender == g) Button(onClick = { gender = g }, shape = ConsoleShape) { Text(name) }
+                else OutlinedButton(onClick = { gender = g }, shape = ConsoleShape) { Text(name) }
             }
         }
 
@@ -895,7 +898,7 @@ fun ChallengeCard(c: Challenge, todayStr: String, onCheckIn: () -> Unit, onAband
         Button(
             onClick = onCheckIn,
             enabled = !alreadyChecked,                   // отмечать можно раз в сутки
-            shape = Box4,
+            shape = ConsoleShape,
             colors = ButtonDefaults.buttonColors(containerColor = ChallengeColor, contentColor = Color.Black),
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
         ) {
@@ -942,7 +945,7 @@ fun ChallengeForm(minDays: Int, onCreate: (String, Branch, String) -> Unit) {
         ) { branch = it }
         Button(
             onClick = { onCreate(title, branch, days); title = "" },
-            shape = Box4,
+            shape = ConsoleShape,
             colors = ButtonDefaults.buttonColors(containerColor = ChallengeColor, contentColor = Color.Black),
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
         ) { Text(lang.t("Start challenge", "Запустить испытание")) }

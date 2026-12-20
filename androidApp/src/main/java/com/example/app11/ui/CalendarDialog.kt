@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -22,11 +21,12 @@ import com.example.app11.data.DayLog
 import com.example.app11.data.Glyph
 import com.example.app11.i18n.Lang
 import com.example.app11.i18n.LocalLang
+import com.example.app11.ui.theme.AppShapes
 import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Locale
 
-private val Sq = RoundedCornerShape(4.dp)
+private val Sq = AppShapes.small
 private val GreenDay = Color(0xFF2EAD5B)
 private val YellowDay = Color(0xFFE8B100)
 private val RedDay = Color(0xFFE5484D)
