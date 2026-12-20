@@ -470,7 +470,7 @@ class SqlDelightRepositoriesTest {
 
         // Отметки до старта и после — по одной в день; на 30-й день челлендж завершается
         val beforeStart = LocalDate(2026, 11, 30)
-        assertTrue(checkIn(beforeStart, now = 3000L).note!!.contains("ERROR"))
+        assertEquals("Challenge has not started yet", checkIn(beforeStart, now = 3000L).note)
         for (day in 2..30) {
             val d = LocalDate(2026, 12, day)
             checkIn(d, now = 10_000L + day)
