@@ -134,7 +134,7 @@ private fun AchievementBanner(a: UiEvent.AchievementUnlocked) {
     ) {
         GlyphIcon(a.glyph, sizeDp = 32.dp, tint = MaterialTheme.colorScheme.primary)
         Column {
-            Text(lang.t("[ACHIEVEMENT]", "[АЧИВКА]"), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            Text(lang.t("Achievement", "Ачивка"), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             Text(a.title)
         }
     }
@@ -144,7 +144,7 @@ private fun AchievementBanner(a: UiEvent.AchievementUnlocked) {
 @Composable
 private fun LevelUpPanel(level: Int, onDismiss: () -> Unit) {
     val lang = LocalLang.current
-    val full = lang.t("> USER_LEVEL = $level", "> УРОВЕНЬ = $level")
+    val full = lang.t("Level $level", "Уровень $level")
     var shown by remember { mutableIntStateOf(0) }
     LaunchedEffect(full) {
         shown = 0
@@ -165,7 +165,7 @@ private fun LevelUpPanel(level: Int, onDismiss: () -> Unit) {
                 .border(2.dp, MaterialTheme.colorScheme.primary, Sq)
                 .padding(28.dp)
         ) {
-            Text(lang.t("[LEVEL UP]", "[НОВЫЙ УРОВЕНЬ]"), color = MaterialTheme.colorScheme.primary, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            Text(lang.t("Level up", "Новый уровень"), color = MaterialTheme.colorScheme.primary, fontSize = 28.sp, fontWeight = FontWeight.Bold)
             Text(full.take(shown) + if (shown < full.length) "_" else "", fontSize = 20.sp)
             Text(lang.t("tap to continue", "нажми, чтобы продолжить"), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)

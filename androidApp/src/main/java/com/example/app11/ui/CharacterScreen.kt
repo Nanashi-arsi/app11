@@ -39,7 +39,7 @@ import java.time.LocalDate
 import java.util.Locale
 import kotlin.math.roundToInt
 
-private val Box4 = RoundedCornerShape(4.dp)   // почти квадратные углы = «консольный» вид
+private val Box4 = RoundedCornerShape(8.dp)   // скруглённые углы панелей и кнопок
 
 /** Красивая запись множителя: 1.23 → "x1.23" (только оформление, не математика). */
 fun fmtMult(x: Double): String = "x" + String.format(Locale.US, "%.2f", x)
@@ -62,10 +62,10 @@ fun Panel(
     )
 }
 
-/** Заголовок блока в стиле комментария: "# ACTIVE_BOOSTS". */
+/** Заголовок секции экрана. */
 @Composable
 fun SectionTitle(text: String) {
-    Text("# $text", color = MaterialTheme.colorScheme.primary,
+    Text(text, color = MaterialTheme.colorScheme.primary,
         style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
 }
 
@@ -77,8 +77,8 @@ fun ConfirmDialog(title: String, text: String, onYes: () -> Unit, onNo: () -> Un
         title = title,
         onDismiss = onNo,
         footer = {
-            TextButton(onClick = onNo) { Text(lang.t("[ NO ]", "[ НЕТ ]")) }
-            TextButton(onClick = onYes) { Text(lang.t("[ YES ]", "[ ДА ]")) }
+            TextButton(onClick = onNo) { Text(lang.t("No", "Нет")) }
+            TextButton(onClick = onYes) { Text(lang.t("Yes", "Да")) }
         }
     ) {
         Text(text)
@@ -164,7 +164,7 @@ fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
                         modifier = Modifier.size(138.dp).clickable { detailOpen = true }
                     )
                     Text(
-                        lang.t("> tap: leveling, look, tree", "> нажми: прокачка, вид, дерево"),
+                        lang.t("Tap: leveling, look, tree", "Нажми: прокачка, вид, дерево"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 10.sp, lineHeight = 12.sp
@@ -178,7 +178,7 @@ fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
                         modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)
                     ) {
                         Text(
-                            lang.t("[ CALENDAR ]", "[ КАЛЕНДАРЬ ]"),
+                            lang.t("Calendar", "Календарь"),
                             fontSize = 11.sp, maxLines = 1
                         )
                     }
@@ -196,11 +196,11 @@ fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
         }
 
         // --- Дейлики на сегодня ---
-        item { SectionTitle(lang.t("DAILY_TASKS", "ДЕЙЛИКИ_НА_СЕГОДНЯ")) }
+        item { SectionTitle(lang.t("Daily tasks", "Дейлики на сегодня")) }
         if (state.todayTasks.isEmpty()) {
             item {
                 Text(
-                    lang.t("> no tasks for today. create one below", "> на сегодня задач нет. создай ниже"),
+                    lang.t("No tasks for today. Create one below", "На сегодня задач нет. Создай ниже"),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -209,8 +209,8 @@ fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
             item {
                 Text(
                     lang.t(
-                        "> edit with the pencil, delete with the trash. new tasks start tomorrow.",
-                        "> правка — карандаш, удаление — корзина. новые задачи стартуют завтра."
+                        "Edit with the pencil, delete with the trash. New tasks start tomorrow.",
+                        "Правка — карандаш, удаление — корзина. Новые задачи стартуют завтра."
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -230,11 +230,11 @@ fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
         // --- «Невозможный дейлик»: живёт вместе с дейликами, но со своей настройкой ---
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                SectionTitle(lang.t("IMPOSSIBLE_TASK", "НЕВОЗМОЖНАЯ_ЗАДАЧА"))
+                SectionTitle(lang.t("Impossible task", "Невозможная задача"))
                 Text(
                     lang.t(
-                        "> one long-term action: check in once a day, keep the chain alive",
-                        "> одно долгосрочное действие: отмечайся раз в день и не рви цепочку"
+                        "One long-term action: check in once a day, keep the chain alive",
+                        "Одно долгосрочное действие: отмечайся раз в день и не рви цепочку"
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -258,7 +258,7 @@ fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
         if (state.upcomingTasks.isNotEmpty()) {
             item {
                 Text(
-                    lang.t("> QUEUED_TASKS (start later)", "> ЗАДАЧИ_В_ОЧЕРЕДИ (стартуют позже)"),
+                    lang.t("Queued tasks (start later)", "Задачи в очереди (стартуют позже)"),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -273,7 +273,7 @@ fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
         }
 
         // --- Анкета нового дейлика ---
-        item { SectionTitle(lang.t("NEW_TASK", "НОВАЯ_ЗАДАЧА")) }
+        item { SectionTitle(lang.t("New task", "Новая задача")) }
         item {
             NewDailyForm(
                 previewXp = { type, diff, min -> vm.previewXp(type, diff, min) },
@@ -318,8 +318,8 @@ private fun CompactStatus(state: GameUiState) {
         if (state.clockTampered) {
             Text(
                 lang.t(
-                    "[WARNING]: system time changed — the game runs on real time",
-                    "[WARNING]: системное время изменено — игра идёт по реальному времени"
+                    "System time changed — the game runs on real time",
+                    "Системное время изменено — игра идёт по реальному времени"
                 ),
                 style = MaterialTheme.typography.bodySmall, color = ErrorRed
             )
@@ -392,8 +392,8 @@ fun StatusPanel(state: GameUiState) {
         if (state.streakAtRisk) {
             Text(
                 lang.t(
-                    "[WARNING]: complete a task today or the streak resets",
-                    "[WARNING]: выполни задачу сегодня, иначе серия сбросится"
+                    "Complete a task today or the streak resets",
+                    "Выполни задачу сегодня, иначе серия сбросится"
                 ),
                 style = MaterialTheme.typography.bodySmall, color = ErrorRed
             )
@@ -402,8 +402,8 @@ fun StatusPanel(state: GameUiState) {
             // Сработала защита от перевода системного времени (см. ClockGuard)
             Text(
                 lang.t(
-                    "[WARNING]: system time changed — the game runs on real time",
-                    "[WARNING]: системное время изменено — игра идёт по реальному времени"
+                    "System time changed — the game runs on real time",
+                    "Системное время изменено — игра идёт по реальному времени"
                 ),
                 style = MaterialTheme.typography.bodySmall, color = ErrorRed
             )
@@ -423,9 +423,9 @@ fun StatusPanel(state: GameUiState) {
 fun BoostsPanel(state: GameUiState) {
     val lang = LocalLang.current
     Panel(borderColor = MaterialTheme.colorScheme.primary) {
-        Text(lang.t("ACTIVE_BOOSTS", "АКТИВНЫЕ_БАФФЫ"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(lang.t("Active boosts", "Активные баффы"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         state.boosts.forEach { b ->
-            Text("[${lang.t("BUFF ACTIVE", "БАФФ АКТИВЕН")}]: ${b.name} ${b.bonusText}", style = MaterialTheme.typography.bodyMedium)
+            Text("${lang.t("Boost active", "Бафф активен")}: ${b.name} ${b.bonusText}", style = MaterialTheme.typography.bodyMedium)
             if (b.timer != null) {
                 Text("  ${lang.t("TIMER", "ТАЙМЕР")}: ${b.timer}", style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary)
@@ -434,8 +434,8 @@ fun BoostsPanel(state: GameUiState) {
         if (state.boosts.none { it.name == "REBIRTH_BUFF" }) {
             Text(
                 lang.t(
-                    "> temporary buff: none. do a REBIRTH to get +20% XP for 7 days",
-                    "> временного баффа нет. сделай ПЕРЕРОЖДЕНИЕ, чтобы получить +20% XP на 7 дней"
+                    "Temporary buff: none. Do a REBIRTH to get +20% XP for 7 days",
+                    "Временного баффа нет. Сделай ПЕРЕРОЖДЕНИЕ, чтобы получить +20% XP на 7 дней"
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -453,7 +453,7 @@ fun DailyCard(task: DailyTask, xp: Long, onComplete: () -> Unit, onEdit: () -> U
 
     if (ask) {
         ConfirmDialog(
-            lang.t("> DELETE_TASK?", "> УДАЛИТЬ_ЗАДАЧУ?"), task.title,
+            lang.t("Delete task?", "Удалить задачу?"), task.title,
             onYes = { ask = false; onDelete() }, onNo = { ask = false }
         )
     }
@@ -516,7 +516,7 @@ fun UpcomingCard(task: DailyTask, onEdit: () -> Unit, onDelete: () -> Unit) {
     var ask by remember { mutableStateOf(false) }
     if (ask) {
         ConfirmDialog(
-            lang.t("> DELETE_TASK?", "> УДАЛИТЬ_ЗАДАЧУ?"), task.title,
+            lang.t("Delete task?", "Удалить задачу?"), task.title,
             onYes = { ask = false; onDelete() }, onNo = { ask = false }
         )
     }
@@ -578,16 +578,16 @@ fun EditDailyDialog(
     val xp = previewXp(type, difficulty.roundToInt(), minutes.roundToInt())
 
     ConsoleDialog(
-        title = lang.t("> EDIT_TASK", "> РЕДАКТИРОВАТЬ_ЗАДАЧУ"),
+        title = lang.t("Edit task", "Редактировать задачу"),
         onDismiss = onDismiss,
         footer = {
-            TextButton(onClick = onDismiss) { Text(lang.t("[ CANCEL ]", "[ ОТМЕНА ]")) }
+            TextButton(onClick = onDismiss) { Text(lang.t("Cancel", "Отмена")) }
             TextButton(
                 onClick = {
                     onSave(title.trim(), note.trim(), type, branch, difficulty.roundToInt(), minutes.roundToInt())
                 },
                 enabled = title.isNotBlank()
-            ) { Text(lang.t("[ SAVE ]", "[ СОХРАНИТЬ ]")) }
+            ) { Text(lang.t("Save", "Сохранить")) }
         }
     ) {
         OutlinedTextField(
@@ -676,7 +676,7 @@ fun NewDailyForm(
             enabled = title.isNotBlank(),
             shape = Box4,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-        ) { Text(lang.t("[ CREATE TASK ]", "[ СОЗДАТЬ ЗАДАЧУ ]")) }
+        ) { Text(lang.t("Create task", "Создать задачу")) }
     }
 }
 
@@ -767,13 +767,13 @@ fun AvatarEditDialog(
     val accessoryNames = if (lang == com.example.app11.i18n.Lang.RU) AccessoriesRu else AccessoriesEn
 
     ConsoleDialog(
-        title = if (firstRun) lang.t("> CREATE_CHARACTER", "> СОЗДАНИЕ_ПЕРСОНАЖА")
-        else lang.t("> EDIT_CHARACTER", "> РЕДАКТИРОВАТЬ_ПЕРСОНАЖА"),
+        title = if (firstRun) lang.t("Create character", "Создание персонажа")
+        else lang.t("Edit character", "Редактировать персонажа"),
         onDismiss = onDismiss,
         // При первом запуске закрыть окно нельзя: нужно выбрать внешность
         dismissible = !firstRun,
         footer = {
-            TextButton(onClick = { onSave(preview) }) { Text(lang.t("[ OK ]", "[ ОК ]")) }
+            TextButton(onClick = { onSave(preview) }) { Text(lang.t("OK", "ОК")) }
         }
     ) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -861,7 +861,7 @@ fun ChallengeCard(c: Challenge, todayStr: String, onCheckIn: () -> Unit, onAband
     var confirm by remember { mutableStateOf(false) }
     if (confirm) {
         ConfirmDialog(
-            lang.t("> ABORT_CHALLENGE?", "> ОТМЕНИТЬ_ИСПЫТАНИЕ?"),
+            lang.t("Abort challenge?", "Отменить испытание?"),
             lang.t(
                 "Progress ${c.daysDone}/${c.durationDays} will be lost.",
                 "Прогресс ${c.daysDone}/${c.durationDays} будет потерян."
@@ -900,12 +900,12 @@ fun ChallengeCard(c: Challenge, todayStr: String, onCheckIn: () -> Unit, onAband
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
         ) {
             Text(
-                if (alreadyChecked) lang.t("[ CHECKED TODAY ]", "[ ОТМЕЧЕНО СЕГОДНЯ ]")
-                else lang.t("[ CHECK-IN DAY ]", "[ ОТМЕТИТЬ ДЕНЬ ]")
+                if (alreadyChecked) lang.t("Checked today", "Отмечено сегодня")
+                else lang.t("Check-in day", "Отметить день")
             )
         }
         TextButton(onClick = { confirm = true }) {
-            Text(lang.t("[ ABORT ]", "[ ОТМЕНИТЬ ]"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(lang.t("Abort", "Отменить"), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -920,8 +920,8 @@ fun ChallengeForm(minDays: Int, onCreate: (String, Branch, String) -> Unit) {
     Panel(borderColor = ChallengeColor) {
         Text(
             lang.t(
-                "> no active challenge. start one (min $minDays days)",
-                "> активного испытания нет. запусти одно (минимум $minDays дней)"
+                "No active challenge. Start one (min $minDays days)",
+                "Активного испытания нет. Запусти одно (минимум $minDays дней)"
             ),
             style = MaterialTheme.typography.bodyMedium
         )
@@ -945,6 +945,6 @@ fun ChallengeForm(minDays: Int, onCreate: (String, Branch, String) -> Unit) {
             shape = Box4,
             colors = ButtonDefaults.buttonColors(containerColor = ChallengeColor, contentColor = Color.Black),
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-        ) { Text(lang.t("[ START CHALLENGE ]", "[ ЗАПУСТИТЬ ИСПЫТАНИЕ ]")) }
+        ) { Text(lang.t("Start challenge", "Запустить испытание")) }
     }
 }

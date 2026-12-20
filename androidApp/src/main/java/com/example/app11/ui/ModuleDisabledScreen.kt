@@ -38,8 +38,8 @@ fun ModuleDisabledScreen(onEnable: () -> Unit) {
         )
         Text(
             lang.t(
-                "> enable the module to open its tabs again",
-                "> включи модуль, чтобы снова открыть его вкладки"
+                "Enable the module to open its tabs again",
+                "Включи модуль, чтобы снова открыть его вкладки"
             ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -49,7 +49,7 @@ fun ModuleDisabledScreen(onEnable: () -> Unit) {
             onClick = onEnable,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
         ) {
-            Text("[ ${lang.t("ENABLE", "ВКЛЮЧИТЬ")} ]", fontSize = 16.sp)
+            Text(lang.t("Enable", "Включить"), fontSize = 16.sp)
         }
     }
 }

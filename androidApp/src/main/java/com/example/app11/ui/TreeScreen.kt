@@ -48,11 +48,11 @@ fun TreeScreen(state: GameUiState, vm: GameViewModel) {
     ) {
         item {
             Column {
-                SectionTitle(lang.t("SPIRIT_TREE", "ДЕРЕВО_ДУХА"))
+                SectionTitle(lang.t("Spirit tree", "Дерево духа"))
                 Text(
                     lang.t(
-                        "> every completed task makes its branch thicker and brighter",
-                        "> каждая выполненная задача делает ветвь толще и ярче"
+                        "Every completed task makes its branch thicker and brighter",
+                        "Каждая выполненная задача делает ветвь толще и ярче"
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -68,7 +68,7 @@ fun TreeScreen(state: GameUiState, vm: GameViewModel) {
         // ---------- Цифры по ветвям ----------
         item {
             Panel {
-                Text("# ${lang.t("BRANCH_STATS", "СТАТИСТИКА_ВЕТВЕЙ")}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("${lang.t("Branch stats", "Статистика ветвей")}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Branch.entries.forEach { b ->
                     val n = state.branches[b] ?: 0
                     // Ширину и яркость показываем те же, что рисует Canvas (формулы в GameRules)
@@ -95,13 +95,13 @@ fun TreeScreen(state: GameUiState, vm: GameViewModel) {
         item {
             Panel {
                 Text(
-                    "# ${lang.t("MBTI_TYPE", "ТИП_MBTI")}: ${p.mbtiType}",
+                    "${lang.t("MBTI type", "Тип MBTI")}: ${p.mbtiType}",
                     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold
                 )
                 Text(
                     lang.t(
-                        "> self-description scale, not a diagnosis",
-                        "> шкала самоописания, а не диагноз"
+                        "Self-description scale, not a diagnosis",
+                        "Шкала самоописания, а не диагноз"
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant

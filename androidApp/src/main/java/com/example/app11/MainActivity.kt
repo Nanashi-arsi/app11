@@ -243,30 +243,30 @@ fun MainScaffold(
     }
 }
 
-/** Красный диалог: [CRITICAL ERROR]: PROCRASTINATION DETECTED. SYSTEM REBOOT RECOMMENDED */
+/** Красный диалог критической ошибки системы. */
 @Composable
 private fun SystemErrorDialog(canReboot: Boolean, onReboot: () -> Unit, onIgnore: () -> Unit) {
     val lang = LocalLang.current
     val red = ErrorRed
     ConsoleDialog(
-        title = "[CRITICAL ERROR]",
+        title = lang.t("Critical error", "Критическая ошибка"),
         onDismiss = onIgnore,
         borderColor = red,
         titleColor = red,
         containerColor = Color(0xFF2A0000),
         footer = {
             if (canReboot) {
-                TextButton(onClick = onIgnore) { Text("[ IGNORE ]", color = red.copy(alpha = 0.7f)) }
+                TextButton(onClick = onIgnore) { Text(lang.t("Ignore", "Игнорировать"), color = red.copy(alpha = 0.7f)) }
             }
             TextButton(onClick = if (canReboot) onReboot else onIgnore) {
-                Text(if (canReboot) "[ REBOOT ]" else "[ OK ]", color = red, fontWeight = FontWeight.Bold)
+                Text(if (canReboot) lang.t("Reboot", "Перезагрузка") else lang.t("OK", "ОК"), color = red, fontWeight = FontWeight.Bold)
             }
         }
     ) {
         Text(
             lang.t(
-                "PROCRASTINATION DETECTED.\nSYSTEM REBOOT RECOMMENDED",
-                "ОБНАРУЖЕНО ПРОКРАСТИНАЦИЯ.\nРЕКОМЕНДУЕТСЯ ПЕРЕЗАГРУЗКА СИСТЕМЫ"
+                "Procrastination detected.\nSystem reboot recommended",
+                "Обнаружена прокрастинация.\nРекомендуется перезагрузка системы"
             ),
             color = red
         )

@@ -99,7 +99,7 @@ fun CharacterDetailScreen(state: GameUiState, vm: GameViewModel, onBack: () -> U
                             modifier = Modifier.size(150.dp).clickable { showAvatarDialog = true }
                         )
                         Text(
-                            lang.t("> tap avatar to change look", "> нажми на аватара, чтобы изменить внешность"),
+                            lang.t("Tap avatar to change look", "Нажми на аватара, чтобы изменить внешность"),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -111,7 +111,7 @@ fun CharacterDetailScreen(state: GameUiState, vm: GameViewModel, onBack: () -> U
                     OutlinedButton(
                         onClick = { showAvatarDialog = true },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                    ) { Text(lang.t("[ CUSTOMIZE CHARACTER ]", "[ НАСТРОИТЬ ПЕРСОНАЖА ]")) }
+                    ) { Text(lang.t("Customize character", "Настроить персонажа")) }
                 }
             }
 

@@ -88,16 +88,16 @@ private fun AlbumList(
 
     if (showCreate) {
         TextInputDialog(
-            title = lang.t("> NEW_BOARD", "> НОВАЯ_ДОСКА"),
+            title = lang.t("New board", "Новая доска"),
             label = lang.t("name", "название"),
-            button = lang.t("[ CREATE ]", "[ СОЗДАТЬ ]"),
+            button = lang.t("Create", "Создать"),
             onConfirm = { onCreate(it); showCreate = false },
             onDismiss = { showCreate = false }
         )
     }
     toDelete?.let { a ->
         ConfirmDialog(
-            lang.t("> DELETE_BOARD?", "> УДАЛИТЬ_ДОСКУ?"),
+            lang.t("Delete board?", "Удалить доску?"),
             lang.t(
                 "\"${a.title}\": all cards and links will be deleted.",
                 "«${a.title}»: все карточки и связи будут удалены."
@@ -108,7 +108,7 @@ private fun AlbumList(
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            Text("# ${lang.t("PLANS", "ПЛАНЫ")}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+            Text("${lang.t("Plans", "Планы")}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(16.dp))
             LazyColumn(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
@@ -118,7 +118,7 @@ private fun AlbumList(
                 if (albums.isEmpty()) {
                     item {
                         Text(
-                            lang.t("> no boards yet. press [+] to create one", "> досок пока нет. нажми [+], чтобы создать"),
+                            lang.t("No boards yet — press + to create one", "Досок пока нет — нажми +, чтобы создать"),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -134,7 +134,7 @@ private fun AlbumList(
                             .padding(start = 12.dp, top = 4.dp, bottom = 4.dp, end = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("> ${a.title}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        Text("${a.title}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                         IconButton(onClick = { toDelete = a }) {
                             GlyphIcon(Glyph.TRASH, sizeDp = 18.dp,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -193,9 +193,9 @@ private fun AlbumField(album: Album, cards: List<AlbumCard>, links: List<CardLin
     // ---------- Диалоги ----------
     if (showAdd) {
         TextInputDialog(
-            title = lang.t("> NEW_CARD", "> НОВАЯ_КАРТОЧКА"),
+            title = lang.t("New card", "Новая карточка"),
             label = lang.t("text", "текст"),
-            button = lang.t("[ CREATE ]", "[ СОЗДАТЬ ]"),
+            button = lang.t("Create", "Создать"),
             onConfirm = { text ->
                 // Ставим карточку в центр видимой области
                 val wx = (viewSize.width / 2f - offset.x) / scale - cardWpx / 2f
@@ -209,7 +209,7 @@ private fun AlbumField(album: Album, cards: List<AlbumCard>, links: List<CardLin
 
     deleteCard?.let { c ->
         ConfirmDialog(
-            lang.t("> DELETE_CARD?", "> УДАЛИТЬ_КАРТОЧКУ?"), c.text,
+            lang.t("Delete card?", "Удалить карточку?"), c.text,
             onYes = { vm.deleteCard(c); deleteCard = null }, onNo = { deleteCard = null }
         )
     }
@@ -217,20 +217,20 @@ private fun AlbumField(album: Album, cards: List<AlbumCard>, links: List<CardLin
     val menuCard = cards.find { it.id == menuCardId }
     if (menuCard != null) {
         ConsoleDialog(
-            title = "> ${menuCard.text}",
+            title = menuCard.text,
             onDismiss = { menuCardId = null },
-            footer = { TextButton(onClick = { menuCardId = null }) { Text(lang.t("[ CLOSE ]", "[ ЗАКРЫТЬ ]")) } }
+            footer = { TextButton(onClick = { menuCardId = null }) { Text(lang.t("Close", "Закрыть")) } }
         ) {
             TextButton(onClick = { editCardId = menuCard.id; menuCardId = null }) {
-                Text(lang.t("[ EDIT ]", "[ ИЗМЕНИТЬ ]"))
+                Text(lang.t("Edit", "Изменить"))
             }
             TextButton(onClick = { linkFrom = menuCard.id; menuCardId = null }) {
-                Text(lang.t("[ CONNECT ]", "[ СВЯЗАТЬ ]"))
+                Text(lang.t("Connect", "Связать"))
             }
             TextButton(
                 onClick = { deleteCard = menuCard; menuCardId = null },
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-            ) { Text(lang.t("[ DELETE ]", "[ УДАЛИТЬ ]")) }
+            ) { Text(lang.t("Delete", "Удалить")) }
         }
     }
 
@@ -249,14 +249,14 @@ private fun AlbumField(album: Album, cards: List<AlbumCard>, links: List<CardLin
     val menuLink = links.find { it.id == linkMenuId }
     if (menuLink != null) {
         ConsoleDialog(
-            title = lang.t("> LINK", "> СВЯЗЬ"),
+            title = lang.t("Link", "Связь"),
             onDismiss = { linkMenuId = null },
             footer = {
                 TextButton(
                     onClick = { vm.deleteLink(menuLink); linkMenuId = null },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) { Text(lang.t("[ DELETE LINK ]", "[ УДАЛИТЬ СВЯЗЬ ]")) }
-                TextButton(onClick = { linkMenuId = null }) { Text(lang.t("[ OK ]", "[ ОК ]")) }
+                ) { Text(lang.t("Delete link", "Удалить связь")) }
+                TextButton(onClick = { linkMenuId = null }) { Text(lang.t("OK", "ОК")) }
             }
         ) {
             Text(lang.t("color:", "цвет:"))
@@ -279,15 +279,15 @@ private fun AlbumField(album: Album, cards: List<AlbumCard>, links: List<CardLin
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { vm.closeAlbum() }) {
                 GlyphIcon(Glyph.BACK, sizeDp = 18.dp)
-                Text(lang.t(" BACK", " НАЗАД"))
+                Text(lang.t("Back", "Назад"))
             }
             Text(album.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             TextButton(onClick = { showGrid = !showGrid }) {
                 GlyphIcon(Glyph.GRID, sizeDp = 18.dp)
                 Text(
-                    if (showGrid) lang.t(" GRID:ON", " СЕТКА:ВКЛ")
-                    else lang.t(" GRID:OFF", " СЕТКА:ВЫКЛ")
+                    if (showGrid) lang.t("Grid: on", "Сетка: вкл")
+                    else lang.t("Grid: off", "Сетка: выкл")
                 )
             }
         }
@@ -297,10 +297,10 @@ private fun AlbumField(album: Album, cards: List<AlbumCard>, links: List<CardLin
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    lang.t("> tap the second card to connect", "> нажми на вторую карточку, чтобы связать"),
+                    lang.t("Tap the second card to connect", "Нажми на вторую карточку, чтобы связать"),
                     Modifier.weight(1f), style = MaterialTheme.typography.bodySmall
                 )
-                TextButton(onClick = { linkFrom = null }) { Text(lang.t("[ CANCEL ]", "[ ОТМЕНА ]")) }
+                TextButton(onClick = { linkFrom = null }) { Text(lang.t("Cancel", "Отмена")) }
             }
         }
 
@@ -460,14 +460,14 @@ private fun CardEditDialog(
     val mine = links.filter { it.fromId == card.id || it.toId == card.id }
 
     ConsoleDialog(
-        title = lang.t("> CARD", "> КАРТОЧКА"),
+        title = lang.t("Card", "Карточка"),
         onDismiss = onDismiss,
         footer = {
-            TextButton(onClick = onDismiss) { Text(lang.t("[ CLOSE ]", "[ ЗАКРЫТЬ ]")) }
+            TextButton(onClick = onDismiss) { Text(lang.t("Close", "Закрыть")) }
             TextButton(
                 onClick = { onSave(card.copy(text = text.trim(), description = desc)) },
                 enabled = text.isNotBlank()
-            ) { Text(lang.t("[ SAVE ]", "[ СОХРАНИТЬ ]")) }
+            ) { Text(lang.t("Save", "Сохранить")) }
         }
     ) {
         OutlinedTextField(
@@ -479,7 +479,7 @@ private fun CardEditDialog(
             minLines = 3
         )
         if (mine.isNotEmpty()) {
-            Text(lang.t("LINKS:", "СВЯЗИ:"), style = MaterialTheme.typography.labelLarge)
+            Text(lang.t("Links:", "Связи:"), style = MaterialTheme.typography.labelLarge)
             mine.forEach { l ->
                 val otherId = if (l.fromId == card.id) l.toId else l.fromId
                 val other = allCards.find { it.id == otherId }
@@ -495,8 +495,8 @@ private fun CardEditDialog(
             }
         }
         Row {
-            TextButton(onClick = onStartLink) { Text(lang.t("[ CONNECT ]", "[ СВЯЗАТЬ ]")) }
-            TextButton(onClick = onDelete) { Text(lang.t("[ DELETE ]", "[ УДАЛИТЬ ]")) }
+            TextButton(onClick = onStartLink) { Text(lang.t("Connect", "Связать")) }
+            TextButton(onClick = onDelete) { Text(lang.t("Delete", "Удалить")) }
         }
     }
 }
@@ -512,7 +512,7 @@ private fun TextInputDialog(
         title = title,
         onDismiss = onDismiss,
         footer = {
-            TextButton(onClick = onDismiss) { Text(lang.t("[ CANCEL ]", "[ ОТМЕНА ]")) }
+            TextButton(onClick = onDismiss) { Text(lang.t("Cancel", "Отмена")) }
             TextButton(onClick = { onConfirm(text.trim()) }, enabled = text.isNotBlank()) {
                 Text(button)
             }

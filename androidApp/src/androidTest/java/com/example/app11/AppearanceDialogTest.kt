@@ -54,7 +54,7 @@ class AppearanceDialogTest {
         rule.onNodeWithText("WINK").performScrollTo().performClick()     // eyeStyle = 3
         rule.onNodeWithText("OPEN").performScrollTo().performClick()     // mouthStyle = 3
         rule.onNodeWithText("MASK").performScrollTo().performClick()     // accessory = 5
-        rule.onNodeWithText("[ OK ]").performClick()
+        rule.onNodeWithText("OK").performClick()
 
         assertEquals("female", saved?.gender)
         assertEquals(4, saved?.hairStyle)
@@ -77,7 +77,7 @@ class AppearanceDialogTest {
             }
         }
         // На первом запуске окно закрывается только кнопкой OK
-        rule.onNodeWithText("> CREATE_CHARACTER").assertIsDisplayed()
+        rule.onNodeWithText("Create character").assertIsDisplayed()
         assertEquals(false, dismissed)
     }
 }

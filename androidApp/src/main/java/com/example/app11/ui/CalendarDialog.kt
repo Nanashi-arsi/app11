@@ -75,9 +75,9 @@ fun CalendarDialog(logs: Map<String, DayLog>, today: LocalDate, onDismiss: () ->
     else listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
     ConsoleDialog(
-        title = lang.t("> CALENDAR", "> КАЛЕНДАРЬ"),
+        title = lang.t("Calendar", "Календарь"),
         onDismiss = onDismiss,
-        footer = { TextButton(onClick = onDismiss) { Text(lang.t("[ CLOSE ]", "[ ЗАКРЫТЬ ]")) } }
+        footer = { TextButton(onClick = onDismiss) { Text(lang.t("Close", "Закрыть")) } }
     ) {
         // Переключение месяцев
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
@@ -130,10 +130,10 @@ fun CalendarDialog(logs: Map<String, DayLog>, today: LocalDate, onDismiss: () ->
             val l = logs[sel.toString()]
             Text(
                 if (l == null || l.total == 0)
-                    lang.t("> $sel: no tasks", "> $sel: задач нет")
+                    lang.t("$sel: no tasks", "$sel: задач нет")
                 else lang.t(
-                    "> $sel: ${l.done}/${l.total} tasks done",
-                    "> $sel: выполнено ${l.done}/${l.total} задач"
+                    "$sel: ${l.done}/${l.total} tasks done",
+                    "$sel: выполнено ${l.done}/${l.total} задач"
                 ),
                 style = MaterialTheme.typography.bodySmall
             )

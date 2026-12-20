@@ -48,11 +48,11 @@ fun RebirthScreen(state: GameUiState, vm: GameViewModel) {
     // ---- Подтверждение перерождения ----
     if (confirm) {
         ConsoleDialog(
-            title = lang.t("> SYSTEM_REBOOT?", "> ПЕРЕЗАГРУЗКА_СИСТЕМЫ?"),
+            title = lang.t("System reboot?", "Перезагрузка системы?"),
             onDismiss = { confirm = false },
             footer = {
-                TextButton(onClick = { confirm = false }) { Text(lang.t("[ NO ]", "[ НЕТ ]")) }
-                TextButton(onClick = { confirm = false; vm.rebirth() }) { Text(lang.t("[ YES ]", "[ ДА ]")) }
+                TextButton(onClick = { confirm = false }) { Text(lang.t("No", "Нет")) }
+                TextButton(onClick = { confirm = false; vm.rebirth() }) { Text(lang.t("Yes", "Да")) }
             }
         ) {
             Text(
@@ -76,7 +76,7 @@ fun RebirthScreen(state: GameUiState, vm: GameViewModel) {
         ConsoleDialog(
             title = a.localizedTitle(lang),
             onDismiss = { selected = null },
-            footer = { TextButton(onClick = { selected = null }) { Text(lang.t("[ OK ]", "[ ОК ]")) } }
+            footer = { TextButton(onClick = { selected = null }) { Text(lang.t("OK", "ОК")) } }
         ) {
             Row(verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -105,12 +105,12 @@ fun RebirthScreen(state: GameUiState, vm: GameViewModel) {
         // ---------- Блок перерождения (на всю ширину) ----------
         item(span = { GridItemSpan(maxLineSpan) }) {
             Panel(borderColor = MaterialTheme.colorScheme.primary) {
-                Text("> ${lang.t("SYSTEM_REBOOT", "ПЕРЕЗАГРУЗКА_СИСТЕМЫ")}",
+                Text("${lang.t("System reboot", "Перезагрузка системы")}",
                     style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text("${lang.t("REBIRTHS", "ПЕРЕРОЖДЕНИЯ")}: ${p.rebirths}",
                     style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    "${lang.t("REQUIRED_LEVEL", "НУЖЕН_УРОВЕНЬ")}: ${state.rebirthLevel}  " +
+                    "${lang.t("Required level", "Нужен уровень")}: ${state.rebirthLevel}  " +
                             "(${lang.t("now", "сейчас")}: ${p.level})",
                     style = MaterialTheme.typography.bodyMedium
                 )
@@ -125,8 +125,8 @@ fun RebirthScreen(state: GameUiState, vm: GameViewModel) {
                 )
                 Text(
                     lang.t(
-                        "[BUFF]: +$buffPercent% XP for ${GameRules.REBIRTH_BUFF_DAYS} days after reboot",
-                        "[БАФФ]: +$buffPercent% XP на ${GameRules.REBIRTH_BUFF_DAYS} дней после перерождения"
+                        "+$buffPercent% XP for ${GameRules.REBIRTH_BUFF_DAYS} days after reboot",
+                        "+$buffPercent% XP на ${GameRules.REBIRTH_BUFF_DAYS} дней после перерождения"
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary
@@ -138,10 +138,10 @@ fun RebirthScreen(state: GameUiState, vm: GameViewModel) {
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
                     Text(
-                        if (state.canRebirth) lang.t("[ REBOOT SYSTEM ]", "[ ПЕРЕЗАГРУЗИТЬ СИСТЕМУ ]")
+                        if (state.canRebirth) lang.t("Reboot system", "Перезагрузить систему")
                         else lang.t(
-                            "[ LOCKED: level ${state.rebirthLevel} ]",
-                            "[ ЗАКРЫТО: уровень ${state.rebirthLevel} ]"
+                            "Locked: level ${state.rebirthLevel}",
+                            "Закрыто: уровень ${state.rebirthLevel}"
                         )
                     )
                 }
@@ -152,14 +152,14 @@ fun RebirthScreen(state: GameUiState, vm: GameViewModel) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column {
                 Text(
-                    "# ${lang.t("ACHIEVEMENTS", "АЧИВКИ")}: ${state.unlocked.size}/${AchievementCatalog.all.size}",
+                    "${lang.t("Achievements", "Ачивки")}: ${state.unlocked.size}/${AchievementCatalog.all.size}",
                     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
                 Text(
                     lang.t(
-                        "> each achievement gives a permanent XP bonus",
-                        "> каждая ачивка даёт постоянный бонус к XP"
+                        "Each achievement gives a permanent XP bonus",
+                        "Каждая ачивка даёт постоянный бонус к XP"
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant

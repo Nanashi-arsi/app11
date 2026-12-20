@@ -130,7 +130,7 @@ object Notifier {
         )
         val notification = NotificationCompat.Builder(ctx, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle(lang.t("[SYSTEM]: tasks are waiting", "[SYSTEM]: задачи ждут"))
+            .setContentTitle(lang.t("Tasks are waiting", "Задачи ждут"))
             .setContentText(lang.t("Dailies left: $left", "Осталось дейликов: $left"))
             .setContentIntent(pending)
             .setAutoCancel(true)

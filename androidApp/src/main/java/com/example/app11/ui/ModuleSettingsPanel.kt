@@ -1,5 +1,6 @@
 package com.example.app11.ui
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -23,13 +24,13 @@ import com.example.app11.viewmodel.GameViewModel
 /** Текст предупреждения для результата изменения настройки или модуля; null — успех. */
 fun ModuleUpdateResult.warningText(lang: Lang): String? = when (this) {
     ModuleUpdateResult.Ok -> null
-    ModuleUpdateResult.UnknownModule -> lang.t("> unknown module", "> модуль не найден")
+    ModuleUpdateResult.UnknownModule -> lang.t("Unknown module", "Модуль не найден")
     ModuleUpdateResult.NotImplemented ->
-        lang.t("> module is not implemented yet", "> модуль ещё не реализован")
+        lang.t("Module is not implemented yet", "Модуль ещё не реализован")
     ModuleUpdateResult.UnknownSetting ->
-        lang.t("> setting is not in the module schema", "> настройки нет в схеме модуля")
+        lang.t("Setting is not in the module schema", "Настройки нет в схеме модуля")
     is ModuleUpdateResult.InvalidValue ->
-        lang.t("> value is out of range — not saved", "> значение вне диапазона — не сохранено")
+        lang.t("Value is out of range — not saved", "Значение вне диапазона — не сохранено")
 }
 
 /**
@@ -65,7 +66,7 @@ fun ModuleSettingsPanel(
 
     Panel {
         Text(
-            "# ${lang.t("MODULES", "МОДУЛИ")}",
+            "${lang.t("Modules", "Модули")}",
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold
         )
@@ -94,13 +95,13 @@ fun ModuleSettingsPanel(
         Text(
             if (enabled) {
                 lang.t(
-                    "> module is enabled: its tabs are visible",
-                    "> модуль включён: его вкладки видны"
+                    "Module is enabled: its tabs are visible",
+                    "Модуль включён: его вкладки видны"
                 )
             } else {
                 lang.t(
-                    "> module is disabled: its screens show a placeholder, settings stay available",
-                    "> модуль выключен: его экраны заменяются заглушкой, настройки остаются доступны"
+                    "Module is disabled: its screens show a placeholder, settings stay available",
+                    "Модуль выключен: его экраны заменяются заглушкой, настройки остаются доступны"
                 )
             },
             style = MaterialTheme.typography.bodySmall,
@@ -251,9 +252,10 @@ fun ModuleSettingsPanel(
             }
         }
 
-        (warning ?: writeWarning)?.let {
+        val shownWarning = warning ?: writeWarning
+        AnimatedVisibility(visible = shownWarning != null) {
             Text(
-                it,
+                shownWarning.orEmpty(),
                 style = MaterialTheme.typography.bodySmall,
                 color = ErrorRed
             )

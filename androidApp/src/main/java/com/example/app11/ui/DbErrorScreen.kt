@@ -26,16 +26,16 @@ fun DbErrorScreen(onReset: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            lang.t("[FATAL ERROR]", "[КРИТИЧЕСКАЯ ОШИБКА]"),
+            lang.t("Fatal error", "Критическая ошибка"),
             color = ErrorRed, fontWeight = FontWeight.Bold,
             style = MaterialTheme.typography.headlineSmall
         )
         Spacer(Modifier.height(12.dp))
         Text(
             lang.t(
-                "DATABASE CANNOT BE OPENED.\nThe encryption key may be lost.\n" +
+                "Cannot open the database.\nThe encryption key may be lost.\n" +
                         "You can reset all data and start again.",
-                "НЕ УДАЁТСЯ ОТКРЫТЬ БАЗУ ДАННЫХ.\nВозможно, потерян ключ шифрования.\n" +
+                "Не удаётся открыть базу данных.\nВозможно, потерян ключ шифрования.\n" +
                         "Можно сбросить все данные и начать заново."
             ),
             color = MaterialTheme.colorScheme.onBackground
@@ -45,6 +45,6 @@ fun DbErrorScreen(onReset: () -> Unit) {
             onClick = onReset,
             colors = ButtonDefaults.buttonColors(containerColor = ErrorRed, contentColor = Color.Black),
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-        ) { Text(lang.t("[ RESET ALL DATA ]", "[ СБРОСИТЬ ВСЕ ДАННЫЕ ]")) }
+        ) { Text(lang.t("Reset all data", "Сбросить все данные")) }
     }
 }
