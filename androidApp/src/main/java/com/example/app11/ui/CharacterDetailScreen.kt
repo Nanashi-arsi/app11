@@ -54,7 +54,7 @@ fun CharacterDetailScreen(state: GameUiState, vm: GameViewModel, onBack: () -> U
                 )
             }
             Text(
-                lang.t("CHARACTER", "ПЕРСОНАЖ"), modifier = Modifier.weight(1f),
+                lang.t("Character", "Персонаж"), modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold
             )
             IconButton(onClick = { showAvatarDialog = true }) {
@@ -68,18 +68,15 @@ fun CharacterDetailScreen(state: GameUiState, vm: GameViewModel, onBack: () -> U
         PrimaryTabRow(selectedTabIndex = section) {
             Tab(
                 selected = section == 0, onClick = { section = 0 },
-                text = { Text(lang.t("PROGRESS", "ПРОГРЕСС")) },
-                icon = { GlyphIcon(Glyph.CHARACTER, sizeDp = 18.dp) }
+                text = { Text(lang.t("Progress", "Прогресс")) }
             )
             Tab(
                 selected = section == 1, onClick = { section = 1 },
-                text = { Text(lang.t("TREE", "ДЕРЕВО")) },
-                icon = { GlyphIcon(Glyph.TREE, sizeDp = 18.dp) }
+                text = { Text(lang.t("Tree", "Дерево")) }
             )
             Tab(
                 selected = section == 2, onClick = { section = 2 },
-                text = { Text(lang.t("REBIRTH", "ПЕРЕРОЖДЕНИЕ")) },
-                icon = { GlyphIcon(Glyph.REPEAT, sizeDp = 18.dp) }
+                text = { Text(lang.t("Rebirth", "Перерождение")) }
             )
         }
 

@@ -45,15 +45,15 @@ class AppearanceDialogTest {
         }
 
         // Каждая секция должна быть в прокручиваемом содержимом
-        listOf("SKIN", "HAIR COLOR", "HAIR STYLE", "EYES", "MOUTH", "ACCESSORY", "OUTFIT").forEach {
+        listOf("Skin", "Hair color", "Hair style", "Eyes", "Mouth", "Accessory", "Outfit").forEach {
             rule.onNodeWithText(it).performScrollTo().assertIsDisplayed()
         }
 
-        rule.onNodeWithText("FEMALE").performScrollTo().performClick()
-        rule.onNodeWithText("BUZZ").performScrollTo().performClick()     // hairStyle = 4
-        rule.onNodeWithText("WINK").performScrollTo().performClick()     // eyeStyle = 3
-        rule.onNodeWithText("OPEN").performScrollTo().performClick()     // mouthStyle = 3
-        rule.onNodeWithText("MASK").performScrollTo().performClick()     // accessory = 5
+        rule.onNodeWithText("Female").performScrollTo().performClick()
+        rule.onNodeWithText("Buzz").performScrollTo().performClick()     // hairStyle = 4
+        rule.onNodeWithText("Wink").performScrollTo().performClick()     // eyeStyle = 3
+        rule.onNodeWithText("Open").performScrollTo().performClick()     // mouthStyle = 3
+        rule.onNodeWithText("Mask").performScrollTo().performClick()     // accessory = 5
         rule.onNodeWithText("OK").performClick()
 
         assertEquals("female", saved?.gender)

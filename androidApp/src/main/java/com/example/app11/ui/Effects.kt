@@ -127,7 +127,7 @@ private fun AchievementBanner(a: UiEvent.AchievementUnlocked) {
         Modifier
             .padding(16.dp)
             .background(MaterialTheme.colorScheme.surface, Sq)
-            .border(2.dp, MaterialTheme.colorScheme.primary, Sq)
+            .border(1.dp, MaterialTheme.colorScheme.primary, Sq)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -162,7 +162,7 @@ private fun LevelUpPanel(level: Int, onDismiss: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
                 .background(MaterialTheme.colorScheme.surface, Sq)
-                .border(2.dp, MaterialTheme.colorScheme.primary, Sq)
+                .border(1.dp, MaterialTheme.colorScheme.primary, Sq)
                 .padding(28.dp)
         ) {
             Text(lang.t("Level up", "Новый уровень"), color = MaterialTheme.colorScheme.primary, fontSize = 28.sp, fontWeight = FontWeight.Bold)

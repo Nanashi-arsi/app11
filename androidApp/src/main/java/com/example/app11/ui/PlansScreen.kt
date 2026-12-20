@@ -189,8 +189,8 @@ private fun DailyNoteRow(task: DailyTask, queued: Boolean, onClick: () -> Unit) 
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                if (queued) lang.t("QUEUED", "В ОЧЕРЕДИ")
-                else "#${task.branch.localizedTitle(lang)}",
+                if (queued) lang.t("Queued", "В очереди")
+                else task.branch.localizedTitle(lang),
                 style = MaterialTheme.typography.labelSmall,
                 color = if (queued) MaterialTheme.colorScheme.onSurfaceVariant else branchColor(task.branch),
                 fontWeight = FontWeight.Bold,
@@ -199,8 +199,8 @@ private fun DailyNoteRow(task: DailyTask, queued: Boolean, onClick: () -> Unit) 
         }
         Text(
             lang.t(
-                "${task.type.localizedTitle(lang)} | ${task.minutes} MIN | starts ${task.startDate}",
-                "${task.type.localizedTitle(lang)} | ${task.minutes} МИН | старт ${task.startDate}"
+                "${task.type.localizedTitle(lang)} | ${task.minutes} min | starts ${task.startDate}",
+                "${task.type.localizedTitle(lang)} | ${task.minutes} мин | старт ${task.startDate}"
             ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -234,14 +234,14 @@ private fun DailyNoteDialog(task: DailyTask, queued: Boolean, onDismiss: () -> U
         ) {
             GlyphIcon(task.branch.glyph, sizeDp = 18.dp, tint = branchColor(task.branch))
             Text(
-                lang.t("BRANCH", "ВЕТВЬ") + ": " + task.branch.localizedTitle(lang),
+                lang.t("Branch", "Ветвь") + ": " + task.branch.localizedTitle(lang),
                 color = branchColor(task.branch), fontWeight = FontWeight.Bold
             )
         }
         Text(
             lang.t(
-                "${task.type.localizedTitle(lang)} | difficulty ${task.difficulty}/10 | ${task.minutes} MIN",
-                "${task.type.localizedTitle(lang)} | сложность ${task.difficulty}/10 | ${task.minutes} МИН"
+                "${task.type.localizedTitle(lang)} | difficulty ${task.difficulty}/10 | ${task.minutes} min",
+                "${task.type.localizedTitle(lang)} | сложность ${task.difficulty}/10 | ${task.minutes} мин"
             ),
             color = color,
             fontWeight = FontWeight.Bold
@@ -258,7 +258,7 @@ private fun DailyNoteDialog(task: DailyTask, queued: Boolean, onDismiss: () -> U
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
-            lang.t("NOTE", "ЗАМЕТКА"),
+            lang.t("Note", "Заметка"),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary
         )
@@ -366,9 +366,9 @@ private fun UnfinishedRow(u: UnfinishedTask, onDelete: () -> Unit) {
                 Text(
                     lang.t(
                         "${u.branch.localizedTitle(lang)} | ${u.type.localizedTitle(lang)} | " +
-                                "difficulty ${u.difficulty}/10 | ${u.minutes} MIN",
+                                "difficulty ${u.difficulty}/10 | ${u.minutes} min",
                         "${u.branch.localizedTitle(lang)} | ${u.type.localizedTitle(lang)} | " +
-                                "сложность ${u.difficulty}/10 | ${u.minutes} МИН"
+                                "сложность ${u.difficulty}/10 | ${u.minutes} мин"
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant

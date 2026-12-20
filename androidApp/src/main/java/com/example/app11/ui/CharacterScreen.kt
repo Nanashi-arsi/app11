@@ -58,7 +58,7 @@ fun Panel(
             .fillMaxWidth()
             .animateContentSize()
             .background(MaterialTheme.colorScheme.surface, ConsoleShape)
-            .border(2.dp, borderColor, ConsoleShape)
+            .border(1.dp, borderColor, ConsoleShape)
             .padding(AppSpacing.md),
         verticalArrangement = Arrangement.spacedBy(6.dp),
         content = content
@@ -68,8 +68,7 @@ fun Panel(
 /** Заголовок секции экрана. */
 @Composable
 fun SectionTitle(text: String) {
-    Text(text, color = MaterialTheme.colorScheme.primary,
-        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
 }
 
 /** Общее окно подтверждения («точно удалить?»). */
@@ -299,12 +298,12 @@ private fun CompactStatus(state: GameUiState) {
     Panel(borderColor = MaterialTheme.colorScheme.primary) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "${lang.t("LVL", "УР.")} ${p.level}",
+                "${lang.t("Level", "Уровень")} ${p.level}",
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.weight(1f))
             Text(
-                "${lang.t("STREAK", "СЕРИЯ")}: ${state.streak}${lang.t("d", "д")}",
+                "${lang.t("Streak", "Серия")}: ${state.streak}${lang.t("d", "д")}",
                 style = MaterialTheme.typography.labelMedium
             )
         }
@@ -314,7 +313,7 @@ private fun CompactStatus(state: GameUiState) {
             trackColor = MaterialTheme.colorScheme.surfaceVariant
         )
         Text(
-            "XP ${p.currentXp}/${state.requiredXp}  |  ${lang.t("REBIRTHS", "ПЕРЕРОЖДЕНИЯ")}: ${p.rebirths}  |  ${fmtMult(state.totalMultiplier)}",
+            "XP ${p.currentXp}/${state.requiredXp}  |  ${lang.t("Rebirths", "Перерождения")}: ${p.rebirths}  |  ${fmtMult(state.totalMultiplier)}",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -344,7 +343,7 @@ private fun TaskSummary(state: GameUiState) {
     Panel(borderColor = taskColor(TaskType.EASY)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "${lang.t("TASKS", "ЗАДАЧИ")}: $done / $total",
+                "${lang.t("Tasks", "Задачи")}: $done / $total",
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.weight(1f))
@@ -379,8 +378,8 @@ fun StatusPanel(state: GameUiState) {
         animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "pulse"
     )
     Panel {
-        Text("${lang.t("USER_LEVEL", "УРОВЕНЬ")}: ${p.level}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text("${lang.t("REBIRTHS", "ПЕРЕРОЖДЕНИЯ")}: ${p.rebirths}", style = MaterialTheme.typography.titleMedium)
+        Text("${lang.t("Level", "Уровень")}: ${p.level}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text("${lang.t("Rebirths", "Перерождения")}: ${p.rebirths}", style = MaterialTheme.typography.titleMedium)
         Text("XP: ${p.currentXp}/${state.requiredXp}", style = MaterialTheme.typography.titleMedium)
         LinearProgressIndicator(
             progress = { progress },
@@ -388,7 +387,7 @@ fun StatusPanel(state: GameUiState) {
             trackColor = MaterialTheme.colorScheme.surfaceVariant
         )
         Text(
-            "${lang.t("STREAK", "СЕРИЯ")}: ${state.streak} ${lang.t("DAYS", "ДНЕЙ")}  (${lang.t("best", "рекорд")} ${state.bestStreak})",
+            "${lang.t("Streak", "Серия")}: ${state.streak} ${lang.t("days", "дней")}  (${lang.t("best", "рекорд")} ${state.bestStreak})",
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.alpha(if (state.streak >= 3) pulse else 1f)
         )
@@ -412,7 +411,7 @@ fun StatusPanel(state: GameUiState) {
             )
         }
         Text(
-            "${lang.t("MULTIPLIER", "МНОЖИТЕЛЬ")}: ${fmtMult(state.totalMultiplier)}  " +
+            "${lang.t("Multiplier", "Множитель")}: ${fmtMult(state.totalMultiplier)}  " +
                     "(${lang.t("passive", "постоянный")} ${fmtMult(state.passiveMultiplier)} * " +
                     "${lang.t("temp", "временный")} ${fmtMult(state.tempMultiplier)})",
             style = MaterialTheme.typography.bodySmall,
@@ -430,15 +429,15 @@ fun BoostsPanel(state: GameUiState) {
         state.boosts.forEach { b ->
             Text("${lang.t("Boost active", "Бафф активен")}: ${b.name} ${b.bonusText}", style = MaterialTheme.typography.bodyMedium)
             if (b.timer != null) {
-                Text("  ${lang.t("TIMER", "ТАЙМЕР")}: ${b.timer}", style = MaterialTheme.typography.bodySmall,
+                Text("  ${lang.t("Timer", "Таймер")}: ${b.timer}", style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary)
             }
         }
         if (state.boosts.none { it.name == "REBIRTH_BUFF" }) {
             Text(
                 lang.t(
-                    "Temporary buff: none. Do a REBIRTH to get +20% XP for 7 days",
-                    "Временного баффа нет. Сделай ПЕРЕРОЖДЕНИЕ, чтобы получить +20% XP на 7 дней"
+                    "Temporary buff: none. Do a rebirth to get +20% XP for 7 days",
+                    "Временного баффа нет. Сделай перерождение, чтобы получить +20% XP на 7 дней"
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -465,7 +464,7 @@ fun DailyCard(task: DailyTask, xp: Long, onComplete: () -> Unit, onEdit: () -> U
         Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface, ConsoleShape)
-            .border(2.dp, color, ConsoleShape)
+            .border(1.dp, color, ConsoleShape)
             .padding(horizontal = 4.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -480,7 +479,7 @@ fun DailyCard(task: DailyTask, xp: Long, onComplete: () -> Unit, onEdit: () -> U
                 textDecoration = if (task.isDone) TextDecoration.LineThrough else TextDecoration.None
             )
             Text(
-                "${task.type.localizedTitle(lang)} | ${task.branch.localizedTitle(lang)} | ${task.minutes} ${lang.t("MIN", "МИН")}",
+                "${task.type.localizedTitle(lang)} | ${task.branch.localizedTitle(lang)} | ${task.minutes} ${lang.t("min", "мин")}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -527,14 +526,14 @@ fun UpcomingCard(task: DailyTask, onEdit: () -> Unit, onDelete: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface, ConsoleShape)
-            .border(2.dp, color.copy(alpha = 0.5f), ConsoleShape)
+            .border(1.dp, color.copy(alpha = 0.5f), ConsoleShape)
             .padding(horizontal = 4.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f).padding(start = 8.dp)) {
             Text(task.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(
-                "${task.type.localizedTitle(lang)} | ${task.branch.localizedTitle(lang)} | ${task.minutes} ${lang.t("MIN", "МИН")}",
+                "${task.type.localizedTitle(lang)} | ${task.branch.localizedTitle(lang)} | ${task.minutes} ${lang.t("min", "мин")}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -608,12 +607,12 @@ fun EditDailyDialog(
         )
         ChoiceGrid(TaskType.entries, type, 3, { it.localizedTitle(lang) }, ::taskColor) { type = it }
         ChoiceGrid(Branch.entries, branch, 2, { it.localizedTitle(lang) }, ::branchColor, { it.glyph }) { branch = it }
-        Text("${lang.t("DIFFICULTY", "СЛОЖНОСТЬ")}: ${difficulty.roundToInt()}/10", style = MaterialTheme.typography.labelLarge)
+        Text("${lang.t("Difficulty", "Сложность")}: ${difficulty.roundToInt()}/10", style = MaterialTheme.typography.labelLarge)
         Slider(value = difficulty, onValueChange = { difficulty = it }, valueRange = 1f..10f, steps = 8)
-        Text("${lang.t("TIME", "ВРЕМЯ")}: ${minutes.roundToInt()} ${lang.t("MIN", "МИН")}", style = MaterialTheme.typography.labelLarge)
+        Text("${lang.t("Time", "Время")}: ${minutes.roundToInt()} ${lang.t("min", "мин")}", style = MaterialTheme.typography.labelLarge)
         Slider(value = minutes, onValueChange = { minutes = it }, valueRange = 5f..120f, steps = 22)
         Text(
-            "${lang.t("REWARD_BASE", "БАЗОВАЯ_НАГРАДА")}: ~$xp XP",
+            "${lang.t("Base reward", "Базовая награда")}: ~$xp XP",
             color = taskColor(type), fontWeight = FontWeight.Bold
         )
     }
@@ -650,20 +649,20 @@ fun NewDailyForm(
             label = { Text(lang.t("description (optional)", "описание (необязательно)")) },
             modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 4
         )
-        Text(lang.t("TYPE", "ТИП"), style = MaterialTheme.typography.labelLarge)
+        Text(lang.t("Type", "Тип"), style = MaterialTheme.typography.labelLarge)
         ChoiceGrid(TaskType.entries, type, 3, { it.localizedTitle(lang) }, ::taskColor) { type = it }
 
-        Text(lang.t("BRANCH", "ВЕТВЬ"), style = MaterialTheme.typography.labelLarge)
+        Text(lang.t("Branch", "Ветвь"), style = MaterialTheme.typography.labelLarge)
         ChoiceGrid(Branch.entries, branch, 2, { it.localizedTitle(lang) }, ::branchColor, { it.glyph }) { branch = it }
 
-        Text("${lang.t("DIFFICULTY", "СЛОЖНОСТЬ")}: ${difficulty.roundToInt()}/10", style = MaterialTheme.typography.labelLarge)
+        Text("${lang.t("Difficulty", "Сложность")}: ${difficulty.roundToInt()}/10", style = MaterialTheme.typography.labelLarge)
         Slider(value = difficulty, onValueChange = { difficulty = it }, valueRange = 1f..10f, steps = 8)
 
-        Text("${lang.t("TIME", "ВРЕМЯ")}: ${minutes.roundToInt()} ${lang.t("MIN", "МИН")}", style = MaterialTheme.typography.labelLarge)
+        Text("${lang.t("Time", "Время")}: ${minutes.roundToInt()} ${lang.t("min", "мин")}", style = MaterialTheme.typography.labelLarge)
         Slider(value = minutes, onValueChange = { minutes = it }, valueRange = 5f..120f, steps = 22)
 
         Text(
-            "${lang.t("REWARD_BASE", "БАЗОВАЯ_НАГРАДА")}: ~$xp XP (${lang.t("before buffs", "до баффов")})",
+            "${lang.t("Base reward", "Базовая награда")}: ~$xp XP (${lang.t("before buffs", "до баффов")})",
             color = taskColor(type), fontWeight = FontWeight.Bold
         )
 
@@ -733,14 +732,14 @@ private val SkinPalette = listOf(0xFFFFDBB4, 0xFFF1C27D, 0xFFE0AC69, 0xFFC68642,
 private val HairPalette = listOf(0xFF2B1B17, 0xFF6B4423, 0xFFE6C068, 0xFFC0392B, 0xFF9E9E9E, 0xFF5B5BD6)
 private val OutfitPalette = listOf(0xFF3B6EA5, 0xFF2EAD5B, 0xFFB46BFF, 0xFFE5484D, 0xFFE8B100, 0xFF374151)
 
-private val HairStylesEn = listOf("SHORT", "LONG", "BOB", "CURLY", "BUZZ")
-private val HairStylesRu = listOf("КОРОТКИЕ", "ДЛИННЫЕ", "КАРЕ", "КУДРИ", "ЁЖИК")
-private val EyeStylesEn = listOf("NORMAL", "HAPPY", "CALM", "WINK", "SURPRISED")
-private val EyeStylesRu = listOf("ОБЫЧНЫЕ", "ВЕСЁЛЫЕ", "СПОКОЙНЫЕ", "ПОДМИГ", "УДИВЛЕНИЕ")
-private val MouthStylesEn = listOf("SMILE", "NEUTRAL", "SMIRK", "OPEN")
-private val MouthStylesRu = listOf("УЛЫБКА", "НЕЙТРАЛЬНЫЙ", "УХМЫЛКА", "ОТКРЫТ")
-private val AccessoriesEn = listOf("NONE", "GLASSES", "HEADPHONES", "CAP", "EARRINGS", "MASK")
-private val AccessoriesRu = listOf("НЕТ", "ОЧКИ", "НАУШНИКИ", "КЕПКА", "СЕРЬГИ", "МАСКА")
+private val HairStylesEn = listOf("Short", "Long", "Bob", "Curly", "Buzz")
+private val HairStylesRu = listOf("Короткие", "Длинные", "Каре", "Кудри", "Ёжик")
+private val EyeStylesEn = listOf("Normal", "Happy", "Calm", "Wink", "Surprised")
+private val EyeStylesRu = listOf("Обычные", "Весёлые", "Спокойные", "Подмиг", "Удивление")
+private val MouthStylesEn = listOf("Smile", "Neutral", "Smirk", "Open")
+private val MouthStylesRu = listOf("Улыбка", "Нейтральный", "Ухмылка", "Открыт")
+private val AccessoriesEn = listOf("None", "Glasses", "Headphones", "Cap", "Earrings", "Mask")
+private val AccessoriesRu = listOf("Нет", "Очки", "Наушники", "Кепка", "Серьги", "Маска")
 
 @Composable
 fun AvatarEditDialog(
@@ -789,39 +788,39 @@ fun AvatarEditDialog(
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("male" to lang.t("MALE", "МУЖСКОЙ"), "female" to lang.t("FEMALE", "ЖЕНСКИЙ")).forEach { (g, name) ->
+            listOf("male" to lang.t("Male", "Мужской"), "female" to lang.t("Female", "Женский")).forEach { (g, name) ->
                 if (gender == g) Button(onClick = { gender = g }, shape = ConsoleShape) { Text(name) }
                 else OutlinedButton(onClick = { gender = g }, shape = ConsoleShape) { Text(name) }
             }
         }
 
-        Text(lang.t("SKIN", "КОЖА"), style = MaterialTheme.typography.labelLarge)
+        Text(lang.t("Skin", "Кожа"), style = MaterialTheme.typography.labelLarge)
         ColorRow(SkinPalette, skin) { skin = it }
 
-        Text(lang.t("HAIR COLOR", "ЦВЕТ ВОЛОС"), style = MaterialTheme.typography.labelLarge)
+        Text(lang.t("Hair color", "Цвет волос"), style = MaterialTheme.typography.labelLarge)
         ColorRow(HairPalette, hair) { hair = it }
 
-        Text(lang.t("HAIR STYLE", "ПРИЧЁСКА"), style = MaterialTheme.typography.labelLarge)
+        Text(lang.t("Hair style", "Причёска"), style = MaterialTheme.typography.labelLarge)
         ChoiceGrid(
             (0..4).toList(), hairStyle, 3, { hairNames[it] }, { accent }
         ) { hairStyle = it }
 
-        Text(lang.t("EYES", "ГЛАЗА"), style = MaterialTheme.typography.labelLarge)
+        Text(lang.t("Eyes", "Глаза"), style = MaterialTheme.typography.labelLarge)
         ChoiceGrid(
             (0..4).toList(), eyeStyle, 3, { eyeNames[it] }, { accent }
         ) { eyeStyle = it }
 
-        Text(lang.t("MOUTH", "РОТ"), style = MaterialTheme.typography.labelLarge)
+        Text(lang.t("Mouth", "Рот"), style = MaterialTheme.typography.labelLarge)
         ChoiceGrid(
             (0..3).toList(), mouthStyle, 2, { mouthNames[it] }, { accent }
         ) { mouthStyle = it }
 
-        Text(lang.t("ACCESSORY", "АКСЕССУАР"), style = MaterialTheme.typography.labelLarge)
+        Text(lang.t("Accessory", "Аксессуар"), style = MaterialTheme.typography.labelLarge)
         ChoiceGrid(
             (0..5).toList(), accessory, 3, { accessoryNames[it] }, { accent }
         ) { accessory = it }
 
-        Text(lang.t("OUTFIT", "ОДЕЖДА"), style = MaterialTheme.typography.labelLarge)
+        Text(lang.t("Outfit", "Одежда"), style = MaterialTheme.typography.labelLarge)
         ColorRow(OutfitPalette, outfit) { outfit = it }
     }
 }
@@ -881,7 +880,7 @@ fun ChallengeCard(c: Challenge, todayStr: String, onCheckIn: () -> Unit, onAband
     Panel(borderColor = ChallengeColor) {
         Text(c.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text(
-            "${lang.t("BRANCH", "ВЕТВЬ")}: ${c.branch.localizedTitle(lang)}",
+            "${lang.t("Branch", "Ветвь")}: ${c.branch.localizedTitle(lang)}",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -891,8 +890,8 @@ fun ChallengeCard(c: Challenge, todayStr: String, onCheckIn: () -> Unit, onAband
             modifier = Modifier.fillMaxWidth().height(12.dp)
         )
         Text(
-            "${lang.t("DAY", "ДЕНЬ")} ${c.daysDone}/${c.durationDays}  |  " +
-                    "${lang.t("REWARD", "НАГРАДА")}: ${c.rewardXp} XP (${lang.t("base", "база")})",
+            "${lang.t("Day", "День")} ${c.daysDone}/${c.durationDays}  |  " +
+                    "${lang.t("Reward", "Награда")}: ${c.rewardXp} XP (${lang.t("base", "база")})",
             style = MaterialTheme.typography.bodySmall
         )
         Button(

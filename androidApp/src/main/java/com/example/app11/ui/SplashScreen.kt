@@ -40,7 +40,7 @@ private val SplashTagline = Color(0xFF9AA4B2)
 /**
  * Сплэш при запуске: тёмный фон, знак «11» (две скруглённые палочки, свечение,
  * искра — тот же глиф, что на иконке) и короткий слоган на языке [LocalLang].
- * Появление знака — fade/scale-in ~450 мс, слоган чуть позже; сам экран
+ * Появление знака — fade/scale-in 0.9 → 1.0 за ~500 мс, слоган чуть позже; сам экран
  * закрывается снаружи fade-out'ом, открывая основной интерфейс.
  */
 @Composable
@@ -49,7 +49,7 @@ fun SplashScreen(modifier: Modifier = Modifier) {
     val appear = remember { Animatable(0f) }
     val taglineAlpha = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        launch { appear.animateTo(1f, tween(450, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f))) }
+        launch { appear.animateTo(1f, tween(500, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f))) }
         delay(150)
         taglineAlpha.animateTo(1f, tween(300))
     }
@@ -59,7 +59,7 @@ fun SplashScreen(modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            val scale = 0.85f + 0.15f * appear.value
+            val scale = 0.9f + 0.1f * appear.value
             Canvas(
                 Modifier
                     .size(140.dp)

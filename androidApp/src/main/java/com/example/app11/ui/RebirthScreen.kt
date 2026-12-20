@@ -57,13 +57,13 @@ fun RebirthScreen(state: GameUiState, vm: GameViewModel) {
         ) {
             Text(
                 lang.t(
-                    "USER_LEVEL will reset to 1.\n" +
-                            "PASSIVE multiplier: ${fmtMult(state.passiveMultiplier)} -> ${fmtMult(state.nextPassiveMultiplier)}\n" +
-                            "TEMP buff: +$buffPercent% XP for ${GameRules.REBIRTH_BUFF_DAYS} days.\n" +
+                    "User level will reset to 1.\n" +
+                            "Passive multiplier: ${fmtMult(state.passiveMultiplier)} -> ${fmtMult(state.nextPassiveMultiplier)}\n" +
+                            "Temp buff: +$buffPercent% XP for ${GameRules.REBIRTH_BUFF_DAYS} days.\n" +
                             "Achievements and themes are kept forever.",
-                    "УРОВЕНЬ пользователя сбросится до 1.\n" +
-                            "ПОСТОЯННЫЙ множитель: ${fmtMult(state.passiveMultiplier)} -> ${fmtMult(state.nextPassiveMultiplier)}\n" +
-                            "ВРЕМЕННЫЙ бафф: +$buffPercent% XP на ${GameRules.REBIRTH_BUFF_DAYS} дней.\n" +
+                    "Уровень пользователя сбросится до 1.\n" +
+                            "Постоянный множитель: ${fmtMult(state.passiveMultiplier)} -> ${fmtMult(state.nextPassiveMultiplier)}\n" +
+                            "Временный бафф: +$buffPercent% XP на ${GameRules.REBIRTH_BUFF_DAYS} дней.\n" +
                             "Ачивки и темы сохраняются навсегда."
                 )
             )
@@ -82,14 +82,14 @@ fun RebirthScreen(state: GameUiState, vm: GameViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 GlyphIcon(a.glyph, sizeDp = 28.dp)
                 Text(
-                    if (time != null) lang.t("UNLOCKED", "ПОЛУЧЕНО") else lang.t("LOCKED", "ЗАКРЫТО"),
+                    if (time != null) lang.t("Unlocked", "Получено") else lang.t("Locked", "Закрыто"),
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Text(a.localizedDescription(lang))
             if (time != null) Text(
-                "${lang.t("UNLOCKED", "ПОЛУЧЕНО")}: ${formatDate(time)}",
+                "${lang.t("Unlocked", "Получено")}: ${formatDate(time)}",
                 style = MaterialTheme.typography.bodySmall
             )
         }
@@ -107,7 +107,7 @@ fun RebirthScreen(state: GameUiState, vm: GameViewModel) {
             Panel(borderColor = MaterialTheme.colorScheme.primary) {
                 Text("${lang.t("System reboot", "Перезагрузка системы")}",
                     style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text("${lang.t("REBIRTHS", "ПЕРЕРОЖДЕНИЯ")}: ${p.rebirths}",
+                Text("${lang.t("Rebirths", "Перерождения")}: ${p.rebirths}",
                     style = MaterialTheme.typography.bodyMedium)
                 Text(
                     "${lang.t("Required level", "Нужен уровень")}: ${state.rebirthLevel}  " +
@@ -120,7 +120,7 @@ fun RebirthScreen(state: GameUiState, vm: GameViewModel) {
                     trackColor = MaterialTheme.colorScheme.surfaceVariant
                 )
                 Text(
-                    "${lang.t("PASSIVE", "ПОСТОЯННЫЙ")}: ${fmtMult(state.passiveMultiplier)} -> ${fmtMult(state.nextPassiveMultiplier)}",
+                    "${lang.t("Passive multiplier", "Постоянный множитель")}: ${fmtMult(state.passiveMultiplier)} -> ${fmtMult(state.nextPassiveMultiplier)}",
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Text(
@@ -175,7 +175,7 @@ fun RebirthScreen(state: GameUiState, vm: GameViewModel) {
                     .aspectRatio(1f)
                     .alpha(if (got) 1f else 0.45f)            // закрытые полупрозрачные
                     .background(MaterialTheme.colorScheme.surface, Sq)
-                    .border(2.dp, if (got) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, Sq)
+                    .border(1.dp, if (got) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, Sq)
                     .clickable { selected = a }
                     .padding(4.dp),
                 verticalArrangement = Arrangement.Center,

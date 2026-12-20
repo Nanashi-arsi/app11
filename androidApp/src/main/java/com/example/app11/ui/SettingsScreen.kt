@@ -37,6 +37,10 @@ private fun themeColor(id: String): Color = when (id) {
     else -> Color.White
 }
 
+/** Подпись темы: "MATRIX" -> "Matrix" (ключи в БД и реестре не меняем). */
+private fun prettyThemeId(id: String): String =
+    id.lowercase().replaceFirstChar { c -> c.uppercaseChar() }
+
 /**
  * Третья вкладка: настройки. Здесь только то, что не меняет игровой прогресс:
  * настройки модуля 11 (schema-driven), оформление, данные и информация о приложении.
@@ -87,8 +91,7 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
     ) {
         item {
             Text("${lang.t("Settings", "Настройки")}",
-                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary)
+                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         }
 
         // ---------- Модуль 11 (schema-driven) ----------
@@ -124,20 +127,21 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
         item {
             Panel {
                 Text("${lang.t("Appearance", "Оформление")}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text("${lang.t("PERFECT_DAYS", "ИДЕАЛЬНЫХ_ДНЕЙ")}: ${p.perfectDays}", style = MaterialTheme.typography.bodySmall)
+                Text("${lang.t("Perfect days", "Идеальных дней")}: ${p.perfectDays}", style = MaterialTheme.typography.bodySmall)
                 val active = state.themes.firstOrNull { it.id == p.activeTheme } ?: state.themes.first()
                 ChoiceGrid(
                     options = state.themes, selected = active, columns = 3,
-                    label = { it.id },
+                    label = { prettyThemeId(it.id) },
                     color = { themeColor(it.id) },
                     glyph = { if (it.unlocked) null else com.example.app11.data.Glyph.LOCK },
                     onPick = { vm.setTheme(it.id) }          // если закрыта, ViewModel покажет [LOCKED]
                 )
                 state.themes.filter { !it.unlocked }.forEach {
+                    val days = it.needDays
                     Text(
                         lang.t(
-                            "${it.id}: needs ${it.needDays} perfect day(s) to unlock",
-                            "${it.id}: нужно ${it.needDays} идеальных дн."
+                            "${prettyThemeId(it.id)} unlocks after $days perfect ${if (days == 1) "day" else "days"}",
+                            "${prettyThemeId(it.id)} откроется после $days ${if (days == 1) "идеального дня" else "идеальных дней"}"
                         ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant

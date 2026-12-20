@@ -277,7 +277,7 @@ class UseCasesTest {
         createChallenge("Испытание", Branch.STUDY, 30, day2)
         val r = checkIn(day1, now)
         assertEquals(0, store.getActiveChallenge()!!.daysDone)
-        assertEquals("[ERROR]: challenge has not started yet", r.note)
+        assertEquals("Challenge has not started yet", r.note)
     }
 
     // ===================== Rebirth =====================
@@ -303,7 +303,7 @@ class UseCasesTest {
         store.saveProgress(UserProgress(level = 9, maxLevelEver = 9))
         val r = rebirth(now)
         assertEquals(0, store.getProgress()!!.rebirths)
-        assertEquals("[DENIED]: level 10 required", r.note)
+        assertEquals("Level 10 required", r.note)
     }
 
     // ===================== FillDemoData =====================

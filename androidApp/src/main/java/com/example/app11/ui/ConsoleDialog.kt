@@ -42,7 +42,7 @@ fun ConsoleDialog(
     onDismiss: () -> Unit,
     dismissible: Boolean = true,
     borderColor: Color = MaterialTheme.colorScheme.outline,
-    titleColor: Color = MaterialTheme.colorScheme.primary,
+    titleColor: Color = MaterialTheme.colorScheme.onSurface,
     containerColor: Color = MaterialTheme.colorScheme.surface,
     footer: @Composable RowScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit
@@ -61,7 +61,7 @@ fun ConsoleDialog(
             Surface(
                 modifier = Modifier.fillMaxWidth(0.95f).heightIn(max = maxHeight),
                 shape = Corner,
-                border = BorderStroke(2.dp, borderColor),
+                border = BorderStroke(1.dp, borderColor),
                 color = containerColor
             ) {
                 Column(Modifier.padding(AppSpacing.lg)) {

@@ -28,12 +28,12 @@ class CheckInChallengeUseCase(
         val todayStr = today.toString()
         if (todayStr < c.startDate)
             return@run GainResult(
-                note = lang.t("[ERROR]: challenge has not started yet", "[ERROR]: испытание ещё не началось")
+                note = lang.t("Challenge has not started yet", "Испытание ещё не началось")
             )
         val last = c.lastCheckDate
         if (last != null && todayStr <= last)
             return@run GainResult(
-                note = lang.t("[INFO]: today is already checked in", "[INFO]: сегодня день уже отмечен")
+                note = lang.t("Today is already checked in", "Сегодня день уже отмечен")
             )
         profile.getProgress() ?: return@run GainResult()
 
@@ -44,7 +44,7 @@ class CheckInChallengeUseCase(
 
         val gain = engine.emit(GameEvent.ChallengeCheckedIn(updated, today, now))
         if (!finished) return@run gain.copy(
-            note = lang.t("[CHALLENGE]: day $done of ${c.durationDays}", "[CHALLENGE]: день $done из ${c.durationDays}")
+            note = lang.t("Challenge: day $done of ${c.durationDays}", "Испытание: день $done из ${c.durationDays}")
         )
         gain.copy(
             note = lang.t(

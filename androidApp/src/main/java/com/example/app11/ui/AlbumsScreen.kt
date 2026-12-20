@@ -109,7 +109,7 @@ private fun AlbumList(
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             Text("${lang.t("Plans", "Планы")}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(16.dp))
+                modifier = Modifier.padding(16.dp))
             LazyColumn(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -129,7 +129,7 @@ private fun AlbumList(
                         Modifier
                             .fillMaxWidth()
                             .background(MaterialTheme.colorScheme.surface, Sq)
-                            .border(2.dp, MaterialTheme.colorScheme.outline, Sq)
+                            .border(1.dp, MaterialTheme.colorScheme.outline, Sq)
                             .clickable { onOpen(a.id) }
                             .padding(start = 12.dp, top = 4.dp, bottom = 4.dp, end = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
