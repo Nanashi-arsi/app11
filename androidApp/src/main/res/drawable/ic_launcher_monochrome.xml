@@ -6,13 +6,8 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- «11» -->
+    <!-- Та же четырёхлучевая звезда, что и в foreground -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M39 39.5 A5.5 5.5 0 0 1 50 39.5 L50 68.5 A5.5 5.5 0 0 1 39 68.5 Z M58 39.5 A5.5 5.5 0 0 1 69 39.5 L69 68.5 A5.5 5.5 0 0 1 58 68.5 Z" />
-
-    <!-- Искра -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M73 28 Q74.1 31.9 78 33 Q74.1 34.1 73 38 Q71.9 34.1 68 33 Q71.9 31.9 73 28 Z" />
+        android:pathData="M54 23 L62.8 44.5 L80 54 L62.8 63.5 L54 85 L45.2 63.5 L28 54 L45.2 44.5 Z" />
 </vector>

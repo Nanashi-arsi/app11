@@ -1,32 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Мягкое свечение: гаснет ровно к краю маски (r = 36) -->
-    <path android:pathData="M54 54 m-36 0 a36 36 0 1 0 72 0 a36 36 0 1 0 -72 0">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:type="radial"
-                android:centerX="54"
-                android:centerY="54"
-                android:gradientRadius="36">
-                <item android:offset="0.0" android:color="#2E7DD3FC" />
-                <item android:offset="1.0" android:color="#007DD3FC" />
-            </gradient>
-        </aapt:attr>
-    </path>
-
-    <!-- «11»: две скруглённые палочки, акцент темы -->
+    <!-- Четырёхлучевая звезда: четыре сужающихся ромбовидных луча от центра (54, 54),
+         вертикальные (r = 31) чуть длиннее горизонтальных (r = 26),
+         полностью внутри safe zone адаптивной иконки (r = 33) -->
     <path
         android:fillColor="#7DD3FC"
-        android:pathData="M39 39.5 A5.5 5.5 0 0 1 50 39.5 L50 68.5 A5.5 5.5 0 0 1 39 68.5 Z M58 39.5 A5.5 5.5 0 0 1 69 39.5 L69 68.5 A5.5 5.5 0 0 1 58 68.5 Z" />
-
-    <!-- Искра в правом верхнем углу знака -->
-    <path
-        android:fillColor="#7DD3FC"
-        android:pathData="M73 28 Q74.1 31.9 78 33 Q74.1 34.1 73 38 Q71.9 34.1 68 33 Q71.9 31.9 73 28 Z" />
+        android:pathData="M54 23 L62.8 44.5 L80 54 L62.8 63.5 L54 85 L45.2 63.5 L28 54 L45.2 44.5 Z" />
 </vector>
