@@ -3,6 +3,7 @@ package com.example.app11.ui
 import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
@@ -12,7 +13,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.MutableTransitionState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -56,7 +56,7 @@ fun ConsoleDialog(
         // длинное упирается в потолок и прокручивается.
         val maxHeight = LocalConfiguration.current.screenHeightDp.dp * 0.9f
         // Плавное появление содержимого окна: лёгкий fade без физики и тяжёлых переходов.
-        val visible = remember { MutableTransitionState(false) }.apply { targetState = true }
+        val visible = remember { MutableTransitionState<Boolean>(false) }.apply { targetState = true }
         AnimatedVisibility(visibleState = visible, enter = fadeIn(animationSpec = tween(150))) {
             Surface(
                 modifier = Modifier.fillMaxWidth(0.95f).heightIn(max = maxHeight),
