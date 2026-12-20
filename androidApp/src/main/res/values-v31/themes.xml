@@ -1,18 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <!-- На API 31+ системный splash-screen читает атрибуты с android:-префиксом
-         прямо из стартовой темы (до onCreate). Атрибуты появились в API 31, поэтому
-         стиль объявлен в values-v31 (иначе lint падает с NewApi при minSdk 26).
-         Непрефиксированные оставлены для androidx-обёртки (installSplashScreen);
-         postSplashScreenTheme возвращает базовую Theme._11. -->
+    <!-- Сплэш-атрибуты — compat-атрибуты androidx.core:core-splashscreen
+         (без android:-префикса: их разрешает библиотека, а не framework;
+         см. также values/themes.xml). android:windowBackground — системное окно
+         до onCreate. postSplashScreenTheme возвращает базовую Theme._11. -->
     <style name="Theme._11.Splash" parent="Theme.SplashScreen">
-        <item name="android:windowSplashScreenBackground">@color/ic_launcher_background</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
-        <item name="android:postSplashScreenTheme">@style/Theme._11</item>
-        <item name="android:windowBackground">@color/ic_launcher_background</item>
         <item name="windowSplashScreenBackground">@color/ic_launcher_background</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
         <item name="postSplashScreenTheme">@style/Theme._11</item>
+        <item name="android:windowBackground">@color/ic_launcher_background</item>
     </style>
 </resources>
