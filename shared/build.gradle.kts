@@ -9,8 +9,10 @@ plugins {
 
 kotlin {
     // kotlinx-datetime 0.7 отдаёт kotlin.time.Instant (typealias) — он ещё экспериментальный
-    languageSettings {
-        optIn("kotlin.time.ExperimentalTime")
+    sourceSets.all {
+        languageSettings {
+            optIn("kotlin.time.ExperimentalTime")
+        }
     }
 
     android {
