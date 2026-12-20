@@ -23,7 +23,7 @@ class SqlDelightSevenWhyRepository(private val db: App11Database) : SevenWhyRepo
             question = session.question,
             answers = Json.encodeToString(session.answers),
             conclusion = session.conclusion,
-            createdAt = session.createdAt.toString()
+            created_at = session.createdAt.toString()
         )
     }
 
@@ -31,7 +31,9 @@ class SqlDelightSevenWhyRepository(private val db: App11Database) : SevenWhyRepo
 
     override fun list(): List<SevenWhySession> = queries.selectAll().executeAsList().map { it.toDomain() }
 
-    override fun delete(id: String) = queries.deleteById(id)
+    override fun delete(id: String) {
+        queries.deleteById(id)
+    }
 }
 
 private fun SevenWhyRow.toDomain(): SevenWhySession = SevenWhySession(
@@ -39,5 +41,5 @@ private fun SevenWhyRow.toDomain(): SevenWhySession = SevenWhySession(
     question = question,
     answers = Json.decodeFromString(answers),
     conclusion = conclusion,
-    createdAt = Instant.parse(createdAt)
+    createdAt = Instant.parse(created_at)
 )

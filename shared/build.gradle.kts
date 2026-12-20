@@ -8,6 +8,11 @@ plugins {
 }
 
 kotlin {
+    // kotlinx-datetime 0.7 отдаёт kotlin.time.Instant (typealias) — он ещё экспериментальный
+    languageSettings {
+        optIn("kotlin.time.ExperimentalTime")
+    }
+
     android {
         namespace = "com.example.app11.shared"
         compileSdk {
