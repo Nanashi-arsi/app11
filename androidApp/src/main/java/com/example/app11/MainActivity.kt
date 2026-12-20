@@ -8,6 +8,8 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -23,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import app.cash.sqldelight.db.SqlDriver
 import com.example.app11.data.Glyph
@@ -39,6 +42,7 @@ import com.example.app11.viewmodel.GameUiState
 import com.example.app11.viewmodel.GameViewModel
 import com.example.app11.viewmodel.ObsidianImportViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -61,6 +65,8 @@ class MainActivity : ComponentActivity() {
     private var dbState by mutableStateOf(DbState.CHECKING)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Системный сплэш (Android 12+) и postSplashScreenTheme — строго до super.onCreate
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         // Тёмные системные панели под наш чёрный фон
         enableEdgeToEdge(
@@ -78,24 +84,43 @@ class MainActivity : ComponentActivity() {
             val fallbackLang = remember {
                 GlobalContext.get().get<ModuleRegistry>().language()
             }
-            when (dbState) {
-                // Пока идёт проверка — пустой тёмный экран (без белой вспышки)
-                DbState.CHECKING -> AppTheme(themeId = GameRules.THEME_DEFAULT) {
-                    Box(Modifier.fillMaxSize().background(Color(0xFF0A0A0A)))
-                }
-                // Вместо вылета показываем понятный экран с кнопкой сброса данных
-                DbState.ERROR -> CompositionLocalProvider(LocalLang provides fallbackLang) {
-                    AppTheme(themeId = GameRules.THEME_DEFAULT) {
-                        DbErrorScreen(onReset = { resetData() })
+            // Сплэш показывается один раз (~1 с) и плавно уходит, открывая основной экран
+            var showSplash by rememberSaveable { mutableStateOf(true) }
+            LaunchedEffect(Unit) {
+                delay(1000)
+                showSplash = false
+            }
+            Box(Modifier.fillMaxSize()) {
+                when (dbState) {
+                    // Пока идёт проверка — пустой тёмный экран (без белой вспышки)
+                    DbState.CHECKING -> AppTheme(themeId = GameRules.THEME_DEFAULT) {
+                        Box(Modifier.fillMaxSize().background(Color(0xFF0A0A0A)))
+                    }
+                    // Вместо вылета показываем понятный экран с кнопкой сброса данных
+                    DbState.ERROR -> CompositionLocalProvider(LocalLang provides fallbackLang) {
+                        AppTheme(themeId = GameRules.THEME_DEFAULT) {
+                            DbErrorScreen(onReset = { resetData() })
+                        }
+                    }
+                    DbState.OK -> {
+                        val state by gameVm.uiState.collectAsState()
+                        // Тема и язык берутся из состояния: переключил — всё перекрасилось/перевелось
+                        CompositionLocalProvider(LocalLang provides state.lang) {
+                            AppTheme(themeId = state.progress.activeTheme) {
+                                MainScaffold(state, gameVm, albumVm, obsidianVm)
+                            }
+                        }
                     }
                 }
-                DbState.OK -> {
-                    val state by gameVm.uiState.collectAsState()
-                    // Тема и язык берутся из состояния: переключил — всё перекрасилось/перевелось
-                    CompositionLocalProvider(LocalLang provides state.lang) {
-                        AppTheme(themeId = state.progress.activeTheme) {
-                            MainScaffold(state, gameVm, albumVm, obsidianVm)
-                        }
+                // Поверх всех состояний: тёмный фон, знак «11» и слоган; уходит fade-out'ом
+                AnimatedVisibility(
+                    visible = showSplash,
+                    enter = EnterTransition.None,
+                    exit = fadeOut(tween(350)),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    CompositionLocalProvider(LocalLang provides fallbackLang) {
+                        SplashScreen(Modifier.fillMaxSize())
                     }
                 }
             }
