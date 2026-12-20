@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Слой для тематических иконок Android 13+: системный цвет накладывается на альфу -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- «11» -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M39 39.5 A5.5 5.5 0 0 1 50 39.5 L50 68.5 A5.5 5.5 0 0 1 39 68.5 Z M58 39.5 A5.5 5.5 0 0 1 69 39.5 L69 68.5 A5.5 5.5 0 0 1 58 68.5 Z" />
+
+    <!-- Искра -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M73 28 Q74.1 31.9 78 33 Q74.1 34.1 73 38 Q71.9 34.1 68 33 Q71.9 31.9 73 28 Z" />
+</vector>
