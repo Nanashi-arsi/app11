@@ -25,7 +25,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.example.app11.i18n.LocalLang
 import com.example.app11.i18n.avatarTitleLabel
-import com.example.app11.shared.domain.rules.GameRules
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -103,14 +102,8 @@ fun AvatarView(
             // Для капсулы слегка масштабируем фигуру, чтобы голова и плечи помещались целиком
             val contentScale = if (frameShape == "capsule") 0.80f else 0.94f
             canvasScale(scale = contentScale, pivot = Offset(cx, cy)) {
-                // Звезда на фоне: цвет берётся из настроек аватара, сдвиг внутрь для всех форм
-                val starY = if (frameShape == "capsule") cy - frameR * 0.42f else h * 0.26f
-                drawPath(
-                    avatarStarPath(cx + w * 0.23f, starY, w * 0.062f),
-                    Color(GameRules.starColorHex(starColor))
-                )
-
                 // Пропорции лица, шеи и плеч явно различаются для male / female
+                val wearingCap = accessory == 3
                 val headY = h * 0.405f
                 val headRx = if (isFemale) w * 0.156f else w * 0.178f
                 val headRy = if (isFemale) h * 0.174f else h * 0.168f
@@ -128,30 +121,36 @@ fun AvatarView(
                 val earOffsetX = headRx + w * 0.002f
                 val earR = if (isFemale) w * 0.030f else w * 0.036f
 
-                // Слой 1: волосы сзади (зависят от причёски и пола)
+                // Слой 1: волосы сзади (зависят от причёски, пола и наличия кепки)
                 when (hairStyle) {
                     1 -> {
                         val backW = if (isFemale) w * 0.46f else w * 0.44f
+                        val backTop = if (wearingCap) hairTopCenterY + h * 0.005f else headY - headRy * 1.1f
+                        val backH = if (wearingCap) (headY + h * 0.31f - backTop) else h * 0.54f
                         drawRoundRect(
                             color = hair,
-                            topLeft = Offset(cx - backW / 2f, headY - headRy * 1.1f),
-                            size = Size(backW, h * 0.54f),
-                            cornerRadius = CornerRadius(w * 0.19f)
+                            topLeft = Offset(cx - backW / 2f, backTop),
+                            size = Size(backW, backH),
+                            cornerRadius = CornerRadius(if (wearingCap) w * 0.08f else w * 0.19f)
                         )
                     }
                     2 -> {
                         val backW = if (isFemale) w * 0.44f else w * 0.43f
+                        val backTop = if (wearingCap) hairTopCenterY + h * 0.005f else headY - headRy * 1.05f
+                        val backH = if (wearingCap) (headY + h * 0.16f - backTop) else h * 0.37f
                         drawRoundRect(
                             color = hair,
-                            topLeft = Offset(cx - backW / 2f, headY - headRy * 1.05f),
-                            size = Size(backW, h * 0.37f),
-                            cornerRadius = CornerRadius(w * 0.16f)
+                            topLeft = Offset(cx - backW / 2f, backTop),
+                            size = Size(backW, backH),
+                            cornerRadius = CornerRadius(if (wearingCap) w * 0.08f else w * 0.16f)
                         )
                     }
                     3 -> {
-                        // Кудри по контуру затылка и висков (не заходят на глаза)
+                        // Кудри по контуру затылка и висков (под кепкой скрываем верхние)
                         val r = w * 0.068f
-                        listOf(-165f, -135f, -105f, -75f, -45f, -15f, 15f, 165f).forEach { deg ->
+                        val curlAngles = if (wearingCap) listOf(15f, 165f)
+                        else listOf(-165f, -135f, -105f, -75f, -45f, -15f, 15f, 165f)
+                        curlAngles.forEach { deg ->
                             val rad = Math.toRadians(deg.toDouble())
                             drawCircle(
                                 color = hair,
@@ -165,11 +164,13 @@ fun AvatarView(
                     }
                     0 -> if (isFemale) {
                         // Мягкий объём короткой женской стрижки за ушами
+                        val shortTop = if (wearingCap) hairTopCenterY + h * 0.008f else headY - headRy * 0.95f
+                        val shortH = if (wearingCap) (headY + h * 0.105f - shortTop) else h * 0.27f
                         drawRoundRect(
                             color = hair,
-                            topLeft = Offset(cx - w * 0.205f, headY - headRy * 0.95f),
-                            size = Size(w * 0.41f, h * 0.27f),
-                            cornerRadius = CornerRadius(w * 0.16f)
+                            topLeft = Offset(cx - w * 0.205f, shortTop),
+                            size = Size(w * 0.41f, shortH),
+                            cornerRadius = CornerRadius(if (wearingCap) w * 0.08f else w * 0.16f)
                         )
                     }
                 }
@@ -230,8 +231,26 @@ fun AvatarView(
                     )
                 }
 
-                // Слой 4: волосы сверху (нижняя кромка строго выше бровей browY = 0.376)
-                when (hairStyle) {
+                // Слой 4: волосы сверху (под кепкой верх скрыт, остаются только пряди ниже козырька)
+                if (wearingCap) {
+                    if (hairStyle == 1 || hairStyle == 2) {
+                        val sideTop = hairTopCenterY + h * 0.014f
+                        val sideH = if (hairStyle == 1) h * 0.315f else h * 0.195f
+                        val sideW = w * 0.052f
+                        drawRoundRect(
+                            color = hair,
+                            topLeft = Offset(cx - headRx - sideW * 0.65f, sideTop),
+                            size = Size(sideW, sideH),
+                            cornerRadius = CornerRadius(w * 0.026f)
+                        )
+                        drawRoundRect(
+                            color = hair,
+                            topLeft = Offset(cx + headRx - sideW * 0.35f, sideTop),
+                            size = Size(sideW, sideH),
+                            cornerRadius = CornerRadius(w * 0.026f)
+                        )
+                    }
+                } else when (hairStyle) {
                     4 -> {
                         // Короткая стрижка «ёжик»
                         drawArc(
@@ -439,10 +458,10 @@ fun AvatarView(
                         )
                     }
                     2 -> {
-                        val hpR = headRx + w * 0.036f
+                        val hpR = maxOf(headRx + w * 0.048f, capR + w * 0.025f)
                         drawArc(
                             color = accent, startAngle = 180f, sweepAngle = 180f, useCenter = false,
-                            topLeft = Offset(cx - hpR, headY - hpR - h * 0.02f),
+                            topLeft = Offset(cx - hpR, hairTopCenterY - hpR + h * 0.02f),
                             size = Size(hpR * 2f, hpR * 2f),
                             style = Stroke(width = w * 0.026f, cap = StrokeCap.Round)
                         )
@@ -456,14 +475,15 @@ fun AvatarView(
                         )
                     }
                     3 -> {
-                        val capW = headRx * 2.25f
+                        val capW = maxOf(headRx * 2.40f, capR * 2.18f)
+                        val capH = capW * 0.96f
                         drawArc(
                             color = accent, startAngle = 180f, sweepAngle = 180f, useCenter = true,
-                            topLeft = Offset(cx - capW / 2f, hairTopCenterY - capW * 0.44f),
-                            size = Size(capW, capW * 0.88f)
+                            topLeft = Offset(cx - capW / 2f, hairTopCenterY - capH / 2f + h * 0.008f),
+                            size = Size(capW, capH)
                         )
                         drawRoundRect(
-                            color = accent, topLeft = Offset(cx - capW * 0.54f, hairTopCenterY - h * 0.018f),
+                            color = accent, topLeft = Offset(cx - capW * 0.54f, hairTopCenterY - h * 0.012f),
                             size = Size(capW * 1.08f, h * 0.032f), cornerRadius = CornerRadius(w * 0.016f)
                         )
                     }
