@@ -101,6 +101,41 @@ class GameRulesTest {
         assertEquals(0xFF334455L, GameRules.normalizeAvatarColor(0x00334455L, GameRules.OUTFIT_COLOR_DEFAULT))
     }
 
+    @Test fun comboAndPrestige_disabledByDefaultAndNoEffect() {
+        assertEquals(false, GameRules.FEATURE_COMBO_DEFAULT)
+        assertEquals(false, GameRules.FEATURE_PRESTIGE_DEFAULT)
+        assertEquals(0, GameRules.comboTier(10, enabled = false))
+        assertEquals(1.0, GameRules.comboBonusMultiplier(10, enabled = false))
+        assertEquals(0, GameRules.comboBonusPercent(10, enabled = false))
+        assertEquals(emptyList(), GameRules.prestigeUnlockedNodes(5, enabled = false))
+        assertEquals(0, GameRules.prestigeBonusPercent(5, enabled = false))
+        assertEquals(1.0, GameRules.prestigePassiveMultiplier(5, enabled = false))
+        assertEquals(50L, GameRules.applyOptionalBonuses(50L, 10, 5, comboEnabled = false, prestigeEnabled = false))
+    }
+
+    @Test fun combo_enabledCalculatesTiersAndBonus() {
+        assertEquals(0, GameRules.comboTier(0, enabled = true))
+        assertEquals(0, GameRules.comboTier(2, enabled = true))
+        assertEquals(1, GameRules.comboTier(3, enabled = true))
+        assertEquals(5, GameRules.comboBonusPercent(3, enabled = true))
+        assertEquals(2, GameRules.comboTier(5, enabled = true))
+        assertEquals(10, GameRules.comboBonusPercent(5, enabled = true))
+        assertEquals(3, GameRules.comboTier(8, enabled = true))
+        assertEquals(15, GameRules.comboBonusPercent(8, enabled = true))
+        assertEquals(110L, GameRules.applyOptionalBonuses(100L, 5, 0, comboEnabled = true, prestigeEnabled = false))
+    }
+
+    @Test fun prestige_enabledUnlocksNodesByRebirths() {
+        assertEquals(0, GameRules.prestigeUnlockedNodes(0, enabled = true).size)
+        assertEquals(1, GameRules.prestigeUnlockedNodes(1, enabled = true).size)
+        assertEquals(3, GameRules.prestigeBonusPercent(1, enabled = true))
+        assertEquals(2, GameRules.prestigeUnlockedNodes(2, enabled = true).size)
+        assertEquals(8, GameRules.prestigeBonusPercent(2, enabled = true))
+        assertEquals(3, GameRules.prestigeUnlockedNodes(3, enabled = true).size)
+        assertEquals(15, GameRules.prestigeBonusPercent(3, enabled = true))
+        assertEquals(115L, GameRules.applyOptionalBonuses(100L, 0, 3, comboEnabled = false, prestigeEnabled = true))
+    }
+
     @Test fun avatarIds_validPassThroughAndUnknownFallBackToDefaults() {
         assertEquals("hexagon", GameRules.normalizeFrameShape("hexagon"))
         assertEquals("circle", GameRules.normalizeFrameShape("star"))

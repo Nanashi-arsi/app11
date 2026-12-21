@@ -91,8 +91,9 @@ class MainActivity : ComponentActivity() {
             val fallbackLang = remember {
                 GlobalContext.get().get<ModuleRegistry>().language()
             }
-            // Пока идёт проверка базы, показывается встроенный сплэш; уходит сразу после загрузки.
-            val showSplash = dbState == DbState.CHECKING
+            // Пока идёт проверка базы или заполнение иконки сплэша, держим сплэш; затем мягкий fade.
+            var splashFillDone by remember { mutableStateOf(false) }
+            val showSplash = dbState == DbState.CHECKING || !splashFillDone
             val okState = if (dbState == DbState.OK) gameVm.uiState.collectAsState().value else null
             val splashTheme = okState?.progress?.activeTheme ?: GameRules.THEME_DEFAULT
             Box(Modifier.fillMaxSize()) {
@@ -121,7 +122,10 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize()
                 ) {
                     AppTheme(themeId = splashTheme) {
-                        SplashScreen(Modifier.fillMaxSize())
+                        SplashScreen(
+                            modifier = Modifier.fillMaxSize(),
+                            onFillComplete = { splashFillDone = true }
+                        )
                     }
                 }
             }

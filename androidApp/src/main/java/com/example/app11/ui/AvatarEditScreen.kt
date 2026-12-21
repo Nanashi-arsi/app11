@@ -33,7 +33,6 @@ import com.example.app11.i18n.avatarFrameShapeLabel
 import com.example.app11.i18n.avatarFrameStyleLabel
 import com.example.app11.i18n.avatarGlowLabel
 import com.example.app11.i18n.avatarOutfitTypeLabel
-import com.example.app11.i18n.avatarStarColorLabel
 import com.example.app11.i18n.avatarTitleLabel
 import com.example.app11.i18n.avatarTitleRequirement
 import com.example.app11.ui.theme.AppShapes
@@ -51,8 +50,8 @@ private fun glowSwatch(id: String): Color = when (id) {
 }
 
 private val SkinPalette = listOf(0xFFFFDBB4, 0xFFF1C27D, 0xFFE0AC69, 0xFFC68642, 0xFF8D5524, 0xFF5C3A21)
-private val HairPalette = listOf(0xFF2B1B17, 0xFF6B4423, 0xFFE6C068, 0xFFC0392B, 0xFF9E9E9E, 0xFF5B5BD6)
-private val OutfitPalette = listOf(0xFF3B6EA5, 0xFF2EAD5B, 0xFFB46BFF, 0xFFE5484D, 0xFFE8B100, 0xFF374151)
+private val HairPalette = listOf(0xFF2B1B17, 0xFF6B4423, 0xFFE6C068, 0xFF9E9E9E)
+private val OutfitPalette = listOf(0xFF3B6EA5, 0xFF2EAD5B, 0xFFE5484D, 0xFF374151)
 
 /** Расширенная палитра свободного выбора цвета волос и одежды (24 оттенка). */
 private val FreeColorPalette = listOf(
@@ -100,7 +99,7 @@ fun AvatarEditScreen(
     var frameStyle by remember(initial) { mutableStateOf(initial.avatarFrameStyle) }
     var glowColor by remember(initial) { mutableStateOf(initial.avatarGlowColor) }
     var titleId by remember(initial) { mutableStateOf(initial.avatarTitleId) }
-    var starColor by remember(initial) { mutableStateOf(initial.avatarStarColor) }
+    val starColor = initial.avatarStarColor
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var confirmDiscard by remember { mutableStateOf(false) }
     var pickingHairColor by remember { mutableStateOf(false) }
@@ -376,9 +375,6 @@ fun AvatarEditScreen(
                                         .background(glowSwatch(GameRules.GLOW_COLORS[i]), CircleShape)
                                 )
                             }
-                        }
-                        EditorGroup(lang.t("Star color", "Цвет звезды")) {
-                            StarColorRow(current = starColor, onPick = { starColor = it })
                         }
                     }
 
@@ -891,48 +887,6 @@ private fun swatchOutline(color: Color, outlineColor: Color): Color? {
 
 private fun swatchLuminance(color: Color): Float =
     0.299f * color.red + 0.587f * color.green + 0.114f * color.blue
-
-/**
- * Образцы цвета звезды: четырёхлучевая звезда 24dp в контейнере 48dp,
- * выбранный — тональный фон с обводкой.
- */
-@Composable
-fun StarColorRow(current: String, onPick: (String) -> Unit) {
-    val lang = LocalLang.current
-    Row(
-        Modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)
-    ) {
-        GameRules.STAR_COLORS.forEach { id ->
-            val sel = id == current
-            val primary = MaterialTheme.colorScheme.primary
-            Box(
-                Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (sel) primary.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surface,
-                        CircleShape
-                    )
-                    .border(
-                        1.dp,
-                        if (sel) primary else MaterialTheme.colorScheme.outline,
-                        CircleShape
-                    )
-                    .clickable { onPick(id) }
-                    .semantics { contentDescription = avatarStarColorLabel(id, lang) },
-                contentAlignment = Alignment.Center
-            ) {
-                Canvas(Modifier.size(24.dp)) {
-                    drawPath(
-                        avatarStarPath(size.width / 2f, size.height / 2f, size.minDimension * 0.46f),
-                        Color(GameRules.starColorHex(id))
-                    )
-                }
-            }
-        }
-    }
-}
 
 /** Доля прогресса до закрытого титула — только для показа, правила открытия не меняются. */
 private fun titleProgress(id: String, level: Int, rebirths: Int): Float = when (id) {

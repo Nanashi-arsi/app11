@@ -659,6 +659,31 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
             }
         }
 
+        // ---------- Optional features ----------
+        item {
+            SettingsGroup(title = lang.t("Optional features", "Дополнительные механики")) {
+                SettingsSwitchRow(
+                    title = lang.t("Combo bonus", "Комбо дня"),
+                    checked = state.comboEnabled,
+                    onCheckedChange = { vm.setComboEnabled(it) },
+                    description = lang.t(
+                        "+5 / +10 / +15% XP for 3 / 5 / 8 tasks in a day",
+                        "+5 / +10 / +15% опыта за 3 / 5 / 8 задач за день"
+                    )
+                )
+                SettingsDivider()
+                SettingsSwitchRow(
+                    title = lang.t("Prestige tree", "Дерево престижа"),
+                    checked = state.prestigeEnabled,
+                    onCheckedChange = { vm.setPrestigeEnabled(it) },
+                    description = lang.t(
+                        "Passive post-rebirth bonuses",
+                        "Пассивные бонусы после перерождения"
+                    )
+                )
+            }
+        }
+
         // ---------- About ----------
         item {
             SettingsGroup(title = lang.t("About", "О приложении")) {

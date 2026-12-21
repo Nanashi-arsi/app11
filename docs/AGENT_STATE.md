@@ -1,14 +1,14 @@
-# Agent state
+# Agent State
 
-Phase: Post-2f73b67 compile & migration test fixes complete (schema v9).
-Last commit before this task: 2f73b67 (Add free color picking and outfit types).
-
-Known facts:
-- Branch `arena/c33f2486-app11` contains Phases 13–22, avatar/UI fixes, version `1.19`, free hair/outfit colors + 5 outfit types (`2f73b67`), and this fix commit.
-- `AvatarEditScreen.kt` passes `onPick = { skin = it }` explicitly to `ColorRow` (fixing trailing-lambda binding to optional `onPickCustom`).
-- `MigrationFromRoomTest.kt` and `SqlCipherMigrationOnDeviceTest.kt` assert schema v9 (`9L` / `9`) and `outfitType == "tshirt"` default across v1/v5/v6/v7 → v9 migrations and fresh DB creation (`1.sqm..8.sqm`).
-- `hairColor` and `outfitColor` stay `Long` ARGB integers; `8.sqm` adds `outfitType TEXT NOT NULL DEFAULT 'tshirt'`.
-- Game logic, DB schema, gamification, `ModuleRegistry`, theme palettes, and icon/splash XML resources are untouched.
-
-Open questions / next steps:
-- Run `:shared:testDebugUnitTest` and `:androidApp:compileDebugKotlin`, then device QA across all 7 themes, 5 outfit types, custom colors, and migration v8 → v9.
+- Branch: `arena/c33f2486-app11`
+- Current phase: Version 1.23 update complete (awaiting device/Gradle build verification)
+- Previous commit: `a1197fe` (`Fix AvatarEditScreen onPick and update migration tests to v9`)
+- Last changes (uncommitted until commit below):
+  - Version bumped to `versionName = "1.23"`, `versionCode = 3` in `androidApp/build.gradle.kts` (About reads `versionName` dynamically)
+  - Feature-flagged Combo (3/5/8 tasks/day -> +5/+10/+15% XP) and Prestige tree (Focus/Momentum/Mastery at 1/2/3 rebirths -> +3/+5/+7% XP): OFF by default in `GameRules.kt`, persisted in `SharedPreferences("app11_features")` in `GameViewModel.kt` (no DB migration, no `ModuleRegistry` changes)
+  - Toggles added in `SettingsScreen.kt` ("Optional features" above About); minimal inline UI shown only when enabled (`CharacterScreen.kt` Combo line + boost labels, `RebirthScreen.kt` `PrestigeTreeSection`)
+  - Unit tests added in `GameRulesTest.kt` for flags off (no effect) and flags on (tiers/nodes/bonuses)
+  - `BrandStar.kt` extracts `buildBrandStarPath`; `SplashScreen.kt` renders white four-petal cross filling center->edges with theme primary (`#82CFFF` on Default, 520ms) and hands off cleanly in `MainActivity.kt`
+  - `AvatarEditScreen.kt`: `HairPalette` and `OutfitPalette` reduced 6->4 presets so custom `+` swatch fits without scrolling; removed Star color section, `StarColorRow`, and `avatarStarColorLabel` (`Lang.kt`), keeping `avatarStarColor` domain field
+- Known constraint: Java/Gradle/Android SDK unavailable in sandbox; static verification only
+- Next step: Build and test on Android device/CI (`:shared:testDebugUnitTest`, `:androidApp:assembleDebug`)

@@ -103,7 +103,9 @@ data class GameUiState(
     val streak: Int = 0,                               // серия, которую показываем
     val bestStreak: Int = 0,
     val streakAtRisk: Boolean = false,                 // вчера выполняли, сегодня ещё нет
-    val clockTampered: Boolean = false                 // системные часы переведены (игра идёт по реальному времени)
+    val clockTampered: Boolean = false,                // системные часы переведены (игра идёт по реальному времени)
+    val comboEnabled: Boolean = false,                 // опциональное комбо дня (выключено по умолчанию)
+    val prestigeEnabled: Boolean = false               // опциональное дерево престижа (выключено по умолчанию)
 )
 
 /**
@@ -151,6 +153,12 @@ class GameViewModel(
     // а не в "app11_settings": схема-driven настройки модульной платформы.
     private val lang = MutableStateFlow(moduleRegistry.language())
 
+    // Опциональные механики (выключены по умолчанию, хранятся локально без смены схемы БД).
+    private val featurePrefs = appContext.getSharedPreferences(FEATURE_PREFS, Context.MODE_PRIVATE)
+    private val _comboEnabled = MutableStateFlow(featurePrefs.getBoolean(KEY_COMBO_ENABLED, GameRules.FEATURE_COMBO_DEFAULT))
+    private val _prestigeEnabled = MutableStateFlow(featurePrefs.getBoolean(KEY_PRESTIGE_ENABLED, GameRules.FEATURE_PRESTIGE_DEFAULT))
+    private val featureFlags = combine(_comboEnabled, _prestigeEnabled) { c, pr -> c to pr }
+
     /** Сырые данные из БД: «живые» потоки, склеенные в один. */
     private data class Raw(
         val progress: UserProgress?, val tasks: List<DailyTask>, val challenge: Challenge?,
@@ -166,7 +174,12 @@ class GameViewModel(
     private val raw: Flow<Raw> = combine(coreRaw, taskRepo.observeUnfinished()) { r, u -> r.copy(unfinished = u) }
 
     /** ГЛАВНОЕ СОСТОЯНИЕ. Экраны подписываются на него и просто рисуют. */
-    val uiState: StateFlow<GameUiState> = combine(raw, today, now, tampered, lang) { r, date, nowMs, isTampered, currentLang ->
+    val uiState: StateFlow<GameUiState> = combine(
+        combine(raw, today, now, tampered, lang) { r, date, nowMs, isTampered, currentLang ->
+            Tuple5(r, date, nowMs, isTampered, currentLang)
+        },
+        featureFlags
+    ) { (r, date, nowMs, isTampered, currentLang), (comboOn, prestigeOn) ->
         val p = r.progress ?: UserProgress()
         val todayStr = date.toString()
         val achCount = r.achievements.size
@@ -178,6 +191,10 @@ class GameViewModel(
         val daysSince = GameRules.daysSince(p.lastCompletionDate, todayStr)
         val streak = GameRules.activeStreak(p.streakDays, daysSince)
         val streakMult = GameRules.streakMultiplier(streak)
+        val todayList = r.tasks.filter { it.startDate <= todayStr }.sortedBy { it.type.ordinal }
+        val doneToday = todayList.count { it.isDone }
+        val comboMult = GameRules.comboBonusMultiplier(doneToday, comboOn)
+        val prestigeMult = GameRules.prestigePassiveMultiplier(p.rebirths, prestigeOn)
 
         // Блок ACTIVE_BOOSTS: вечный бонус всегда, временный и серия — пока действуют
         val boosts = buildList {
@@ -194,6 +211,18 @@ class GameViewModel(
                     currentLang.t("$streak days", "$streak дн.")
                 ))
             }
+            if (comboOn && comboMult > 1.0) {
+                add(BoostInfo(
+                    "COMBO_BONUS", "+${GameRules.comboBonusPercent(doneToday, true)}% XP",
+                    currentLang.t("$doneToday today", "$doneToday за день")
+                ))
+            }
+            if (prestigeOn && prestigeMult > 1.0) {
+                add(BoostInfo(
+                    "PRESTIGE_BONUS", "+${GameRules.prestigeBonusPercent(p.rebirths, true)}% XP",
+                    null
+                ))
+            }
         }
 
         GameUiState(
@@ -201,7 +230,7 @@ class GameViewModel(
             progress = p,
             todayStr = todayStr,
             // ISO-даты ("2026-10-23") можно сравнивать как обычные строки
-            todayTasks = r.tasks.filter { it.startDate <= todayStr }.sortedBy { it.type.ordinal },
+            todayTasks = todayList,
             upcomingTasks = r.tasks.filter { it.startDate > todayStr }
                 .sortedWith(compareBy({ it.startDate }, { it.type.ordinal })),
             unfinishedTasks = r.unfinished,
@@ -215,7 +244,7 @@ class GameViewModel(
             xpFraction = GameRules.xpFraction(p.currentXp, p.level),
             passiveMultiplier = passive,
             tempMultiplier = temp,
-            totalMultiplier = passive * temp * streakMult,
+            totalMultiplier = passive * temp * streakMult * comboMult * prestigeMult,
             boosts = boosts,
             themes = listOf(
                 GameRules.THEME_DEFAULT, GameRules.THEME_MATRIX, GameRules.THEME_AMBER,
@@ -230,9 +259,23 @@ class GameViewModel(
             streak = streak,
             bestStreak = p.bestStreak,
             streakAtRisk = GameRules.streakAtRisk(streak, daysSince),
-            clockTampered = isTampered
+            clockTampered = isTampered,
+            comboEnabled = comboOn,
+            prestigeEnabled = prestigeOn
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, GameUiState())
+
+    private data class Tuple5<A, B, C, D, E>(val a: A, val b: B, val c: C, val d: D, val e: E)
+
+    fun setComboEnabled(enabled: Boolean) {
+        featurePrefs.edit().putBoolean(KEY_COMBO_ENABLED, enabled).apply()
+        _comboEnabled.value = enabled
+    }
+
+    fun setPrestigeEnabled(enabled: Boolean) {
+        featurePrefs.edit().putBoolean(KEY_PRESTIGE_ENABLED, enabled).apply()
+        _prestigeEnabled.value = enabled
+    }
 
     /** История дней для календаря: дата → запись. */
     val dayLogs: StateFlow<Map<String, DayLog>> =
@@ -327,7 +370,36 @@ class GameViewModel(
     fun completeDaily(task: DailyTask) {
         viewModelScope.launch {
             val snap = synced()
-            report(completeTaskUseCase(task.id, snap.today, snap.trustedWallMs))
+            val comboOn = _comboEnabled.value
+            val prestigeOn = _prestigeEnabled.value
+            val res = completeTaskUseCase(task.id, snap.today, snap.trustedWallMs)
+            // При выключенных флагах никакие формулы и записи не затрагиваются.
+            if ((comboOn || prestigeOn) && res.xp > 0L) {
+                val p = profileRepo.getProgress()
+                if (p != null) {
+                    val doneToday = taskRepo.getVisibleTasks(snap.today.toString()).count { it.isDone }
+                    val boosted = GameRules.applyOptionalBonuses(
+                        res.xp, doneToday, p.rebirths, comboOn, prestigeOn
+                    )
+                    val extra = (boosted - res.xp).coerceAtLeast(0L)
+                    if (extra > 0L) {
+                        var newXp = p.currentXp + extra
+                        var newLevel = p.level
+                        while (newXp >= GameRules.requiredXp(newLevel)) {
+                            newXp -= GameRules.requiredXp(newLevel)
+                            newLevel += 1
+                        }
+                        profileRepo.saveProgress(
+                            p.copy(
+                                level = newLevel,
+                                currentXp = newXp,
+                                totalXp = p.totalXp + extra
+                            )
+                        )
+                    }
+                }
+            }
+            report(res)
         }
     }
 
@@ -401,9 +473,13 @@ class GameViewModel(
         val streakAfter = GameRules.nextStreak(
             p.streakDays, GameRules.daysSince(p.lastCompletionDate, snap.today.toString())
         )
-        return GameRules.finalXp(
+        val base = GameRules.finalXp(
             baseXp, p.rebirths, s.unlocked.size, p.buffExpiryTime,
             snap.trustedWallMs, streakAfter
+        )
+        val doneTodayAfter = s.todayTasks.count { it.isDone } + if (task.isDone) 0 else 1
+        return GameRules.applyOptionalBonuses(
+            base, doneTodayAfter, p.rebirths, s.comboEnabled, s.prestigeEnabled
         )
     }
 
@@ -598,5 +674,11 @@ class GameViewModel(
         val s = totalSec % 60
         return if (lang == Lang.RU) "%dд %02dч %02dм %02dс".format(d, h, m, s)
         else "%dd %02dh %02dm %02ds".format(d, h, m, s)
+    }
+
+    companion object {
+        private const val FEATURE_PREFS = "app11_features"
+        private const val KEY_COMBO_ENABLED = "feature_combo_enabled"
+        private const val KEY_PRESTIGE_ENABLED = "feature_prestige_enabled"
     }
 }

@@ -302,6 +302,64 @@ object GameRules {
         return "#$rgb"
     }
 
+    // ======================= ФЛАГИ ДОПОЛНИТЕЛЬНЫХ МЕХАНИК =======================
+    // По умолчанию выключены: при false формулы XP, уровней и перерождений не меняются.
+    const val FEATURE_COMBO_DEFAULT = false
+    const val FEATURE_PRESTIGE_DEFAULT = false
+
+    fun comboTier(doneToday: Int, enabled: Boolean): Int {
+        if (!enabled) return 0
+        return when {
+            doneToday >= 8 -> 3
+            doneToday >= 5 -> 2
+            doneToday >= 3 -> 1
+            else -> 0
+        }
+    }
+
+    fun comboBonusMultiplier(doneToday: Int, enabled: Boolean): Double = when (comboTier(doneToday, enabled)) {
+        1 -> 1.05
+        2 -> 1.10
+        3 -> 1.15
+        else -> 1.0
+    }
+
+    fun comboBonusPercent(doneToday: Int, enabled: Boolean): Int =
+        ((comboBonusMultiplier(doneToday, enabled) - 1.0) * 100.0).roundToInt()
+
+    data class PrestigeNode(val id: String, val requiredRebirths: Int, val bonusPercent: Int)
+
+    val PRESTIGE_NODES = listOf(
+        PrestigeNode("focus", requiredRebirths = 1, bonusPercent = 3),
+        PrestigeNode("momentum", requiredRebirths = 2, bonusPercent = 5),
+        PrestigeNode("mastery", requiredRebirths = 3, bonusPercent = 7)
+    )
+
+    fun prestigeUnlockedNodes(rebirths: Int, enabled: Boolean): List<PrestigeNode> {
+        if (!enabled) return emptyList()
+        return PRESTIGE_NODES.filter { rebirths >= it.requiredRebirths }
+    }
+
+    fun prestigeBonusPercent(rebirths: Int, enabled: Boolean): Int =
+        prestigeUnlockedNodes(rebirths, enabled).sumOf { it.bonusPercent }
+
+    fun prestigePassiveMultiplier(rebirths: Int, enabled: Boolean): Double =
+        1.0 + prestigeBonusPercent(rebirths, enabled) / 100.0
+
+    /** Применяет опциональные бонусы только если соответствующий флаг включён. */
+    fun applyOptionalBonuses(
+        xp: Long,
+        doneToday: Int,
+        rebirths: Int,
+        comboEnabled: Boolean,
+        prestigeEnabled: Boolean
+    ): Long {
+        if (!comboEnabled && !prestigeEnabled) return xp
+        val mult = comboBonusMultiplier(doneToday, comboEnabled) *
+            prestigePassiveMultiplier(rebirths, prestigeEnabled)
+        return (xp * mult).roundToLong()
+    }
+
     /**
      * Открытие титулов (правило намеренно простое): novice — всегда;
      * seeker — уровень 5; master — уровень 10 или 1 перерождение;

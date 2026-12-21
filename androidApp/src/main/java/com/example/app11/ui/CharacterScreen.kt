@@ -271,6 +271,36 @@ fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
                     )
                 }
             }
+            if (state.comboEnabled) {
+                appearItem {
+                    val comboPct = GameRules.comboBonusPercent(done, enabled = true)
+                    val nextTarget = when {
+                        done < 3 -> 3
+                        done < 5 -> 5
+                        done < 8 -> 8
+                        else -> null
+                    }
+                    val comboText = when {
+                        comboPct > 0 && nextTarget != null -> lang.t(
+                            "Combo +$comboPct% XP · $done/$nextTarget to next tier",
+                            "Комбо +$comboPct% опыта · $done/$nextTarget до след. уровня"
+                        )
+                        comboPct > 0 -> lang.t(
+                            "Combo +$comboPct% XP · max tier",
+                            "Комбо +$comboPct% опыта · максимум"
+                        )
+                        else -> lang.t(
+                            "Combo · $done/3 tasks to +5% XP",
+                            "Комбо · $done/3 задач до +5% опыта"
+                        )
+                    }
+                    Text(
+                        text = comboText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (comboPct > 0) MaterialTheme.colorScheme.primary else LocalAppColors.current.textSecondary
+                    )
+                }
+            }
             if (state.todayTasks.isEmpty()) {
                 appearItem {
                     EmptyStateBlock(
@@ -498,6 +528,8 @@ fun BoostsPanel(state: GameUiState) {
         fun nameOf(id: String) = when (id) {
             "REBIRTH_BUFF" -> lang.t("Rebirth buff", "Бафф перерождения")
             "STREAK_BONUS" -> lang.t("Streak bonus", "Бонус серии")
+            "COMBO_BONUS" -> lang.t("Combo bonus", "Комбо дня")
+            "PRESTIGE_BONUS" -> lang.t("Prestige tree", "Дерево престижа")
             else -> lang.t("Boost", "Бафф")
         }
         // Постоянный множитель и так виден строкой выше — сырой ключ в интерфейс не показываем

@@ -26,19 +26,15 @@ object BrandStarSizes {
 }
 
 /**
- * Draws the single brand four-petal star geometry (matching ic_launcher_foreground
+ * Builds the single brand four-petal cross/star path (matching ic_launcher_foreground
  * in its 108-unit viewport centered at 54, vertical span 23..85 = 62 units).
  */
-fun DrawScope.drawBrandStar(
-    fill: Color,
-    center: Offset = Offset(size.width / 2f, size.height / 2f),
-    diameterPx: Float = size.minDimension
-) {
+fun buildBrandStarPath(center: Offset, diameterPx: Float): Path {
     val s = diameterPx / 62f
     fun x(v: Float) = center.x + (v - 54f) * s
     fun y(v: Float) = center.y + (v - 54f) * s
 
-    val petals = Path().apply {
+    return Path().apply {
         moveTo(x(54f), y(23f))
         cubicTo(x(58f), y(30f), x(63f), y(42f), x(54f), y(48f))
         cubicTo(x(45f), y(42f), x(50f), y(30f), x(54f), y(23f))
@@ -56,7 +52,15 @@ fun DrawScope.drawBrandStar(
         cubicTo(x(42f), y(59f), x(33f), y(57f), x(28f), y(54f))
         close()
     }
-    drawPath(petals, fill)
+}
+
+/** Draws the single brand four-petal star geometry. */
+fun DrawScope.drawBrandStar(
+    fill: Color,
+    center: Offset = Offset(size.width / 2f, size.height / 2f),
+    diameterPx: Float = size.minDimension
+) {
+    drawPath(buildBrandStarPath(center, diameterPx), fill)
 }
 
 /** Composable wrapper for the single brand four-petal star mark. */
