@@ -4,14 +4,6 @@ import androidx.compose.ui.graphics.Color
 import com.example.app11.ui.ErrorRed
 
 /**
- * Токены цветов оформления: одна структура описывает палитру темы.
- * Тема (см. [AppTheme]) собирает MaterialTheme colorScheme из этих значений,
- * поэтому новая тема — это новый набор токенов, а не новая логика.
- *
- * Семантические роли контента (текст, отключённые состояния, трек прогресса)
- * общие для всех тем: акцент темы окрашивает только интерактивные элементы.
- */
-/**
  * Мягкая заливка поверх базы: доля [fraction] акцента [accent] в цвете [base].
  * Сплошной цвет без прозрачности — для тонких подложек карточек.
  */
@@ -22,6 +14,11 @@ fun blend(base: Color, accent: Color, fraction: Float): Color = Color(
     alpha = base.alpha
 )
 
+/**
+ * Полный набор цветовых токенов одной темы оформления.
+ * При переключении темы обновляются поверхности, акценты, текст, контуры,
+ * диалоги, треки прогресса, отключённые состояния и нижняя навигация.
+ */
 data class AppColors(
     val background: Color,
     val surface: Color,
@@ -31,10 +28,20 @@ data class AppColors(
     val secondary: Color,
     val error: Color,
     val outline: Color,
-    val navigationSurface: Color
+    val navigationSurface: Color,
+    val onPrimary: Color = OnPrimary,
+    val textSecondary: Color = TextSecondary,
+    val textTertiary: Color = TextTertiary,
+    val outlineSubtle: Color = Color(0xFF2A313D),
+    val dialogSurface: Color = DialogSurface,
+    val progressTrack: Color = ProgressTrack,
+    val progressFillStart: Color = primary,
+    val progressFillEnd: Color = blend(primary, Color.White, 0.22f),
+    val disabledSurface: Color = DisabledSurface,
+    val disabledContent: Color = DisabledContent
 ) {
     companion object {
-        // Семантические роли контента — общие для всех тем.
+        // Значения по умолчанию для совместимости со старыми вызовами.
         val TextPrimary = Color(0xFFF1F3F7)
         val TextSecondary = Color(0xFFA5ADBA)
         val TextTertiary = Color(0xFF8993A3)
@@ -46,14 +53,9 @@ data class AppColors(
         val ProgressTrack = Color(0xFF2B323D)
         val ProgressFillStart = Color(0xFF68BCEB)
         val ProgressFillEnd = Color(0xFF94DBFF)
-        val DialogSurface = Color(0xFF222630)
+        val DialogSurface = Color(0xFF20252E)
 
-        // Общие для всех тёмных тем поверхности.
-        private val Background = Color(0xFF0A0A0A)
-        private val Surface = Color(0xFF141414)
-        private val SurfaceVariant = Color(0xFF1E1E1E)
-
-        /** Базовая тема (DEFAULT): нейтральный текст, голубой акцент, глубокие тёмные поверхности. */
+        /** Default: спокойный графитовый фон и голубой акцент. */
         val Default = AppColors(
             background = Color(0xFF0F1115),
             surface = Color(0xFF12161C),
@@ -63,85 +65,155 @@ data class AppColors(
             secondary = Color(0xFF38BDF8),
             error = ErrorRed,
             outline = TextTertiary,
-            navigationSurface = Color(0xFF15181E)
+            navigationSurface = Color(0xFF15181E),
+            onPrimary = OnPrimary,
+            textSecondary = TextSecondary,
+            textTertiary = TextTertiary,
+            outlineSubtle = Color(0xFF2A313D),
+            dialogSurface = DialogSurface,
+            progressTrack = ProgressTrack,
+            progressFillStart = ProgressFillStart,
+            progressFillEnd = ProgressFillEnd,
+            disabledSurface = DisabledSurface,
+            disabledContent = DisabledContent
         )
 
-        /** Тема MATRIX: зелёный акцент. */
-        val Matrix = AppColors(
-            background = Background,
-            surface = Surface,
-            surfaceVariant = SurfaceVariant,
-            onSurface = TextPrimary,
-            primary = Color(0xFF00FF00),
-            secondary = Color(0xFF00CC00),
-            error = ErrorRed,
-            outline = TextTertiary,
-            navigationSurface = Surface
-        )
-
-        /** Тема AMBER: янтарный акцент. */
-        val Amber = AppColors(
-            background = Background,
-            surface = Surface,
-            surfaceVariant = SurfaceVariant,
-            onSurface = TextPrimary,
-            primary = Color(0xFFFFB000),
-            secondary = Color(0xFFCC8F00),
-            error = ErrorRed,
-            outline = TextTertiary,
-            navigationSurface = Surface
-        )
-
-        /** Тема OCEAN: глубокий сине-бирюзовый. */
+        /** Ocean: глубокий морской фон и бирюзовый акцент. */
         val Ocean = AppColors(
-            background = Color(0xFF021A24),
-            surface = Color(0xFF082530),
-            surfaceVariant = Color(0xFF0E3440),
-            onSurface = TextPrimary,
-            primary = Color(0xFF00E5FF),
-            secondary = Color(0xFF00ACC1),
+            background = Color(0xFF07141B),
+            surface = Color(0xFF0B1D26),
+            surfaceVariant = Color(0xFF112936),
+            onSurface = Color(0xFFEAF6F9),
+            primary = Color(0xFF56CFE1),
+            secondary = Color(0xFF38B2C5),
             error = ErrorRed,
-            outline = TextTertiary,
-            navigationSurface = Color(0xFF082530)
+            outline = Color(0xFF7094A0),
+            navigationSurface = Color(0xFF0A1922),
+            onPrimary = Color(0xFF072229),
+            textSecondary = Color(0xFF9BBAC4),
+            textTertiary = Color(0xFF7094A0),
+            outlineSubtle = Color(0xFF1D3B49),
+            dialogSurface = Color(0xFF132B38),
+            progressTrack = Color(0xFF1C3644),
+            progressFillStart = Color(0xFF3FB8CC),
+            progressFillEnd = Color(0xFF80DCE9),
+            disabledSurface = Color(0xFF152933),
+            disabledContent = Color(0xFF6B8A96)
         )
 
-        /** Тема SUNSET: тёплый оранжево-фиолетовый. */
+        /** Sunset: тёплый сливовый фон и кораллово-персиковый акцент. */
         val Sunset = AppColors(
-            background = Color(0xFF1C1020),
-            surface = Color(0xFF25162B),
-            surfaceVariant = Color(0xFF31203A),
-            onSurface = TextPrimary,
-            primary = Color(0xFFFF7043),
-            secondary = Color(0xFFBA68C8),
+            background = Color(0xFF171019),
+            surface = Color(0xFF201624),
+            surfaceVariant = Color(0xFF2B1E30),
+            onSurface = Color(0xFFF6EEF2),
+            primary = Color(0xFFFF9B71),
+            secondary = Color(0xFFD28CE2),
             error = ErrorRed,
-            outline = TextTertiary,
-            navigationSurface = Color(0xFF25162B)
+            outline = Color(0xFF97808E),
+            navigationSurface = Color(0xFF1B131F),
+            onPrimary = Color(0xFF2E150B),
+            textSecondary = Color(0xFFBFAAB6),
+            textTertiary = Color(0xFF97808E),
+            outlineSubtle = Color(0xFF3B2B40),
+            dialogSurface = Color(0xFF2D2033),
+            progressTrack = Color(0xFF38283F),
+            progressFillStart = Color(0xFFE88660),
+            progressFillEnd = Color(0xFFFFB796),
+            disabledSurface = Color(0xFF2E2233),
+            disabledContent = Color(0xFF8E7A88)
         )
 
-        /** Тема MONO: чёрно-белая. */
+        /** Mono: сдержанный нейтральный монохром. */
         val Mono = AppColors(
-            background = Color(0xFF000000),
-            surface = Color(0xFF121212),
-            surfaceVariant = Color(0xFF1E1E1E),
-            onSurface = TextPrimary,
-            primary = Color(0xFFE0E0E0),
-            secondary = Color(0xFF9E9E9E),
+            background = Color(0xFF0D0D0E),
+            surface = Color(0xFF151517),
+            surfaceVariant = Color(0xFF1F1F22),
+            onSurface = Color(0xFFF4F4F5),
+            primary = Color(0xFFE4E4E7),
+            secondary = Color(0xFFA1A1AA),
             error = ErrorRed,
-            outline = TextTertiary,
-            navigationSurface = Color(0xFF121212)
+            outline = Color(0xFF7D7D86),
+            navigationSurface = Color(0xFF121214),
+            onPrimary = Color(0xFF141416),
+            textSecondary = Color(0xFFA1A1AA),
+            textTertiary = Color(0xFF7D7D86),
+            outlineSubtle = Color(0xFF2D2D32),
+            dialogSurface = Color(0xFF222226),
+            progressTrack = Color(0xFF2E2E33),
+            progressFillStart = Color(0xFFB8B8BE),
+            progressFillEnd = Color(0xFFECECF0),
+            disabledSurface = Color(0xFF242428),
+            disabledContent = Color(0xFF76767E)
         )
 
-        /** Тема FOREST: зелёная. */
+        /** Forest: хвойный фон и мягкий мятно-лесной акцент. */
         val Forest = AppColors(
-            background = Color(0xFF0A140C),
-            surface = Color(0xFF122015),
-            surfaceVariant = Color(0xFF1A2C1E),
-            onSurface = TextPrimary,
-            primary = Color(0xFF4CAF50),
-            secondary = Color(0xFF2E7D32),
+            background = Color(0xFF0B140E),
+            surface = Color(0xFF101D15),
+            surfaceVariant = Color(0xFF18291E),
+            onSurface = Color(0xFFECF4EE),
+            primary = Color(0xFF76C893),
+            secondary = Color(0xFF52B788),
             error = ErrorRed,
-            outline = TextTertiary,
-            navigationSurface = Color(0xFF122015)
+            outline = Color(0xFF76917F),
+            navigationSurface = Color(0xFF0E1A12),
+            onPrimary = Color(0xFF0D2417),
+            textSecondary = Color(0xFF9FB7A7),
+            textTertiary = Color(0xFF76917F),
+            outlineSubtle = Color(0xFF243A2C),
+            dialogSurface = Color(0xFF1B2D21),
+            progressTrack = Color(0xFF23372A),
+            progressFillStart = Color(0xFF5BB47D),
+            progressFillEnd = Color(0xFF9BD9B0),
+            disabledSurface = Color(0xFF1B2920),
+            disabledContent = Color(0xFF6F8A78)
+        )
+
+        /** Matrix: тёмно-изумрудный фон и спокойный зелёный акцент. */
+        val Matrix = AppColors(
+            background = Color(0xFF08100A),
+            surface = Color(0xFF0D1810),
+            surfaceVariant = Color(0xFF142519),
+            onSurface = Color(0xFFE7F6EC),
+            primary = Color(0xFF4ADE80),
+            secondary = Color(0xFF22C55E),
+            error = ErrorRed,
+            outline = Color(0xFF678E75),
+            navigationSurface = Color(0xFF0B150E),
+            onPrimary = Color(0xFF072111),
+            textSecondary = Color(0xFF8FB59C),
+            textTertiary = Color(0xFF678E75),
+            outlineSubtle = Color(0xFF1F3827),
+            dialogSurface = Color(0xFF16281C),
+            progressTrack = Color(0xFF1E3426),
+            progressFillStart = Color(0xFF34C76A),
+            progressFillEnd = Color(0xFF7BEBA3),
+            disabledSurface = Color(0xFF18281D),
+            disabledContent = Color(0xFF638770)
+        )
+
+        /** Amber: тёплый угольный фон и янтарный акцент. */
+        val Amber = AppColors(
+            background = Color(0xFF141009),
+            surface = Color(0xFF1D170E),
+            surfaceVariant = Color(0xFF282013),
+            onSurface = Color(0xFFF7F1E6),
+            primary = Color(0xFFF4B860),
+            secondary = Color(0xFFE09F3E),
+            error = ErrorRed,
+            outline = Color(0xFF99886B),
+            navigationSurface = Color(0xFF18130B),
+            onPrimary = Color(0xFF291B05),
+            textSecondary = Color(0xFFC1B093),
+            textTertiary = Color(0xFF99886B),
+            outlineSubtle = Color(0xFF3A2F1E),
+            dialogSurface = Color(0xFF2B2215),
+            progressTrack = Color(0xFF382D1C),
+            progressFillStart = Color(0xFFDF9E43),
+            progressFillEnd = Color(0xFFFAD08A),
+            disabledSurface = Color(0xFF2A2318),
+            disabledContent = Color(0xFF8C7E66)
         )
     }
 }

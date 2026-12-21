@@ -67,9 +67,9 @@ import com.example.app11.data.Mbti
 import com.example.app11.i18n.Lang
 import com.example.app11.i18n.LocalLang
 import com.example.app11.i18n.localizedTitle
-import com.example.app11.ui.theme.AppColors
 import com.example.app11.ui.theme.AppShapes
 import com.example.app11.ui.theme.AppSpacing
+import com.example.app11.ui.theme.LocalAppColors
 import com.example.app11.ui.theme.blend
 import com.example.app11.viewmodel.GameUiState
 import com.example.app11.viewmodel.GameViewModel
@@ -299,7 +299,7 @@ fun TreeScreen(state: GameUiState, vm: GameViewModel) {
                 Text(
                     text = lang.t("Spirit tree", "Дерево духа"),
                     style = MaterialTheme.typography.titleLarge,
-                    color = AppColors.TextPrimary
+                    color = LocalAppColors.current.onSurface
                 )
                 Text(
                     text = lang.t(
@@ -307,7 +307,7 @@ fun TreeScreen(state: GameUiState, vm: GameViewModel) {
                         "Выполненные задачи постепенно развивают каждое направление."
                     ),
                     style = MaterialTheme.typography.bodySmall,
-                    color = AppColors.TextSecondary
+                    color = LocalAppColors.current.textSecondary
                 )
             }
         }
@@ -332,7 +332,7 @@ fun TreeScreen(state: GameUiState, vm: GameViewModel) {
                         "Нажмите на ветвь, чтобы посмотреть активность."
                     ),
                     style = MaterialTheme.typography.labelMedium,
-                    color = AppColors.TextTertiary,
+                    color = LocalAppColors.current.textTertiary,
                     textAlign = TextAlign.Center
                 )
             }
@@ -353,7 +353,7 @@ fun TreeScreen(state: GameUiState, vm: GameViewModel) {
             sheetState = sheetState,
             shape = AppShapes.extraLarge,
             containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = AppColors.TextPrimary
+            contentColor = LocalAppColors.current.onSurface
         ) {
             BranchStatsSheetContent(
                 branch = branch,
@@ -371,7 +371,7 @@ fun TreeScreen(state: GameUiState, vm: GameViewModel) {
             sheetState = sheetState,
             shape = AppShapes.extraLarge,
             containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = AppColors.TextPrimary
+            contentColor = LocalAppColors.current.onSurface
         ) {
             MbtiPickerSheetContent(
                 selected = p.mbtiType,
@@ -396,7 +396,8 @@ private fun SpiritTreeVisualization(
     val density = LocalDensity.current
     val primaryColor = MaterialTheme.colorScheme.primary
     val surfaceColor = MaterialTheme.colorScheme.surface
-    val mutedBase = AppColors.TextTertiary
+    val onSurfaceColor = LocalAppColors.current.onSurface
+    val mutedBase = LocalAppColors.current.textTertiary
 
     val visuals = Branch.entries.associateWith { branch ->
         branchVisual(branches[branch] ?: 0)
@@ -579,7 +580,7 @@ private fun SpiritTreeVisualization(
                 center = centerPx
             )
             drawCircle(
-                color = AppColors.TextPrimary.copy(alpha = 0.08f),
+                color = onSurfaceColor.copy(alpha = 0.08f),
                 radius = coreRadiusPx,
                 center = centerPx,
                 style = Stroke(width = 1f * d)
@@ -596,7 +597,7 @@ private fun SpiritTreeVisualization(
         Text(
             text = mbti,
             style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.sp),
-            color = AppColors.TextSecondary,
+            color = LocalAppColors.current.textSecondary,
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .offset { IntOffset(x = 0, y = mbtiOffsetY) }
@@ -623,7 +624,7 @@ private fun SpiritTreeVisualization(
             val y = rawY.coerceIn(0f, (heightPx - labelHeightPx).coerceAtLeast(0f))
 
             val labelTint = lerp(branchColor(b), mutedBase, v.mutedMix)
-            val valueColor = if (count == 0) AppColors.TextTertiary else AppColors.TextPrimary
+            val valueColor = if (count == 0) LocalAppColors.current.textTertiary else LocalAppColors.current.onSurface
 
             BranchTreeLabel(
                 branch = b,
@@ -876,12 +877,12 @@ private fun BranchStatsSheetContent(
                 Text(
                     text = branch.localizedTitle(lang),
                     style = MaterialTheme.typography.titleMedium,
-                    color = AppColors.TextPrimary
+                    color = LocalAppColors.current.onSurface
                 )
                 Text(
                     text = formatCompletedTasks(completedCount, lang),
                     style = MaterialTheme.typography.bodySmall,
-                    color = AppColors.TextSecondary
+                    color = LocalAppColors.current.textSecondary
                 )
             }
         }
@@ -894,14 +895,14 @@ private fun BranchStatsSheetContent(
                         "$sharePercent% вашей активности"
                     ),
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                    color = AppColors.TextPrimary
+                    color = LocalAppColors.current.onSurface
                 )
                 GradientProgress(
                     fraction = shareFraction,
                     modifier = Modifier.fillMaxWidth(),
                     height = 4.dp,
                     colors = listOf(color, color),
-                    trackColor = AppColors.ProgressTrack
+                    trackColor = LocalAppColors.current.progressTrack
                 )
             }
         } else {
@@ -911,7 +912,7 @@ private fun BranchStatsSheetContent(
                     "Пока нет завершённых задач."
                 ),
                 style = MaterialTheme.typography.bodySmall,
-                color = AppColors.TextSecondary
+                color = LocalAppColors.current.textSecondary
             )
         }
     }
@@ -943,7 +944,7 @@ private fun MbtiSelectorRow(
         onClick = onClick,
         shape = AppShapes.large,
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, AppColors.TextPrimary.copy(alpha = 0.08f)),
+        border = BorderStroke(1.dp, LocalAppColors.current.onSurface.copy(alpha = 0.08f)),
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
@@ -957,7 +958,7 @@ private fun MbtiSelectorRow(
             Text(
                 text = lang.t("Personality type", "Тип личности"),
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                color = AppColors.TextPrimary,
+                color = LocalAppColors.current.onSurface,
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -965,13 +966,13 @@ private fun MbtiSelectorRow(
             Text(
                 text = mbti,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = AppColors.TextSecondary
+                color = LocalAppColors.current.textSecondary
             )
             Spacer(Modifier.width(AppSpacing.sm))
             GlyphIcon(
                 Glyph.FORWARD,
                 sizeDp = 20.dp,
-                tint = AppColors.TextTertiary
+                tint = LocalAppColors.current.textTertiary
             )
         }
     }
@@ -997,7 +998,7 @@ private fun MbtiPickerSheetContent(
             Text(
                 text = lang.t("Personality type", "Тип личности"),
                 style = MaterialTheme.typography.titleMedium,
-                color = AppColors.TextPrimary
+                color = LocalAppColors.current.onSurface
             )
             Text(
                 text = lang.t(
@@ -1005,7 +1006,7 @@ private fun MbtiPickerSheetContent(
                     "Это шкала самоописания, а не диагноз."
                 ),
                 style = MaterialTheme.typography.bodySmall,
-                color = AppColors.TextSecondary
+                color = LocalAppColors.current.textSecondary
             )
         }
 
@@ -1030,7 +1031,7 @@ private fun MbtiPickerSheetContent(
                                 color = if (isSelected) {
                                     accent.copy(alpha = 0.45f)
                                 } else {
-                                    AppColors.TextPrimary.copy(alpha = 0.06f)
+                                    LocalAppColors.current.onSurface.copy(alpha = 0.06f)
                                 }
                             ),
                             modifier = Modifier
@@ -1048,7 +1049,7 @@ private fun MbtiPickerSheetContent(
                                     style = MaterialTheme.typography.labelLarge.copy(
                                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
                                     ),
-                                    color = if (isSelected) accent else AppColors.TextPrimary
+                                    color = if (isSelected) accent else LocalAppColors.current.onSurface
                                 )
                             }
                         }

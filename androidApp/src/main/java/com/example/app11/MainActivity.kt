@@ -35,9 +35,8 @@ import com.example.app11.shared.db.AndroidSqlDelightDriverFactory
 import com.example.app11.shared.module.Module11
 import com.example.app11.shared.module.ModuleRegistry
 import com.example.app11.ui.*
-import com.example.app11.ui.theme.AppColors
+import com.example.app11.ui.theme.LocalAppColors
 import com.example.app11.ui.theme.AppTheme
-import com.example.app11.ui.theme.appColorsFor
 import com.example.app11.viewmodel.AlbumViewModel
 import com.example.app11.viewmodel.GameUiState
 import com.example.app11.viewmodel.GameViewModel
@@ -229,11 +228,20 @@ fun MainScaffold(
     Box(Modifier.fillMaxSize().background(appBackgroundBrush())) {
     Scaffold(
         containerColor = Color.Transparent,
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = {
+            SnackbarHost(snackbar) { data ->
+                Snackbar(
+                    snackbarData = data,
+                    containerColor = MaterialTheme.colorScheme.inverseSurface,
+                    contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                    actionColor = MaterialTheme.colorScheme.inversePrimary
+                )
+            }
+        },
         bottomBar = {
             // Кнопки слева направо; выключенный модуль 11 показывает заглушку вместо своих экранов
             NavigationBar(
-                containerColor = appColorsFor(state.progress.activeTheme).navigationSurface
+                containerColor = LocalAppColors.current.navigationSurface
             ) {
                 tabs.forEach { t ->
                     NavigationBarItem(
@@ -242,15 +250,16 @@ fun MainScaffold(
                         icon = {
                             GlyphIcon(
                                 t.glyph, sizeDp = 24.dp,
-                                tint = if (activeTab == t) MaterialTheme.colorScheme.primary else AppColors.TextSecondary
+                                tint = if (activeTab == t) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         },
                         label = { Text(lang.t(t.labelEn, t.labelRu), maxLines = 1, style = MaterialTheme.typography.labelMedium) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = MaterialTheme.colorScheme.primary,
                             selectedTextColor = MaterialTheme.colorScheme.primary,
-                            unselectedIconColor = AppColors.TextSecondary,
-                            unselectedTextColor = AppColors.TextSecondary,
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
                             indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                         )
                     )

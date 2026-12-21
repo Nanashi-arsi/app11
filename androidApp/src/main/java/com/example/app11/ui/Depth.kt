@@ -28,8 +28,8 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.example.app11.ui.theme.AppColors
 import com.example.app11.ui.theme.AppShapes
+import com.example.app11.ui.theme.LocalAppColors
 
 /**
  * Элементы глубины и живости оформления: градиентный фон, полосы прогресса,
@@ -54,8 +54,11 @@ fun GradientProgress(
     fraction: Float,
     modifier: Modifier = Modifier,
     height: Dp = 8.dp,
-    colors: List<Color> = listOf(AppColors.ProgressFillStart, AppColors.ProgressFillEnd),
-    trackColor: Color = AppColors.ProgressTrack
+    colors: List<Color> = listOf(
+        LocalAppColors.current.progressFillStart,
+        LocalAppColors.current.progressFillEnd
+    ),
+    trackColor: Color = LocalAppColors.current.progressTrack
 ) {
     val progress by animateFloatAsState(
         targetValue = fraction.coerceIn(0f, 1f), animationSpec = tween(700), label = "progress"
@@ -132,8 +135,8 @@ fun AppButton(
         colors = ButtonDefaults.buttonColors(
             containerColor = color,
             contentColor = contentColor,
-            disabledContainerColor = AppColors.DisabledSurface,
-            disabledContentColor = AppColors.DisabledContent
+            disabledContainerColor = LocalAppColors.current.disabledSurface,
+            disabledContentColor = LocalAppColors.current.disabledContent
         ),
         elevation = ButtonDefaults.buttonElevation(
             defaultElevation = 2.dp, pressedElevation = 2.dp, disabledElevation = 0.dp
@@ -157,6 +160,7 @@ fun AppOutlinedButton(
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     content: @Composable RowScope.() -> Unit
 ) {
+    val disabledContent = LocalAppColors.current.disabledContent
     OutlinedButton(
         onClick = onClick,
         modifier = modifier.heightIn(min = 48.dp),
@@ -165,11 +169,11 @@ fun AppOutlinedButton(
         border = border ?: BorderStroke(
             1.dp,
             if (enabled) MaterialTheme.colorScheme.outline
-            else AppColors.DisabledContent
+            else disabledContent
         ),
         colors = ButtonDefaults.outlinedButtonColors(
-            contentColor = if (enabled) contentColor else AppColors.DisabledContent,
-            disabledContentColor = AppColors.DisabledContent
+            contentColor = if (enabled) contentColor else disabledContent,
+            disabledContentColor = disabledContent
         ),
         contentPadding = contentPadding,
         content = content

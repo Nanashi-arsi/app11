@@ -3,7 +3,13 @@ package com.example.app11.ui.theme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import com.example.app11.GameRules
+
+/** Текущие токены активной темы для кастомной отрисовки (Canvas, прогресс, диалоги). */
+val LocalAppColors = staticCompositionLocalOf { AppColors.Default }
 
 /**
  * Цветовые токены темы по её идентификатору из GameRules.
@@ -21,36 +27,46 @@ fun appColorsFor(themeId: String): AppColors = when (themeId) {
 }
 
 /**
- * Точка входа дизайн-системы: собирает MaterialTheme (цвета, типографика, формы)
- * из токенов по themeId. Существующие экраны продолжают работать с тем же
- * набором идентификаторов тем, что и раньше.
+ * Точка входа дизайн-системы: собирает MaterialTheme (все роли colorScheme,
+ * типографика, формы) и пробрасывает [LocalAppColors] из токенов по themeId.
  */
 @Composable
 fun AppTheme(themeId: String, content: @Composable () -> Unit) {
     val colors = appColorsFor(themeId)
     val scheme = darkColorScheme(
         primary = colors.primary,
-        onPrimary = AppColors.OnPrimary,
+        onPrimary = colors.onPrimary,
+        primaryContainer = blend(colors.surfaceVariant, colors.primary, 0.16f),
+        onPrimaryContainer = colors.onSurface,
         secondary = colors.secondary,
+        onSecondary = colors.onPrimary,
+        secondaryContainer = blend(colors.surfaceVariant, colors.secondary, 0.18f),
+        onSecondaryContainer = colors.onSurface,
         background = colors.background,
         onBackground = colors.onSurface,
         surface = colors.surface,
         onSurface = colors.onSurface,
         surfaceVariant = colors.surfaceVariant,
-        onSurfaceVariant = AppColors.TextSecondary,
+        onSurfaceVariant = colors.textSecondary,
+        surfaceContainerLowest = colors.background,
+        surfaceContainerLow = colors.surface,
+        surfaceContainer = colors.navigationSurface,
+        surfaceContainerHigh = colors.surfaceVariant,
+        surfaceContainerHighest = colors.dialogSurface,
         outline = colors.outline,
-        primaryContainer = colors.surfaceVariant,
-        onPrimaryContainer = colors.onSurface,
-        secondaryContainer = colors.onSurface.copy(alpha = 0.2f),
-        onSecondaryContainer = colors.onSurface,
-        inverseSurface = colors.surfaceVariant,
+        outlineVariant = colors.outlineSubtle,
+        inverseSurface = colors.dialogSurface,
         inverseOnSurface = colors.onSurface,
-        error = colors.error
+        inversePrimary = colors.primary,
+        error = colors.error,
+        onError = Color(0xFF2B0B0B)
     )
-    MaterialTheme(
-        colorScheme = scheme,
-        typography = AppTypography,
-        shapes = AppShapes,
-        content = content
-    )
+    CompositionLocalProvider(LocalAppColors provides colors) {
+        MaterialTheme(
+            colorScheme = scheme,
+            typography = AppTypography,
+            shapes = AppShapes,
+            content = content
+        )
+    }
 }

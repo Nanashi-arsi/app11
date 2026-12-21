@@ -21,9 +21,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.example.app11.ui.theme.AppColors
 import com.example.app11.ui.theme.AppSpacing
 import com.example.app11.ui.theme.DialogShape
+import com.example.app11.ui.theme.LocalAppColors
 
 private val Corner = DialogShape   // радиус диалога
 
@@ -44,7 +44,7 @@ fun ConsoleDialog(
     dismissible: Boolean = true,
     borderColor: Color? = null,
     titleColor: Color = MaterialTheme.colorScheme.onSurface,
-    containerColor: Color = AppColors.DialogSurface,
+    containerColor: Color = LocalAppColors.current.dialogSurface,
     padding: Dp = AppSpacing.lg,
     footer: @Composable RowScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit

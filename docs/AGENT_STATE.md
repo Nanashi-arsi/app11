@@ -1,15 +1,15 @@
 # Agent state
 
-Phase: 21.1–21.4 complete (Settings: General, Language, Reminder, Modules).
-Last commit before this task: bf81666 (Phase 19.4–19.6: Rebirth, Achievements, Achievement dialog).
+Phase: 21.5–21.9 complete (Appearance gallery, 7 palettes, unlocking, Data & storage, About).
+Last commit before this task: 52dab4a (Phase 21.1–21.4: Settings General, Language, Reminder, Modules).
 
 Known facts:
-- Branch `arena/c33f2486-app11` contains Phase 13–18 (merged from `5076104`), Phase 19.1–19.6 (Tree, Branch stats, MBTI, Rebirth, Achievements, Achievement dialog), and Phase 21.1–21.4 (Settings).
-- `SettingsScreen.kt` rewritten into 5 borderless `GroupShape` (18dp) sections (`General`, `Personalization`, `Modules`, `Data & storage`, `About`) with 13sp Medium outside titles, 28dp section gaps, 10dp title gaps, 56dp/68dp rows, 16dp padding, 14sp Regular values, 18dp chevrons, and brand star + `"Offline by design."` footer.
-- Language uses a single row + compact radio dialog; Daily reminder uses a switch + 150ms-fading `Reminder time` row opening M3 `TimePicker`/`TimeInput` with system 12/24 format and permission notice/action; Modules removes `"11 ·"` prefix and permanent tab-visibility note, explaining tabs on disable attempt while preserving `Module11`/`Module7` registry logic.
-- `ModuleSettingsPanel.kt`, `GameRules`, DB/SQLDelight, gamification, `ModuleRegistry`, theme unlocking, and avatar logic are untouched.
+- `AppColors.kt` gives all 7 themes (Default/Ocean/Sunset/Mono/Forest/Matrix/Amber) distinct full palettes (bg, surface, raised, primary, onPrimary, textPrimary/Secondary/Tertiary, outlineSubtle, nav, dialog, progressTrack/Fill, disabled). Exact external spec hex table was not in repo/prompt, so cohesive dark palettes were derived from Phase 15–18 themes.
+- `AppTheme.kt` exposes `LocalAppColors` and maps all M3 darkColorScheme roles (`surfaceContainer*`, `outlineVariant`, `inverse*`, etc.); `Depth.kt`, `ConsoleDialog.kt`, `MainActivity.kt`, `TreeScreen.kt`, `RebirthScreen.kt`, and `SettingsScreen.kt` read active theme tokens (`LocalAppColors` / `MaterialTheme.colorScheme`).
+- `SettingsScreen.kt` adds visual theme preview gallery (3/2-col, 96dp mockup tiles with mini brand star, 2dp selected border + 3dp gap + 16dp check), separate Unlockable themes (dimmed, 16dp lock, `x / N`, info dialog, tap-to-preview without applying), Storage dialog (real DB/cache sizes, no "Vacuum"), Obsidian import dialog, empty-profile-only Demo data, and About hero (52dp star, "11" 36sp, actual version, SQLCipher in Technical details).
+- `GameRules`, DB/SQLDelight, gamification, `ModuleRegistry`, theme unlock rules, avatar logic, and icon/splash are untouched.
 - No Java, Gradle, or Android SDK installed in this sandbox; verification is static only.
 
 Open questions / next steps:
-- Run `:androidApp:compileDebugKotlin` and visually inspect `SettingsScreen` (dialogs, TimePicker/TimeInput in 12/24h, permission banner, module disable dialog, EN/RU).
-- Merge/fast-forward `arena/c33f2486-app11` into `arena/30514012-app11` when ready.
+- Run `:androidApp:compileDebugKotlin` and test theme switching across all 7 themes + dialogs/sheets/bars/inputs on device or emulator.
+- Replace palette hex values in `AppColors.kt` if an exact external spec hex table is supplied later.

@@ -66,7 +66,7 @@ import com.example.app11.i18n.Lang
 import com.example.app11.i18n.LocalLang
 import com.example.app11.i18n.localizedDescription
 import com.example.app11.i18n.localizedTitle
-import com.example.app11.ui.theme.AppColors
+import com.example.app11.ui.theme.LocalAppColors
 import com.example.app11.ui.theme.AppShapes
 import com.example.app11.ui.theme.AppSpacing
 import com.example.app11.ui.theme.DialogShape
@@ -221,7 +221,7 @@ fun RebirthScreen(state: GameUiState, vm: GameViewModel) {
                             "Достижения — ${state.unlocked.size} / ${AchievementCatalog.all.size}"
                         ),
                         style = MaterialTheme.typography.titleMedium,
-                        color = AppColors.TextPrimary
+                        color = LocalAppColors.current.onSurface
                     )
                     Text(
                         text = lang.t(
@@ -229,7 +229,7 @@ fun RebirthScreen(state: GameUiState, vm: GameViewModel) {
                             "Каждый значок даёт +$achievementBonusPercent% к XP."
                         ),
                         style = MaterialTheme.typography.bodySmall,
-                        color = AppColors.TextSecondary
+                        color = LocalAppColors.current.textSecondary
                     )
                 }
             }
@@ -240,7 +240,7 @@ fun RebirthScreen(state: GameUiState, vm: GameViewModel) {
                         Text(
                             text = lang.t("Within reach", "Ближе всего"),
                             style = MaterialTheme.typography.titleSmall,
-                            color = AppColors.TextSecondary
+                            color = LocalAppColors.current.textSecondary
                         )
                         Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                             nearestGoals.forEach { achievement ->
@@ -261,7 +261,7 @@ fun RebirthScreen(state: GameUiState, vm: GameViewModel) {
                     Text(
                         text = lang.t("Collection", "Коллекция"),
                         style = MaterialTheme.typography.titleSmall,
-                        color = AppColors.TextSecondary
+                        color = LocalAppColors.current.textSecondary
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xl)) {
                         badgeRows.forEach { rowItems ->
@@ -331,7 +331,7 @@ private fun RebirthSection(
                     fontSize = 24.sp,
                     fontWeight = FontWeight.SemiBold
                 ),
-                color = AppColors.TextPrimary,
+                color = LocalAppColors.current.onSurface,
                 textAlign = TextAlign.Center
             )
             Text(
@@ -340,7 +340,7 @@ private fun RebirthSection(
                     "Начните новый цикл с 1-го уровня, сохранив всё заработанное."
                 ),
                 style = MaterialTheme.typography.bodySmall,
-                color = AppColors.TextSecondary,
+                color = LocalAppColors.current.textSecondary,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = AppSpacing.sm)
             )
@@ -376,7 +376,7 @@ private fun RebirthSection(
                     GlyphIcon(
                         Glyph.LOCK,
                         sizeDp = 14.dp,
-                        tint = AppColors.TextTertiary
+                        tint = LocalAppColors.current.textTertiary
                     )
                     Text(
                         text = lang.t(
@@ -384,13 +384,13 @@ private fun RebirthSection(
                             "Откроется на уровне $requiredLevel"
                         ),
                         style = MaterialTheme.typography.labelMedium,
-                        color = AppColors.TextSecondary,
+                        color = LocalAppColors.current.textSecondary,
                         modifier = Modifier.weight(1f)
                     )
                     Text(
                         text = "$level / $requiredLevel",
                         style = MaterialTheme.typography.labelMedium,
-                        color = AppColors.TextPrimary
+                        color = LocalAppColors.current.onSurface
                     )
                 }
             }
@@ -411,17 +411,17 @@ private fun RebirthSection(
                     value = formatMultiplier(nextMultiplier),
                     valueColor = RebirthAccent
                 )
-                HorizontalDivider(color = AppColors.TextPrimary.copy(alpha = 0.06f))
+                HorizontalDivider(color = LocalAppColors.current.onSurface.copy(alpha = 0.06f))
                 RebirthRewardRow(
                     label = lang.t("Temporary XP boost", "Временный бонус XP"),
                     value = "+$buffPercent%",
-                    valueColor = AppColors.TextPrimary
+                    valueColor = LocalAppColors.current.onSurface
                 )
-                HorizontalDivider(color = AppColors.TextPrimary.copy(alpha = 0.06f))
+                HorizontalDivider(color = LocalAppColors.current.onSurface.copy(alpha = 0.06f))
                 RebirthRewardRow(
                     label = lang.t("Duration", "Длительность"),
                     value = formatDays(buffDays, lang),
-                    valueColor = AppColors.TextPrimary
+                    valueColor = LocalAppColors.current.onSurface
                 )
             }
         }
@@ -457,7 +457,7 @@ private fun RebirthRewardRow(
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall,
-            color = AppColors.TextSecondary,
+            color = LocalAppColors.current.textSecondary,
             modifier = Modifier.weight(1f)
         )
         Text(
@@ -480,13 +480,13 @@ private fun RebirthConfirmDialog(
     ConsoleDialog(
         title = lang.t("Confirm rebirth", "Подтвердить перерождение"),
         onDismiss = onDismiss,
-        containerColor = AppColors.DialogSurface,
+        containerColor = LocalAppColors.current.dialogSurface,
         padding = AppSpacing.xl,
         footer = {
             TextButton(onClick = onDismiss) {
                 Text(
                     text = lang.t("Cancel", "Отмена"),
-                    color = AppColors.TextSecondary
+                    color = LocalAppColors.current.textSecondary
                 )
             }
             Spacer(Modifier.size(AppSpacing.sm))
@@ -507,7 +507,7 @@ private fun RebirthConfirmDialog(
                 Text(
                     text = lang.t("What resets", "Что сбрасывается"),
                     style = MaterialTheme.typography.labelLarge,
-                    color = AppColors.TextPrimary
+                    color = LocalAppColors.current.onSurface
                 )
                 Text(
                     text = lang.t(
@@ -515,14 +515,14 @@ private fun RebirthConfirmDialog(
                         "Уровень сбрасывается до 1, текущий опыт уровня очищается."
                     ),
                     style = MaterialTheme.typography.bodySmall,
-                    color = AppColors.TextSecondary
+                    color = LocalAppColors.current.textSecondary
                 )
             }
             Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                 Text(
                     text = lang.t("What stays", "Что сохраняется"),
                     style = MaterialTheme.typography.labelLarge,
-                    color = AppColors.TextPrimary
+                    color = LocalAppColors.current.onSurface
                 )
                 Text(
                     text = lang.t(
@@ -530,7 +530,7 @@ private fun RebirthConfirmDialog(
                         "Достижения, серии, идеальные дни, темы и внешность персонажа."
                     ),
                     style = MaterialTheme.typography.bodySmall,
-                    color = AppColors.TextSecondary
+                    color = LocalAppColors.current.textSecondary
                 )
             }
             Surface(
@@ -556,7 +556,7 @@ private fun RebirthConfirmDialog(
                             "Временный бонус XP — +$buffPercent% на ${formatDays(buffDays, lang)}"
                         ),
                         style = MaterialTheme.typography.bodySmall,
-                        color = AppColors.TextPrimary
+                        color = LocalAppColors.current.onSurface
                     )
                 }
             }
@@ -579,7 +579,7 @@ private fun NearestAchievementRow(
         onClick = onClick,
         shape = AppShapes.large,
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, AppColors.TextPrimary.copy(alpha = 0.06f)),
+        border = BorderStroke(1.dp, LocalAppColors.current.onSurface.copy(alpha = 0.06f)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -612,7 +612,7 @@ private fun NearestAchievementRow(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                        color = AppColors.TextPrimary,
+                        color = LocalAppColors.current.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
@@ -621,7 +621,7 @@ private fun NearestAchievementRow(
                     Text(
                         text = progressLabel,
                         style = MaterialTheme.typography.labelMedium,
-                        color = AppColors.TextSecondary
+                        color = LocalAppColors.current.textSecondary
                     )
                 }
                 GradientProgress(
@@ -693,7 +693,7 @@ private fun AchievementGridBadge(
                 GlyphIcon(
                     glyph = if (unlocked) Glyph.CHECK else Glyph.LOCK,
                     sizeDp = 12.dp,
-                    tint = if (unlocked) AppColors.OnPrimary else LockedIconTint
+                    tint = if (unlocked) LocalAppColors.current.onPrimary else LockedIconTint
                 )
             }
         }
@@ -703,7 +703,7 @@ private fun AchievementGridBadge(
                 fontSize = 12.5.sp,
                 lineHeight = 16.sp
             ),
-            color = if (unlocked) AppColors.TextPrimary else LockedTitleColor,
+            color = if (unlocked) LocalAppColors.current.onSurface else LockedTitleColor,
             textAlign = TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
@@ -738,7 +738,7 @@ private fun AchievementDetailDialog(
                     .fillMaxWidth(0.92f)
                     .widthIn(max = 360.dp),
                 shape = DialogShape,
-                color = AppColors.DialogSurface
+                color = LocalAppColors.current.dialogSurface
             ) {
                 Column(
                     modifier = Modifier
@@ -779,7 +779,7 @@ private fun AchievementDetailDialog(
                             GlyphIcon(
                                 glyph = if (unlocked) Glyph.CHECK else Glyph.LOCK,
                                 sizeDp = 14.dp,
-                                tint = if (unlocked) AppColors.OnPrimary else LockedIconTint
+                                tint = if (unlocked) LocalAppColors.current.onPrimary else LockedIconTint
                             )
                         }
                     }
@@ -791,13 +791,13 @@ private fun AchievementDetailDialog(
                         Text(
                             text = achievement.localizedTitle(lang),
                             style = MaterialTheme.typography.titleLarge,
-                            color = AppColors.TextPrimary,
+                            color = LocalAppColors.current.onSurface,
                             textAlign = TextAlign.Center
                         )
                         Text(
                             text = achievement.localizedDescription(lang),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = AppColors.TextSecondary,
+                            color = LocalAppColors.current.textSecondary,
                             textAlign = TextAlign.Center
                         )
                     }
@@ -817,13 +817,13 @@ private fun AchievementDetailDialog(
                                     lang.t("Progress", "Прогресс")
                                 },
                                 style = MaterialTheme.typography.labelMedium,
-                                color = AppColors.TextSecondary,
+                                color = LocalAppColors.current.textSecondary,
                                 modifier = Modifier.weight(1f)
                             )
                             Text(
                                 text = progressLabel,
                                 style = MaterialTheme.typography.labelMedium,
-                                color = AppColors.TextPrimary
+                                color = LocalAppColors.current.onSurface
                             )
                         }
                         GradientProgress(
@@ -849,13 +849,13 @@ private fun AchievementDetailDialog(
                             Text(
                                 text = lang.t("Permanent bonus", "Постоянный бонус"),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = AppColors.TextSecondary,
+                                color = LocalAppColors.current.textSecondary,
                                 modifier = Modifier.weight(1f)
                             )
                             Text(
                                 text = "+$bonusPercent% XP",
                                 style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                                color = if (unlocked) accent else AppColors.TextPrimary
+                                color = if (unlocked) accent else LocalAppColors.current.onSurface
                             )
                         }
                     }
@@ -867,14 +867,14 @@ private fun AchievementDetailDialog(
                                 "Получено ${formatDate(unlockedAt)}"
                             ),
                             style = MaterialTheme.typography.labelMedium,
-                            color = AppColors.TextTertiary
+                            color = LocalAppColors.current.textTertiary
                         )
                     }
 
                     AppButton(
                         onClick = onDismiss,
                         color = MaterialTheme.colorScheme.surfaceVariant,
-                        contentColor = AppColors.TextPrimary,
+                        contentColor = LocalAppColors.current.onSurface,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(

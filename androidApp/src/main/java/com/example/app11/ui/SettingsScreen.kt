@@ -13,12 +13,13 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -33,8 +35,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
@@ -47,21 +51,30 @@ import androidx.compose.material3.TimeInput
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -73,6 +86,7 @@ import com.example.app11.GameRules
 import com.example.app11.data.Glyph
 import com.example.app11.i18n.Lang
 import com.example.app11.i18n.LocalLang
+import com.example.app11.shared.db.APP11_DB_NAME
 import com.example.app11.shared.module.Module11
 import com.example.app11.shared.module.Module7
 import com.example.app11.ui.theme.AppColors
@@ -80,14 +94,19 @@ import com.example.app11.ui.theme.AppShapes
 import com.example.app11.ui.theme.AppSpacing
 import com.example.app11.ui.theme.DialogShape
 import com.example.app11.ui.theme.GroupShape
+import com.example.app11.ui.theme.LocalAppColors
 import com.example.app11.ui.theme.appColorsFor
-import com.example.app11.ui.theme.blend
 import com.example.app11.viewmodel.GameUiState
 import com.example.app11.viewmodel.GameViewModel
 import com.example.app11.viewmodel.ObsidianImportViewModel
 import com.example.app11.viewmodel.ObsidianUiState
-
-private fun themeColor(id: String): Color = appColorsFor(id).primary
+import com.example.app11.viewmodel.ThemeInfo
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.Locale
 
 private fun prettyThemeId(id: String): String =
     id.lowercase().replaceFirstChar { c -> c.uppercaseChar() }
@@ -103,6 +122,66 @@ private fun formatReminderTime(hour: Int, minute: Int, is24Hour: Boolean): Strin
     }
     return "$h12:$minStr $suffix"
 }
+
+private fun formatPerfectDayProgress(done: Int, need: Int, lang: Lang): String {
+    if (lang == Lang.EN) {
+        val unit = if (need == 1) "perfect day" else "perfect days"
+        return "$done / $need $unit"
+    }
+    val mod100 = need % 100
+    val mod10 = need % 10
+    val unit = when {
+        mod100 in 11..14 -> "идеальных дней"
+        mod10 == 1 -> "идеальный день"
+        else -> "идеальных дня"
+    }
+    return "$done / $need $unit"
+}
+
+private fun formatBytes(bytes: Long, lang: Lang): String {
+    val safe = bytes.coerceAtLeast(0L)
+    if (safe < 1024L) return if (lang == Lang.RU) "$safe Б" else "$safe B"
+    val kb = safe / 1024.0
+    if (kb < 1024.0) {
+        val unit = if (lang == Lang.RU) "КБ" else "KB"
+        return "${String.format(Locale.US, "%.0f", kb)} $unit"
+    }
+    val mb = kb / 1024.0
+    val unit = if (lang == Lang.RU) "МБ" else "MB"
+    return "${String.format(Locale.US, "%.1f", mb)} $unit"
+}
+
+private fun directorySize(dir: File): Long =
+    if (!dir.exists()) 0L
+    else dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+
+private data class StorageSizes(
+    val dbBytes: Long,
+    val cacheBytes: Long
+) {
+    val totalBytes: Long get() = dbBytes + cacheBytes
+}
+
+private suspend fun measureStorage(context: Context): StorageSizes = withContext(Dispatchers.IO) {
+    val dbMain = context.getDatabasePath(APP11_DB_NAME)
+    val dbBytes = listOf("", "-wal", "-shm", "-journal").sumOf { suffix ->
+        val file = if (suffix.isEmpty()) dbMain else context.getDatabasePath(APP11_DB_NAME + suffix)
+        if (file.exists()) file.length() else 0L
+    }
+    val cacheBytes = directorySize(context.cacheDir)
+    StorageSizes(dbBytes = dbBytes, cacheBytes = cacheBytes)
+}
+
+private fun readAppVersion(context: Context): String = runCatching {
+    val pm = context.packageManager
+    val info = if (Build.VERSION.SDK_INT >= 33) {
+        pm.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
+    } else {
+        @Suppress("DEPRECATION")
+        pm.getPackageInfo(context.packageName, 0)
+    }
+    info.versionName
+}.getOrNull()?.takeIf { it.isNotBlank() } ?: "1.0"
 
 private fun hasNotificationPermission(context: Context): Boolean {
     val systemEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
@@ -125,14 +204,15 @@ private fun openNotificationSettings(context: Context) {
 }
 
 /**
- * Экран настроек в спокойной групповой компоновке:
- * Общие, Персонализация, Модули, Данные и память, О приложении.
+ * Экран настроек: Общие, Персонализация (галерея тем), Модули,
+ * Данные и память, О приложении. Все цвета читаются из активной темы.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianImportViewModel) {
     val lang = LocalLang.current
     val ctx = LocalContext.current
+    val themeColors = LocalAppColors.current
     val moduleState by vm.moduleState.collectAsState()
     val p = state.progress
     val obsidian by obsidianVm.state.collectAsState()
@@ -141,6 +221,11 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
     var confirmDisableModule11 by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
+    var showPerfectDayInfo by remember { mutableStateOf(false) }
+    var previewTheme by remember { mutableStateOf<ThemeInfo?>(null) }
+    var showStorageDialog by remember { mutableStateOf(false) }
+    var showObsidianDialog by remember { mutableStateOf(false) }
+    var showTechDetails by remember { mutableStateOf(false) }
     var reminderWarning by remember { mutableStateOf<String?>(null) }
     var moduleWarning by remember { mutableStateOf<String?>(null) }
     var permissionTick by remember { mutableIntStateOf(0) }
@@ -168,6 +253,14 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
     val systemNotifDisabled = remember(reminderEnabled, permissionTick, moduleState.revision) {
         !NotificationManagerCompat.from(ctx).areNotificationsEnabled()
     }
+    val appVersion = remember(ctx) { readAppVersion(ctx) }
+    val isEmptyProfile = p.totalDailiesDone == 0 &&
+        p.totalXp == 0L &&
+        state.todayTasks.isEmpty() &&
+        state.upcomingTasks.isEmpty()
+
+    val unlockedThemes = remember(state.themes) { state.themes.filter { it.unlocked } }
+    val lockedThemes = remember(state.themes) { state.themes.filter { !it.unlocked } }
 
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) obsidianVm.onFolderPicked(uri)
@@ -212,8 +305,8 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
         ConfirmDialog(
             lang.t("Add demo data?", "Добавить демо-данные?"),
             lang.t(
-                "Adds demo tasks, calendar history and progress. Works only on a fresh profile.",
-                "Добавляет демо-задачи, историю календаря и прогресс. Работает только на чистом профиле."
+                "Adds sample tasks, calendar history and progress to this empty profile.",
+                "Добавляет примеры задач, историю календаря и прогресс в этот пустой профиль."
             ),
             onYes = { confirmDemo = false; vm.fillDemoData() },
             onNo = { confirmDemo = false }
@@ -224,18 +317,18 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
         ConsoleDialog(
             title = lang.t("Disable daily tracker?", "Выключить ежедневник?"),
             onDismiss = { confirmDisableModule11 = false },
-            containerColor = AppColors.DialogSurface,
+            containerColor = themeColors.dialogSurface,
             padding = AppSpacing.xl,
             footer = {
                 TextButton(onClick = { confirmDisableModule11 = false }) {
-                    Text(lang.t("Cancel", "Отмена"), color = AppColors.TextSecondary)
+                    Text(lang.t("Cancel", "Отмена"), color = themeColors.textSecondary)
                 }
                 Spacer(Modifier.width(AppSpacing.sm))
                 TextButton(onClick = {
                     confirmDisableModule11 = false
                     moduleWarning = vm.setModuleEnabled(Module11.number, false).warningText(lang)
                 }) {
-                    Text(lang.t("Disable", "Выключить"), color = ErrorRed)
+                    Text(lang.t("Disable", "Выключить"), color = MaterialTheme.colorScheme.error)
                 }
             }
         ) {
@@ -245,7 +338,7 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
                     "Вкладки модуля скроются, пока вы не включите его снова. Данные и настройки сохранятся."
                 ),
                 style = MaterialTheme.typography.bodySmall,
-                color = AppColors.TextSecondary
+                color = themeColors.textSecondary
             )
         }
     }
@@ -278,6 +371,49 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
         )
     }
 
+    if (showPerfectDayInfo) {
+        PerfectDayInfoDialog(
+            minTasks = GameRules.PERFECT_DAY_MIN_TASKS,
+            lang = lang,
+            onDismiss = { showPerfectDayInfo = false }
+        )
+    }
+
+    previewTheme?.let { locked ->
+        LockedThemePreviewDialog(
+            theme = locked,
+            perfectDays = p.perfectDays,
+            lang = lang,
+            onDismiss = { previewTheme = null }
+        )
+    }
+
+    if (showStorageDialog) {
+        StorageDialog(
+            context = ctx,
+            lang = lang,
+            onOptimize = { vm.optimizeStorage() },
+            onDismiss = { showStorageDialog = false }
+        )
+    }
+
+    if (showObsidianDialog) {
+        ObsidianImportDialog(
+            state = obsidian,
+            vm = obsidianVm,
+            lang = lang,
+            onPickFolder = { folderPicker.launch(null) },
+            onDismiss = { showObsidianDialog = false }
+        )
+    }
+
+    if (showTechDetails) {
+        TechnicalDetailsDialog(
+            lang = lang,
+            onDismiss = { showTechDetails = false }
+        )
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
@@ -291,7 +427,7 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
                 text = lang.t("Settings", "Настройки"),
                 modifier = Modifier.padding(horizontal = AppSpacing.xs),
                 style = MaterialTheme.typography.headlineMedium,
-                color = AppColors.TextPrimary
+                color = themeColors.onSurface
             )
         }
 
@@ -365,116 +501,72 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
         // ---------- Personalization ----------
         item {
             SettingsGroup(title = lang.t("Personalization", "Персонализация")) {
-                Column(
+                BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(AppSpacing.lg),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.md)
+                        .padding(AppSpacing.lg)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = lang.t("Theme", "Тема оформления"),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = AppColors.TextPrimary,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Text(
-                            text = lang.t(
-                                "${p.perfectDays} perfect ${if (p.perfectDays == 1) "day" else "days"}",
-                                "${p.perfectDays} ${if (p.perfectDays == 1) "идеальный день" else "идеальных дней"}"
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = AppColors.TextSecondary
-                        )
-                    }
-                    state.themes.chunked(3).forEach { rowThemes ->
+                    val columns = if (maxWidth < 300.dp) 2 else 3
+                    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.lg)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            rowThemes.forEach { theme ->
-                                val isSelected = theme.id == p.activeTheme
-                                val swatch = themeColor(theme.id)
-                                Surface(
-                                    onClick = { vm.setTheme(theme.id) },
-                                    shape = AppShapes.small,
-                                    color = if (isSelected) {
-                                        blend(MaterialTheme.colorScheme.surface, swatch, 0.16f)
-                                    } else {
-                                        MaterialTheme.colorScheme.surfaceVariant
-                                    },
-                                    border = if (isSelected) {
-                                        BorderStroke(1.dp, swatch.copy(alpha = 0.55f))
-                                    } else {
-                                        null
-                                    },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .heightIn(min = 48.dp)
-                                ) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.Center
-                                    ) {
-                                        if (theme.unlocked) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(8.dp)
-                                                    .background(swatch, CircleShape)
-                                            )
-                                        } else {
-                                            GlyphIcon(
-                                                Glyph.LOCK,
-                                                sizeDp = 12.dp,
-                                                tint = AppColors.TextTertiary
-                                            )
-                                        }
-                                        Spacer(Modifier.width(6.dp))
-                                        Text(
-                                            text = prettyThemeId(theme.id),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = if (theme.unlocked) AppColors.TextPrimary else AppColors.TextSecondary,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
-                            }
-                            repeat(3 - rowThemes.size) {
-                                Spacer(Modifier.weight(1f))
+                            Text(
+                                text = lang.t("Themes", "Темы"),
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                                color = themeColors.onSurface,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (lockedThemes.isEmpty()) {
+                                InfoIconButton(
+                                    contentDescription = lang.t("What is a perfect day?", "Что такое идеальный день?"),
+                                    onClick = { showPerfectDayInfo = true }
+                                )
                             }
                         }
-                    }
-                    val lockedThemes = state.themes.filter { !it.unlocked }
-                    if (lockedThemes.isNotEmpty()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            lockedThemes.forEach { t ->
-                                val days = t.needDays
-                                Text(
-                                    text = lang.t(
-                                        "${prettyThemeId(t.id)} unlocks after $days perfect ${if (days == 1) "day" else "days"}.",
-                                        "${prettyThemeId(t.id)} откроется после $days ${if (days == 1) "идеального дня" else "идеальных дней"}."
-                                    ),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = AppColors.TextTertiary
+
+                        ThemePreviewGrid(
+                            themes = unlockedThemes,
+                            activeThemeId = p.activeTheme,
+                            perfectDays = p.perfectDays,
+                            columns = columns,
+                            lang = lang,
+                            onThemeClick = { vm.setTheme(it.id) }
+                        )
+
+                        if (lockedThemes.isNotEmpty()) {
+                            HorizontalDivider(color = themeColors.onSurface.copy(alpha = 0.06f))
+                            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = lang.t("Unlockable themes", "Открываемые темы"),
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Medium
+                                        ),
+                                        color = themeColors.textSecondary,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    InfoIconButton(
+                                        contentDescription = lang.t("What is a perfect day?", "Что такое идеальный день?"),
+                                        onClick = { showPerfectDayInfo = true }
+                                    )
+                                }
+                                ThemePreviewGrid(
+                                    themes = lockedThemes,
+                                    activeThemeId = p.activeTheme,
+                                    perfectDays = p.perfectDays,
+                                    columns = columns,
+                                    lang = lang,
+                                    onThemeClick = { previewTheme = it }
                                 )
                             }
                         }
                     }
-                    Text(
-                        text = lang.t(
-                            "Perfect day: all tasks done, at least ${GameRules.PERFECT_DAY_MIN_TASKS} tasks.",
-                            "Идеальный день: все задачи выполнены, минимум ${GameRules.PERFECT_DAY_MIN_TASKS} задач."
-                        ),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = AppColors.TextTertiary
-                    )
                 }
             }
         }
@@ -527,7 +619,7 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
                             "Запланированные модули пока нельзя включить."
                         ),
                         style = MaterialTheme.typography.labelMedium,
-                        color = AppColors.TextTertiary
+                        color = themeColors.textTertiary
                     )
                 }
                 AnimatedVisibility(visible = moduleWarning != null) {
@@ -536,7 +628,7 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
                         Text(
                             text = moduleWarning.orEmpty(),
                             style = MaterialTheme.typography.bodySmall,
-                            color = ErrorRed,
+                            color = MaterialTheme.colorScheme.error,
                             modifier = Modifier.padding(horizontal = AppSpacing.lg, vertical = AppSpacing.md)
                         )
                     }
@@ -547,86 +639,836 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
         // ---------- Data & storage ----------
         item {
             SettingsGroup(title = lang.t("Data & storage", "Данные и память")) {
-                SettingsActionRow(
-                    title = lang.t("Optimize storage", "Оптимизировать память"),
-                    description = lang.t(
-                        "Vacuum the database and clear cache",
-                        "Сжать базу данных и очистить кэш"
-                    ),
-                    onClick = { vm.optimizeStorage() }
+                SettingsValueRow(
+                    title = lang.t("Storage", "Память"),
+                    value = "",
+                    onClick = { showStorageDialog = true }
                 )
                 SettingsDivider()
-                SettingsActionRow(
-                    title = lang.t("Demo data", "Демо-данные"),
-                    description = lang.t(
-                        "Works only on a fresh profile",
-                        "Работает только на чистом профиле"
-                    ),
-                    onClick = { confirmDemo = true }
+                SettingsValueRow(
+                    title = lang.t("Import from Obsidian", "Импорт из Obsidian"),
+                    value = obsidian.folderLabel.orEmpty(),
+                    onClick = { showObsidianDialog = true }
                 )
-                SettingsDivider()
-                ObsidianImportSection(
-                    state = obsidian,
-                    vm = obsidianVm,
-                    lang = lang,
-                    onPickFolder = { folderPicker.launch(null) }
-                )
+                if (isEmptyProfile) {
+                    SettingsDivider()
+                    SettingsValueRow(
+                        title = lang.t("Demo data", "Демо-данные"),
+                        value = "",
+                        onClick = { confirmDemo = true }
+                    )
+                }
             }
         }
 
         // ---------- About ----------
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.gap20)) {
-                SettingsGroup(title = lang.t("About", "О приложении")) {
-                    Column(
+            SettingsGroup(title = lang.t("About", "О приложении")) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = AppSpacing.lg, vertical = AppSpacing.xl),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)
+                ) {
+                    Canvas(Modifier.size(52.dp)) {
+                        drawSettingsBrandStar(themeColors.primary)
+                    }
+                    Text(
+                        text = "11",
+                        style = MaterialTheme.typography.displaySmall.copy(
+                            fontSize = 36.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            lineHeight = 40.sp
+                        ),
+                        color = themeColors.onSurface
+                    )
+                    Text(
+                        text = lang.t("Your tasks. Your progress.", "Ваши задачи. Ваш прогресс."),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = themeColors.onSurface,
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        text = lang.t(
+                            "Offline by design. Stored on your device. No account required.",
+                            "Офлайн по умолчанию. Данные хранятся на устройстве. Аккаунт не нужен."
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = themeColors.textSecondary,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(Modifier.height(AppSpacing.xs))
+                    Text(
+                        text = lang.t("Version $appVersion", "Версия $appVersion"),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = themeColors.textTertiary
+                    )
+                }
+                SettingsDivider()
+                SettingsValueRow(
+                    title = lang.t("Technical details", "Технические детали"),
+                    value = "",
+                    onClick = { showTechDetails = true }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemePreviewGrid(
+    themes: List<ThemeInfo>,
+    activeThemeId: String,
+    perfectDays: Int,
+    columns: Int,
+    lang: Lang,
+    onThemeClick: (ThemeInfo) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.lg)) {
+        themes.chunked(columns).forEach { rowThemes ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.md)
+            ) {
+                rowThemes.forEach { theme ->
+                    ThemePreviewTile(
+                        theme = theme,
+                        isSelected = theme.unlocked && theme.id == activeThemeId,
+                        perfectDays = perfectDays,
+                        lang = lang,
+                        onClick = { onThemeClick(theme) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                repeat(columns - rowThemes.size) {
+                    Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemePreviewTile(
+    theme: ThemeInfo,
+    isSelected: Boolean,
+    perfectDays: Int,
+    lang: Lang,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val activeColors = LocalAppColors.current
+    val previewPalette = remember(theme.id) { appColorsFor(theme.id) }
+    val name = prettyThemeId(theme.id)
+
+    Column(
+        modifier = modifier
+            .clip(AppShapes.medium)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = name },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (isSelected) {
+                        Modifier
+                            .border(2.dp, previewPalette.primary, RoundedCornerShape(17.dp))
+                            .padding(3.dp)
+                    } else {
+                        Modifier
+                    }
+                )
+        ) {
+            ThemePreviewMockup(
+                palette = previewPalette,
+                dimmed = !theme.unlocked,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(96.dp)
+            )
+            if (isSelected) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(6.dp)
+                        .size(16.dp)
+                        .background(previewPalette.primary, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    GlyphIcon(
+                        Glyph.CHECK,
+                        sizeDp = 10.dp,
+                        tint = previewPalette.onPrimary
+                    )
+                }
+            }
+            if (!theme.unlocked) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .clip(AppShapes.medium)
+                        .background(Color.Black.copy(alpha = 0.28f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(AppSpacing.lg),
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)
+                            .size(30.dp)
+                            .background(Color.Black.copy(alpha = 0.50f), CircleShape),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = lang.t(
-                                "11 — offline daily-task tracker with a game layer.",
-                                "11 — офлайн-трекер ежедневных задач с игровым слоем."
-                            ),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = AppColors.TextPrimary
-                        )
-                        Text(
-                            text = lang.t(
-                                "Data is stored in an encrypted SQLCipher database on this device.",
-                                "Данные хранятся в зашифрованной базе SQLCipher на этом устройстве."
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = AppColors.TextSecondary
-                        )
-                        Text(
-                            text = lang.t(
-                                "No account, no network, no cloud.",
-                                "Без аккаунта, без сети, без облака."
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = AppColors.TextSecondary
+                        GlyphIcon(
+                            Glyph.LOCK,
+                            sizeDp = 16.dp,
+                            tint = Color(0xFFD1D5DB)
                         )
                     }
                 }
+            }
+        }
 
-                Row(
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = name,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium
+                ),
+                color = if (theme.unlocked) activeColors.onSurface else activeColors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
+            )
+            if (!theme.unlocked) {
+                Text(
+                    text = formatPerfectDayProgress(perfectDays, theme.needDays, lang),
+                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
+                    color = activeColors.textTertiary,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemePreviewMockup(
+    palette: AppColors,
+    dimmed: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val neutral = Color(0xFF4B505A)
+    fun tone(c: Color): Color = if (dimmed) lerp(c, neutral, 0.42f) else c
+
+    val bg = tone(palette.background)
+    val card = tone(palette.surfaceVariant)
+    val primaryText = tone(palette.onSurface)
+    val secondaryText = tone(palette.textSecondary)
+    val track = tone(palette.progressTrack)
+    val accent = tone(palette.primary)
+    val subtleBorder = tone(palette.outlineSubtle)
+
+    Box(
+        modifier = modifier
+            .clip(AppShapes.medium)
+            .background(bg)
+            .border(1.dp, subtleBorder, AppShapes.medium)
+            .padding(10.dp)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            // Top bar line + miniature brand star
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(28.dp)
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(primaryText.copy(alpha = 0.85f))
+                )
+                Canvas(Modifier.size(11.dp)) {
+                    drawSettingsBrandStar(accent)
+                }
+            }
+
+            // Miniature card with text lines + progress bar
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(card)
+                    .padding(horizontal = 7.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.72f)
+                        .height(3.5.dp)
+                        .clip(CircleShape)
+                        .background(primaryText.copy(alpha = 0.80f))
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.50f)
+                        .height(3.dp)
+                        .clip(CircleShape)
+                        .background(secondaryText.copy(alpha = 0.55f))
+                )
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = AppSpacing.sm),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(track)
                 ) {
-                    Canvas(Modifier.size(18.dp)) {
-                        drawSettingsBrandStar(AppColors.TextTertiary)
-                    }
-                    Spacer(Modifier.width(AppSpacing.sm))
-                    Text(
-                        text = lang.t("Offline by design.", "Офлайн по умолчанию."),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = AppColors.TextTertiary
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.62f)
+                            .height(4.dp)
+                            .clip(CircleShape)
+                            .background(accent)
                     )
+                }
+            }
+
+            // Miniature accent button
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.56f)
+                    .height(10.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(accent)
+            )
+        }
+    }
+}
+
+@Composable
+private fun InfoIconButton(
+    contentDescription: String,
+    onClick: () -> Unit
+) {
+    val tint = LocalAppColors.current.textTertiary
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier
+            .size(32.dp)
+            .semantics { this.contentDescription = contentDescription }
+    ) {
+        Canvas(Modifier.size(18.dp)) {
+            val u = size.minDimension / 24f
+            val sw = 1.7f * u
+            drawCircle(
+                color = tint,
+                radius = 9f * u,
+                center = Offset(12f * u, 12f * u),
+                style = Stroke(width = sw)
+            )
+            drawCircle(
+                color = tint,
+                radius = 1.1f * u,
+                center = Offset(12f * u, 8f * u)
+            )
+            drawLine(
+                color = tint,
+                start = Offset(12f * u, 11.5f * u),
+                end = Offset(12f * u, 16.5f * u),
+                strokeWidth = sw,
+                cap = StrokeCap.Round
+            )
+        }
+    }
+}
+
+@Composable
+private fun PerfectDayInfoDialog(
+    minTasks: Int,
+    lang: Lang,
+    onDismiss: () -> Unit
+) {
+    val colors = LocalAppColors.current
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth(0.9f)
+                .widthIn(max = 360.dp),
+            shape = DialogShape,
+            color = colors.dialogSurface
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(AppSpacing.xl),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.md)
+            ) {
+                Text(
+                    text = lang.t("Perfect day", "Идеальный день"),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = colors.onSurface
+                )
+                Text(
+                    text = lang.t(
+                        "Complete every task scheduled for the day, with at least $minTasks tasks on that day.",
+                        "Выполните все задачи на день — их должно быть не меньше $minTasks."
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.textSecondary
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(onClick = onDismiss) {
+                        Text(lang.t("Close", "Закрыть"), color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LockedThemePreviewDialog(
+    theme: ThemeInfo,
+    perfectDays: Int,
+    lang: Lang,
+    onDismiss: () -> Unit
+) {
+    val colors = LocalAppColors.current
+    val previewPalette = remember(theme.id) { appColorsFor(theme.id) }
+    val name = prettyThemeId(theme.id)
+    val fraction = if (theme.needDays > 0) (perfectDays.toFloat() / theme.needDays).coerceIn(0f, 1f) else 1f
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth(0.9f)
+                .widthIn(max = 360.dp),
+            shape = DialogShape,
+            color = colors.dialogSurface
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(AppSpacing.xl),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.lg)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)
+                ) {
+                    GlyphIcon(Glyph.LOCK, sizeDp = 18.dp, tint = colors.textSecondary)
+                    Text(
+                        text = name,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = colors.onSurface
+                    )
+                }
+                ThemePreviewMockup(
+                    palette = previewPalette,
+                    dimmed = false,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(152.dp)
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                    Text(
+                        text = lang.t(
+                            "Unlocks after ${formatPerfectDayProgress(perfectDays, theme.needDays, lang)}.",
+                            "Откроется после ${formatPerfectDayProgress(perfectDays, theme.needDays, lang)}."
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary
+                    )
+                    GradientProgress(
+                        fraction = fraction,
+                        modifier = Modifier.fillMaxWidth(),
+                        height = 6.dp,
+                        colors = listOf(previewPalette.primary, previewPalette.primary),
+                        trackColor = colors.progressTrack
+                    )
+                }
+                AppButton(
+                    onClick = onDismiss,
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = colors.onSurface,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(lang.t("Close", "Закрыть"), style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StorageDialog(
+    context: Context,
+    lang: Lang,
+    onOptimize: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = LocalAppColors.current
+    val scope = rememberCoroutineScope()
+    var sizes by remember { mutableStateOf<StorageSizes?>(null) }
+    var optimizing by remember { mutableStateOf(false) }
+    var resultNote by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        sizes = measureStorage(context)
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .widthIn(max = 360.dp),
+            shape = DialogShape,
+            color = colors.dialogSurface
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(AppSpacing.xl),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.lg)
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                    Text(
+                        text = lang.t("Storage", "Память"),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = colors.onSurface
+                    )
+                    Text(
+                        text = lang.t(
+                            "Free up storage and clear cached files.",
+                            "Освободите память и очистите временные файлы."
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary
+                    )
+                }
+
+                Surface(
+                    shape = AppShapes.small,
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = AppSpacing.lg, vertical = AppSpacing.sm)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 38.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = lang.t("Database", "База данных"),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textSecondary,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                text = sizes?.let { formatBytes(it.dbBytes, lang) } ?: "—",
+                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                                color = colors.onSurface
+                            )
+                        }
+                        HorizontalDivider(color = colors.onSurface.copy(alpha = 0.06f))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 38.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = lang.t("Cache", "Кэш"),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textSecondary,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                text = sizes?.let { formatBytes(it.cacheBytes, lang) } ?: "—",
+                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                                color = colors.onSurface
+                            )
+                        }
+                    }
+                }
+
+                resultNote?.let { note ->
+                    Text(
+                        text = note,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                    AppButton(
+                        onClick = {
+                            if (optimizing) return@AppButton
+                            optimizing = true
+                            resultNote = null
+                            val before = sizes?.totalBytes ?: 0L
+                            onOptimize()
+                            scope.launch {
+                                delay(700)
+                                val updated = measureStorage(context)
+                                sizes = updated
+                                val freed = before - updated.totalBytes
+                                resultNote = if (freed > 0L) {
+                                    lang.t(
+                                        "Freed ${formatBytes(freed, lang)}.",
+                                        "Освобождено ${formatBytes(freed, lang)}."
+                                    )
+                                } else {
+                                    lang.t(
+                                        "Storage is already compact.",
+                                        "Память уже оптимизирована."
+                                    )
+                                }
+                                optimizing = false
+                            }
+                        },
+                        enabled = !optimizing,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = if (optimizing) {
+                                lang.t("Optimizing...", "Оптимизация...")
+                            } else {
+                                lang.t("Optimize storage", "Оптимизировать память")
+                            },
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                    TextButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.align(Alignment.End)
+                    ) {
+                        Text(lang.t("Close", "Закрыть"), color = colors.textSecondary)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ObsidianImportDialog(
+    state: ObsidianUiState,
+    vm: ObsidianImportViewModel,
+    lang: Lang,
+    onPickFolder: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = LocalAppColors.current
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .widthIn(max = 360.dp),
+            shape = DialogShape,
+            color = colors.dialogSurface
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(AppSpacing.xl),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.lg)
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                    Text(
+                        text = lang.t("Import from Obsidian", "Импорт из Obsidian"),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = colors.onSurface
+                    )
+                    Text(
+                        text = lang.t(
+                            "Import Markdown notes from your vault.",
+                            "Импортируйте заметки Markdown из вашего хранилища."
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary
+                    )
+                }
+
+                state.folderLabel?.let { label ->
+                    Surface(
+                        shape = AppShapes.small,
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = lang.t("Selected folder", "Выбранная папка"),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = colors.textTertiary
+                            )
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.onSurface
+                            )
+                        }
+                    }
+                }
+
+                AnimatedVisibility(
+                    visible = state.importing || state.error != null || state.importedCount != null
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                        when {
+                            state.importing -> Text(
+                                text = lang.t("Importing notes...", "Импорт заметок..."),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textSecondary
+                            )
+                            state.error != null -> Text(
+                                text = state.error,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                            state.importedCount != null -> {
+                                Text(
+                                    text = lang.t(
+                                        "Imported notes: ${state.importedCount}",
+                                        "Импортировано заметок: ${state.importedCount}"
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.onSurface
+                                )
+                                state.titles.forEach { title ->
+                                    Text(
+                                        text = title,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = colors.textSecondary
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                    AppButton(
+                        onClick = onPickFolder,
+                        enabled = !state.importing,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = lang.t("Choose folder", "Выбрать папку"),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                    if (state.folderLabel != null) {
+                        AppOutlinedButton(
+                            onClick = { vm.importSaved() },
+                            enabled = !state.importing,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = lang.t("Import notes", "Импорт заметок"),
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
+                    }
+                    TextButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.align(Alignment.End)
+                    ) {
+                        Text(lang.t("Close", "Закрыть"), color = colors.textSecondary)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TechnicalDetailsDialog(
+    lang: Lang,
+    onDismiss: () -> Unit
+) {
+    val colors = LocalAppColors.current
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth(0.9f)
+                .widthIn(max = 360.dp),
+            shape = DialogShape,
+            color = colors.dialogSurface
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(AppSpacing.xl),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.md)
+            ) {
+                Text(
+                    text = lang.t("Technical details", "Технические детали"),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = colors.onSurface
+                )
+                Text(
+                    text = lang.t(
+                        "Data is stored locally in an encrypted SQLCipher database on this device.",
+                        "Данные хранятся локально в зашифрованной базе SQLCipher на этом устройстве."
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary
+                )
+                Text(
+                    text = lang.t(
+                        "No cloud sync, no network permissions, no external accounts.",
+                        "Без облачной синхронизации, без сетевых разрешений, без внешних аккаунтов."
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(onClick = onDismiss) {
+                        Text(lang.t("Close", "Закрыть"), color = MaterialTheme.colorScheme.primary)
+                    }
                 }
             }
         }
@@ -638,6 +1480,7 @@ private fun SettingsGroup(
     title: String,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val colors = LocalAppColors.current
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             text = title,
@@ -645,7 +1488,7 @@ private fun SettingsGroup(
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium
             ),
-            color = AppColors.TextSecondary,
+            color = colors.textSecondary,
             modifier = Modifier.padding(horizontal = AppSpacing.xs)
         )
         Surface(
@@ -665,7 +1508,7 @@ private fun SettingsGroup(
 private fun SettingsDivider() {
     HorizontalDivider(
         modifier = Modifier.padding(horizontal = AppSpacing.lg),
-        color = AppColors.TextPrimary.copy(alpha = 0.06f)
+        color = LocalAppColors.current.onSurface.copy(alpha = 0.06f)
     )
 }
 
@@ -675,6 +1518,7 @@ private fun SettingsValueRow(
     value: String,
     onClick: () -> Unit
 ) {
+    val colors = LocalAppColors.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -686,64 +1530,26 @@ private fun SettingsValueRow(
         Text(
             text = title,
             style = MaterialTheme.typography.bodyMedium,
-            color = AppColors.TextPrimary,
+            color = colors.onSurface,
             modifier = Modifier.weight(1f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        Spacer(Modifier.width(AppSpacing.md))
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Normal),
-            color = AppColors.TextSecondary,
-            maxLines = 1
-        )
-        Spacer(Modifier.width(AppSpacing.sm))
-        GlyphIcon(
-            Glyph.FORWARD,
-            sizeDp = 18.dp,
-            tint = AppColors.TextTertiary
-        )
-    }
-}
-
-@Composable
-private fun SettingsActionRow(
-    title: String,
-    description: String? = null,
-    enabled: Boolean = true,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = if (description != null) 68.dp else 56.dp)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = AppSpacing.lg, vertical = AppSpacing.md),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
+        if (value.isNotEmpty()) {
+            Spacer(Modifier.width(AppSpacing.md))
             Text(
-                text = title,
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (enabled) AppColors.TextPrimary else AppColors.DisabledContent
+                text = value,
+                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Normal),
+                color = colors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
-            if (description != null) {
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AppColors.TextSecondary
-                )
-            }
         }
         Spacer(Modifier.width(AppSpacing.sm))
         GlyphIcon(
             Glyph.FORWARD,
             sizeDp = 18.dp,
-            tint = if (enabled) AppColors.TextTertiary else AppColors.DisabledContent
+            tint = colors.textTertiary
         )
     }
 }
@@ -755,6 +1561,7 @@ private fun SettingsSwitchRow(
     onCheckedChange: (Boolean) -> Unit,
     description: String? = null
 ) {
+    val colors = LocalAppColors.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -771,13 +1578,13 @@ private fun SettingsSwitchRow(
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyMedium,
-                color = AppColors.TextPrimary
+                color = colors.onSurface
             )
             if (description != null) {
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodySmall,
-                    color = AppColors.TextSecondary
+                    color = colors.textSecondary
                 )
             }
         }
@@ -786,10 +1593,10 @@ private fun SettingsSwitchRow(
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
                 checkedTrackColor = MaterialTheme.colorScheme.primary,
-                checkedThumbColor = AppColors.OnPrimary,
+                checkedThumbColor = colors.onPrimary,
                 uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-                uncheckedThumbColor = AppColors.TextSecondary,
-                uncheckedBorderColor = AppColors.TextTertiary.copy(alpha = 0.35f)
+                uncheckedThumbColor = colors.textSecondary,
+                uncheckedBorderColor = colors.textTertiary.copy(alpha = 0.35f)
             )
         )
     }
@@ -812,7 +1619,7 @@ private fun PermissionNoticeRow(
         Text(
             text = message,
             style = MaterialTheme.typography.bodySmall,
-            color = ErrorRed,
+            color = MaterialTheme.colorScheme.error,
             modifier = Modifier.weight(1f)
         )
         TextButton(onClick = onAction) {
@@ -826,78 +1633,13 @@ private fun PermissionNoticeRow(
 }
 
 @Composable
-private fun ObsidianImportSection(
-    state: ObsidianUiState,
-    vm: ObsidianImportViewModel,
-    lang: Lang,
-    onPickFolder: () -> Unit
-) {
-    SettingsActionRow(
-        title = lang.t("Obsidian folder", "Папка Obsidian"),
-        description = state.folderLabel ?: lang.t(
-            "Import markdown notes from your vault",
-            "Импорт заметок (.md) из папки хранилища"
-        ),
-        enabled = !state.importing,
-        onClick = onPickFolder
-    )
-    if (state.folderLabel != null) {
-        SettingsDivider()
-        SettingsActionRow(
-            title = lang.t("Import notes", "Импорт заметок"),
-            enabled = !state.importing,
-            onClick = { vm.importSaved() }
-        )
-    }
-    AnimatedVisibility(
-        visible = state.importing || state.error != null || state.importedCount != null
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = AppSpacing.lg, vertical = AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)
-        ) {
-            when {
-                state.importing -> Text(
-                    text = lang.t("Importing notes...", "Импорт заметок..."),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AppColors.TextSecondary
-                )
-                state.error != null -> Text(
-                    text = state.error,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error
-                )
-                state.importedCount != null -> {
-                    Text(
-                        text = lang.t(
-                            "Imported notes: ${state.importedCount}",
-                            "Импортировано заметок: ${state.importedCount}"
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AppColors.TextPrimary
-                    )
-                    state.titles.forEach { title ->
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = AppColors.TextSecondary
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun LanguagePickerDialog(
     selectedCode: String,
     lang: Lang,
     onPick: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val colors = LocalAppColors.current
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -907,7 +1649,7 @@ private fun LanguagePickerDialog(
                 .fillMaxWidth(0.9f)
                 .widthIn(max = 360.dp),
             shape = DialogShape,
-            color = AppColors.DialogSurface
+            color = colors.dialogSurface
         ) {
             Column(
                 modifier = Modifier
@@ -918,7 +1660,7 @@ private fun LanguagePickerDialog(
                 Text(
                     text = lang.t("Language", "Язык"),
                     style = MaterialTheme.typography.titleLarge,
-                    color = AppColors.TextPrimary
+                    color = colors.onSurface
                 )
                 Column {
                     Module11.language.options.forEach { option ->
@@ -938,13 +1680,13 @@ private fun LanguagePickerDialog(
                                 onClick = null,
                                 colors = RadioButtonDefaults.colors(
                                     selectedColor = MaterialTheme.colorScheme.primary,
-                                    unselectedColor = AppColors.TextTertiary
+                                    unselectedColor = colors.textTertiary
                                 )
                             )
                             Text(
                                 text = option.label.resolve(lang),
                                 style = MaterialTheme.typography.bodyLarge,
-                                color = if (isSelected) AppColors.TextPrimary else AppColors.TextSecondary
+                                color = if (isSelected) colors.onSurface else colors.textSecondary
                             )
                         }
                     }
@@ -954,7 +1696,7 @@ private fun LanguagePickerDialog(
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextButton(onClick = onDismiss) {
-                        Text(lang.t("Cancel", "Отмена"), color = AppColors.TextSecondary)
+                        Text(lang.t("Cancel", "Отмена"), color = colors.textSecondary)
                     }
                 }
             }
@@ -972,6 +1714,7 @@ private fun ReminderTimePickerDialog(
     onSave: (Int, Int) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val colors = LocalAppColors.current
     val pickerState = rememberTimePickerState(
         initialHour = initialHour.coerceIn(0, 23),
         initialMinute = initialMinute.coerceIn(0, 59),
@@ -988,7 +1731,7 @@ private fun ReminderTimePickerDialog(
                 .fillMaxWidth(0.92f)
                 .widthIn(max = 380.dp),
             shape = DialogShape,
-            color = AppColors.DialogSurface
+            color = colors.dialogSurface
         ) {
             Column(
                 modifier = Modifier
@@ -1000,7 +1743,7 @@ private fun ReminderTimePickerDialog(
                 Text(
                     text = lang.t("Reminder time", "Время напоминания"),
                     style = MaterialTheme.typography.titleLarge,
-                    color = AppColors.TextPrimary,
+                    color = colors.onSurface,
                     modifier = Modifier.fillMaxWidth()
                 )
                 if (useInput) {
@@ -1019,12 +1762,12 @@ private fun ReminderTimePickerDialog(
                             } else {
                                 lang.t("Input", "Ввод")
                             },
-                            color = AppColors.TextSecondary
+                            color = colors.textSecondary
                         )
                     }
                     Spacer(Modifier.weight(1f))
                     TextButton(onClick = onDismiss) {
-                        Text(lang.t("Cancel", "Отмена"), color = AppColors.TextSecondary)
+                        Text(lang.t("Cancel", "Отмена"), color = colors.textSecondary)
                     }
                     TextButton(onClick = { onSave(pickerState.hour, pickerState.minute) }) {
                         Text(
