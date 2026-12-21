@@ -1,14 +1,12 @@
 # Agent State
 
 - Branch: `arena/c33f2486-app11`
-- Current phase: Version 1.23 update complete (awaiting device/Gradle build verification)
-- Previous commit: `a1197fe` (`Fix AvatarEditScreen onPick and update migration tests to v9`)
+- Current phase: Themed MBTI type symbol in Tree center complete (awaiting device/Gradle build verification)
+- Previous commit: `a259bf7` (`Version 1.23; flagged combo/prestige; new splash fill animation; color row cleanup; remove star color UI`)
 - Last changes (uncommitted until commit below):
-  - Version bumped to `versionName = "1.23"`, `versionCode = 3` in `androidApp/build.gradle.kts` (About reads `versionName` dynamically)
-  - Feature-flagged Combo (3/5/8 tasks/day -> +5/+10/+15% XP) and Prestige tree (Focus/Momentum/Mastery at 1/2/3 rebirths -> +3/+5/+7% XP): OFF by default in `GameRules.kt`, persisted in `SharedPreferences("app11_features")` in `GameViewModel.kt` (no DB migration, no `ModuleRegistry` changes)
-  - Toggles added in `SettingsScreen.kt` ("Optional features" above About); minimal inline UI shown only when enabled (`CharacterScreen.kt` Combo line + boost labels, `RebirthScreen.kt` `PrestigeTreeSection`)
-  - Unit tests added in `GameRulesTest.kt` for flags off (no effect) and flags on (tiers/nodes/bonuses)
-  - `BrandStar.kt` extracts `buildBrandStarPath`; `SplashScreen.kt` renders white four-petal cross filling center->edges with theme primary (`#82CFFF` on Default, 520ms) and hands off cleanly in `MainActivity.kt`
-  - `AvatarEditScreen.kt`: `HairPalette` and `OutfitPalette` reduced 6->4 presets so custom `+` swatch fits without scrolling; removed Star color section, `StarColorRow`, and `avatarStarColorLabel` (`Lang.kt`), keeping `avatarStarColor` domain field
+  - `TreeScreen.kt`: Added private `DrawScope.drawMbtiSymbol` with 16 distinct minimal geometric vector glyphs (one per `Mbti.ALL` type, fallback to `drawBrandStar`)
+  - Central 64dp Spirit tree core now renders a soft theme-tinted surface ring (`surfaceColor` + `primaryColor` halo/stroke) housing the `primaryColor` MBTI glyph (`MaterialTheme.colorScheme.primary`, adapts to all 7 themes with no hardcoded hex)
+  - Kept existing bottom sheet MBTI selector, data, and compact MBTI label beneath the core intact; removed now-unused `onSurfaceColor` local
+- Known facts: `TreeScreen.kt` uses Compose `quadraticTo` (BOM `2026.02.01`); `Mbti.ALL` defines all 16 types in `Achievements.kt`
 - Known constraint: Java/Gradle/Android SDK unavailable in sandbox; static verification only
-- Next step: Build and test on Android device/CI (`:shared:testDebugUnitTest`, `:androidApp:assembleDebug`)
+- Next step: Build and verify on Android device/CI across all 7 themes (`:shared:testDebugUnitTest`, `:androidApp:assembleDebug`)

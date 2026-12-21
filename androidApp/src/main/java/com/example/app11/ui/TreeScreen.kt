@@ -396,7 +396,6 @@ private fun SpiritTreeVisualization(
     val density = LocalDensity.current
     val primaryColor = MaterialTheme.colorScheme.primary
     val surfaceColor = MaterialTheme.colorScheme.surface
-    val onSurfaceColor = LocalAppColors.current.onSurface
     val mutedBase = LocalAppColors.current.textTertiary
 
     val visuals = Branch.entries.associateWith { branch ->
@@ -573,22 +572,29 @@ private fun SpiritTreeVisualization(
                 }
             }
 
-            // Soft 64dp central core housing the brand four-petal star.
+            // Soft 64dp central core housing the themed MBTI type symbol.
             drawCircle(
-                color = surfaceColor.copy(alpha = 0.88f),
+                color = surfaceColor.copy(alpha = 0.90f),
                 radius = coreRadiusPx,
                 center = centerPx
             )
             drawCircle(
-                color = onSurfaceColor.copy(alpha = 0.08f),
+                color = primaryColor.copy(alpha = 0.10f),
+                radius = coreRadiusPx,
+                center = centerPx
+            )
+            drawCircle(
+                color = primaryColor.copy(alpha = 0.32f),
                 radius = coreRadiusPx,
                 center = centerPx,
-                style = Stroke(width = 1f * d)
+                style = Stroke(width = 1.25f * d)
             )
-            drawBrandStar(
-                fill = primaryColor,
+            drawMbtiSymbol(
+                mbti = mbti,
                 center = centerPx,
-                diameterPx = starRadiusPx * 2f
+                radiusPx = (starRadiusPx * 0.88f).coerceAtMost(coreRadiusPx * 0.52f),
+                color = primaryColor,
+                strokeWidthPx = 2f * d
             )
         }
 
@@ -1022,6 +1028,232 @@ private fun MbtiPickerSheetContent(
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * Draws a minimal, theme-colored geometric vector symbol for each of the 16 MBTI types
+ * inside the Spirit tree center core. Falls back to the four-petal brand star if unknown.
+ */
+private fun DrawScope.drawMbtiSymbol(
+    mbti: String,
+    center: Offset,
+    radiusPx: Float,
+    color: Color,
+    strokeWidthPx: Float
+) {
+    val r = radiusPx
+    val stroke = Stroke(width = strokeWidthPx, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    fun pt(nx: Float, ny: Float) = Offset(center.x + nx * r, center.y + ny * r)
+
+    when (mbti) {
+        // Analysts (NT)
+        "INTJ" -> {
+            // Architect spire: triangle with central vertical axis and apex dot
+            val p = Path().apply {
+                moveTo(pt(0f, -0.88f).x, pt(0f, -0.88f).y)
+                lineTo(pt(0.78f, 0.72f).x, pt(0.78f, 0.72f).y)
+                lineTo(pt(-0.78f, 0.72f).x, pt(-0.78f, 0.72f).y)
+                close()
+            }
+            drawPath(p, color, style = stroke)
+            drawLine(color, pt(0f, -0.25f), pt(0f, 0.72f), strokeWidth = strokeWidthPx, cap = StrokeCap.Round)
+            drawCircle(color, radius = strokeWidthPx * 0.9f, center = pt(0f, -0.35f))
+        }
+        "INTP" -> {
+            // Analytical orbit: outer circle + rotated diamond + center dot
+            drawCircle(color, radius = r * 0.74f, center = center, style = stroke)
+            val d = Path().apply {
+                moveTo(pt(0f, -0.92f).x, pt(0f, -0.92f).y)
+                lineTo(pt(0.46f, 0f).x, pt(0.46f, 0f).y)
+                lineTo(pt(0f, 0.92f).x, pt(0f, 0.92f).y)
+                lineTo(pt(-0.46f, 0f).x, pt(-0.46f, 0f).y)
+                close()
+            }
+            drawPath(d, color, style = stroke)
+            drawCircle(color, radius = strokeWidthPx * 0.95f, center = center)
+        }
+        "ENTJ" -> {
+            // Command crest: three-peak crown above a solid base line
+            val crown = Path().apply {
+                moveTo(pt(-0.82f, 0.36f).x, pt(-0.82f, 0.36f).y)
+                lineTo(pt(-0.68f, -0.52f).x, pt(-0.68f, -0.52f).y)
+                lineTo(pt(-0.26f, -0.02f).x, pt(-0.26f, -0.02f).y)
+                lineTo(pt(0f, -0.78f).x, pt(0f, -0.78f).y)
+                lineTo(pt(0.26f, -0.02f).x, pt(0.26f, -0.02f).y)
+                lineTo(pt(0.68f, -0.52f).x, pt(0.68f, -0.52f).y)
+                lineTo(pt(0.82f, 0.36f).x, pt(0.82f, 0.36f).y)
+                close()
+            }
+            drawPath(crown, color, style = stroke)
+            drawLine(color, pt(-0.76f, 0.70f), pt(0.76f, 0.70f), strokeWidth = strokeWidthPx * 1.1f, cap = StrokeCap.Round)
+        }
+        "ENTP" -> {
+            // Spark bolt: crisp minimal lightning mark
+            val bolt = Path().apply {
+                moveTo(pt(0.18f, -0.90f).x, pt(0.18f, -0.90f).y)
+                lineTo(pt(-0.56f, 0.08f).x, pt(-0.56f, 0.08f).y)
+                lineTo(pt(0.02f, 0.08f).x, pt(0.02f, 0.08f).y)
+                lineTo(pt(-0.18f, 0.90f).x, pt(-0.18f, 0.90f).y)
+                lineTo(pt(0.56f, -0.10f).x, pt(0.56f, -0.10f).y)
+                lineTo(pt(-0.02f, -0.10f).x, pt(-0.02f, -0.10f).y)
+                close()
+            }
+            drawPath(bolt, color, style = stroke)
+        }
+
+        // Diplomats (NF)
+        "INFJ" -> {
+            // Insight eye: symmetric almond contour with inner iris and pupil
+            val eye = Path().apply {
+                moveTo(pt(-0.92f, 0f).x, pt(-0.92f, 0f).y)
+                quadraticTo(pt(0f, -0.82f).x, pt(0f, -0.82f).y, pt(0.92f, 0f).x, pt(0.92f, 0f).y)
+                quadraticTo(pt(0f, 0.82f).x, pt(0f, 0.82f).y, pt(-0.92f, 0f).x, pt(-0.92f, 0f).y)
+                close()
+            }
+            drawPath(eye, color, style = stroke)
+            drawCircle(color, radius = r * 0.28f, center = center, style = stroke)
+            drawCircle(color, radius = strokeWidthPx * 0.7f, center = center)
+        }
+        "INFP" -> {
+            // Quiet bloom: vertical stem with symmetric sprout leaves and blossom dot
+            drawLine(color, pt(0f, 0.82f), pt(0f, -0.18f), strokeWidth = strokeWidthPx, cap = StrokeCap.Round)
+            val leftLeaf = Path().apply {
+                moveTo(pt(0f, 0.34f).x, pt(0f, 0.34f).y)
+                quadraticTo(pt(-0.78f, 0.16f).x, pt(-0.78f, 0.16f).y, pt(-0.62f, -0.34f).x, pt(-0.62f, -0.34f).y)
+                quadraticTo(pt(-0.18f, -0.18f).x, pt(-0.18f, -0.18f).y, pt(0f, 0.34f).x, pt(0f, 0.34f).y)
+            }
+            val rightLeaf = Path().apply {
+                moveTo(pt(0f, 0.34f).x, pt(0f, 0.34f).y)
+                quadraticTo(pt(0.78f, 0.16f).x, pt(0.78f, 0.16f).y, pt(0.62f, -0.34f).x, pt(0.62f, -0.34f).y)
+                quadraticTo(pt(0.18f, -0.18f).x, pt(0.18f, -0.18f).y, pt(0f, 0.34f).x, pt(0f, 0.34f).y)
+            }
+            drawPath(leftLeaf, color, style = stroke)
+            drawPath(rightLeaf, color, style = stroke)
+            drawCircle(color, radius = r * 0.22f, center = pt(0f, -0.56f), style = stroke)
+        }
+        "ENFJ" -> {
+            // Guiding sun: inner ring with 8 radial rays
+            drawCircle(color, radius = r * 0.36f, center = center, style = stroke)
+            for (i in 0 until 8) {
+                val angle = i * (PI / 4.0)
+                val cx = cos(angle).toFloat()
+                val sy = sin(angle).toFloat()
+                drawLine(
+                    color,
+                    Offset(center.x + cx * r * 0.56f, center.y + sy * r * 0.56f),
+                    Offset(center.x + cx * r * 0.90f, center.y + sy * r * 0.90f),
+                    strokeWidth = strokeWidthPx,
+                    cap = StrokeCap.Round
+                )
+            }
+        }
+        "ENFP" -> {
+            // Four-point radiant spark with two subtle satellite dots
+            val spark = Path().apply {
+                moveTo(pt(0f, -0.88f).x, pt(0f, -0.88f).y)
+                quadraticTo(pt(0.16f, -0.16f).x, pt(0.16f, -0.16f).y, pt(0.88f, 0f).x, pt(0.88f, 0f).y)
+                quadraticTo(pt(0.16f, 0.16f).x, pt(0.16f, 0.16f).y, pt(0f, 0.88f).x, pt(0f, 0.88f).y)
+                quadraticTo(pt(-0.16f, 0.16f).x, pt(-0.16f, 0.16f).y, pt(-0.88f, 0f).x, pt(-0.88f, 0f).y)
+                quadraticTo(pt(-0.16f, -0.16f).x, pt(-0.16f, -0.16f).y, pt(0f, -0.88f).x, pt(0f, -0.88f).y)
+                close()
+            }
+            drawPath(spark, color, style = stroke)
+            drawCircle(color, radius = strokeWidthPx * 0.75f, center = pt(0.60f, -0.60f))
+            drawCircle(color, radius = strokeWidthPx * 0.65f, center = pt(-0.62f, 0.58f))
+        }
+
+        // Sentinels (SJ)
+        "ISTJ" -> {
+            // Shield with central pillar
+            val shield = Path().apply {
+                moveTo(pt(0f, -0.88f).x, pt(0f, -0.88f).y)
+                lineTo(pt(0.72f, -0.58f).x, pt(0.72f, -0.58f).y)
+                lineTo(pt(0.64f, 0.24f).x, pt(0.64f, 0.24f).y)
+                quadraticTo(pt(0.32f, 0.72f).x, pt(0.32f, 0.72f).y, pt(0f, 0.90f).x, pt(0f, 0.90f).y)
+                quadraticTo(pt(-0.32f, 0.72f).x, pt(-0.32f, 0.72f).y, pt(-0.64f, 0.24f).x, pt(-0.64f, 0.24f).y)
+                lineTo(pt(-0.72f, -0.58f).x, pt(-0.72f, -0.58f).y)
+                close()
+            }
+            drawPath(shield, color, style = stroke)
+            drawLine(color, pt(0f, -0.52f), pt(0f, 0.52f), strokeWidth = strokeWidthPx, cap = StrokeCap.Round)
+        }
+        "ISFJ" -> {
+            // Minimal balanced heart outline
+            val heart = Path().apply {
+                moveTo(pt(0f, 0.80f).x, pt(0f, 0.80f).y)
+                cubicTo(pt(-0.96f, 0.18f).x, pt(-0.96f, 0.18f).y, pt(-0.88f, -0.78f).x, pt(-0.88f, -0.78f).y, pt(0f, -0.32f).x, pt(0f, -0.32f).y)
+                cubicTo(pt(0.88f, -0.78f).x, pt(0.88f, -0.78f).y, pt(0.96f, 0.18f).x, pt(0.96f, 0.18f).y, pt(0f, 0.80f).x, pt(0f, 0.80f).y)
+                close()
+            }
+            drawPath(heart, color, style = stroke)
+        }
+        "ESTJ" -> {
+            // Twin pillars between top and bottom bars (order & structure)
+            drawLine(color, pt(-0.76f, -0.62f), pt(0.76f, -0.62f), strokeWidth = strokeWidthPx * 1.1f, cap = StrokeCap.Round)
+            drawLine(color, pt(-0.76f, 0.62f), pt(0.76f, 0.62f), strokeWidth = strokeWidthPx * 1.1f, cap = StrokeCap.Round)
+            drawLine(color, pt(-0.42f, -0.56f), pt(-0.42f, 0.56f), strokeWidth = strokeWidthPx, cap = StrokeCap.Round)
+            drawLine(color, pt(0f, -0.56f), pt(0f, 0.56f), strokeWidth = strokeWidthPx, cap = StrokeCap.Round)
+            drawLine(color, pt(0.42f, -0.56f), pt(0.42f, 0.56f), strokeWidth = strokeWidthPx, cap = StrokeCap.Round)
+        }
+        "ESFJ" -> {
+            // Interlocking twin rings (harmony & connection)
+            drawCircle(color, radius = r * 0.48f, center = pt(-0.34f, 0f), style = stroke)
+            drawCircle(color, radius = r * 0.48f, center = pt(0.34f, 0f), style = stroke)
+        }
+
+        // Explorers (SP)
+        "ISTP" -> {
+            // Precision diamond with inner crosshair ticks
+            val diamond = Path().apply {
+                moveTo(pt(0f, -0.84f).x, pt(0f, -0.84f).y)
+                lineTo(pt(0.84f, 0f).x, pt(0.84f, 0f).y)
+                lineTo(pt(0f, 0.84f).x, pt(0f, 0.84f).y)
+                lineTo(pt(-0.84f, 0f).x, pt(-0.84f, 0f).y)
+                close()
+            }
+            drawPath(diamond, color, style = stroke)
+            drawLine(color, pt(-0.34f, 0f), pt(0.34f, 0f), strokeWidth = strokeWidthPx, cap = StrokeCap.Round)
+            drawLine(color, pt(0f, -0.34f), pt(0f, 0.34f), strokeWidth = strokeWidthPx, cap = StrokeCap.Round)
+        }
+        "ISFP" -> {
+            // Crescent moon with subtle dot accent
+            val crescent = Path().apply {
+                moveTo(pt(0.26f, -0.78f).x, pt(0.26f, -0.78f).y)
+                cubicTo(pt(-0.76f, -0.70f).x, pt(-0.76f, -0.70f).y, pt(-0.76f, 0.70f).x, pt(-0.76f, 0.70f).y, pt(0.26f, 0.78f).x, pt(0.26f, 0.78f).y)
+                cubicTo(pt(-0.22f, 0.48f).x, pt(-0.22f, 0.48f).y, pt(-0.22f, -0.48f).x, pt(-0.22f, -0.48f).y, pt(0.26f, -0.78f).x, pt(0.26f, -0.78f).y)
+                close()
+            }
+            drawPath(crescent, color, style = stroke)
+            drawCircle(color, radius = strokeWidthPx * 0.9f, center = pt(0.56f, -0.36f))
+        }
+        "ESTP" -> {
+            // Double forward chevrons (momentum)
+            val left = Path().apply {
+                moveTo(pt(-0.66f, -0.60f).x, pt(-0.66f, -0.60f).y)
+                lineTo(pt(-0.08f, 0f).x, pt(-0.08f, 0f).y)
+                lineTo(pt(-0.66f, 0.60f).x, pt(-0.66f, 0.60f).y)
+            }
+            val right = Path().apply {
+                moveTo(pt(0.08f, -0.60f).x, pt(0.08f, -0.60f).y)
+                lineTo(pt(0.66f, 0f).x, pt(0.66f, 0f).y)
+                lineTo(pt(0.08f, 0.60f).x, pt(0.08f, 0.60f).y)
+            }
+            drawPath(left, color, style = stroke)
+            drawPath(right, color, style = stroke)
+        }
+        "ESFP" -> {
+            // Expressive four-circle constellation
+            val dr = r * 0.24f
+            drawCircle(color, radius = dr, center = pt(0f, -0.52f), style = stroke)
+            drawCircle(color, radius = dr, center = pt(0.52f, 0f), style = stroke)
+            drawCircle(color, radius = dr, center = pt(0f, 0.52f), style = stroke)
+            drawCircle(color, radius = dr, center = pt(-0.52f, 0f), style = stroke)
+            drawCircle(color, radius = strokeWidthPx * 0.85f, center = center)
+        }
+        else -> {
+            drawBrandStar(fill = color, center = center, diameterPx = r * 2f)
         }
     }
 }
