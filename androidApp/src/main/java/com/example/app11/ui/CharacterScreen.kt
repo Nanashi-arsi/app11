@@ -252,9 +252,9 @@ fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
             }
 
             // --- Дейлики на сегодня ---
+            val total = state.todayTasks.size
+            val done = state.todayTasks.count { it.isDone }
             appearItem {
-                val total = state.todayTasks.size
-                val done = state.todayTasks.count { it.isDone }
                 Row(
                     Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
