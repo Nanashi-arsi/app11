@@ -685,15 +685,29 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
                         color = themeColors.onSurface,
                         textAlign = TextAlign.Center
                     )
-                    Text(
-                        text = lang.t(
-                            "Offline by design. Stored on your device. No account required.",
-                            "Офлайн по умолчанию. Данные хранятся на устройстве. Аккаунт не нужен."
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = themeColors.textSecondary,
-                        textAlign = TextAlign.Center
-                    )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = lang.t("Offline by design.", "Офлайн по умолчанию."),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = themeColors.textSecondary,
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            text = lang.t("Stored on your device.", "Данные хранятся на устройстве."),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = themeColors.textSecondary,
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            text = lang.t("No account required.", "Аккаунт не нужен."),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = themeColors.textSecondary,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                     Spacer(Modifier.height(AppSpacing.xs))
                     Text(
                         text = lang.t("Version $appVersion", "Версия $appVersion"),

@@ -1091,25 +1091,29 @@ fun ChallengeCard(c: Challenge, todayStr: String, onCheckIn: () -> Unit, onAband
     }
 }
 
-/** Точка одного дня: сделано — акцент, текущая — обводка, будущее — нейтральная поверхность. */
+/** Точка одного дня: сделано — акцент, текущая — обводка, будущее — контрастная нейтральная точка. */
 @Composable
 private fun ChallengeDayDot(index: Int, daysDone: Int) {
+    val colors = LocalAppColors.current
     val done = index < daysDone
     val current = index == daysDone
     Box(
         Modifier
-            .size(8.dp)
+            .size(9.dp)
             .background(
                 when {
                     done -> ChallengeColor
                     current -> Color.Transparent
-                    else -> MaterialTheme.colorScheme.surface
+                    else -> colors.textTertiary.copy(alpha = 0.42f)
                 },
                 CircleShape
             )
             .then(
-                if (current) Modifier.border(2.dp, ChallengeColor, CircleShape)
-                else Modifier
+                when {
+                    current -> Modifier.border(2.dp, ChallengeColor, CircleShape)
+                    !done -> Modifier.border(1.dp, colors.textTertiary.copy(alpha = 0.65f), CircleShape)
+                    else -> Modifier
+                }
             )
     )
 }
