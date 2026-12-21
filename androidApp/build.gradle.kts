@@ -41,6 +41,12 @@ android {
     }
 }
 
+kotlin {
+    compilerOptions {
+        freeCompilerArgs.add("-opt-in=androidx.compose.ui.text.ExperimentalTextApi")
+    }
+}
+
 // Release не тащит нативные библиотеки под эмуляторные ABI x86/x86_64: libsqlcipher
 // весит ~2 МБ на каждую ABI, а на реальных телефонах нужны только ARM (arm64-v8a и
 // armeabi-v7a). Debug собирается со всеми ABI, иначе не запустится на эмуляторе.
