@@ -6,8 +6,8 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Та же четырёхлучевая звезда, что и в foreground -->
+    <!-- Та же тонкая четырёхлучевая звезда, что и в foreground -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M54 23 L62.8 44.5 L80 54 L62.8 63.5 L54 85 L45.2 63.5 L28 54 L45.2 44.5 Z" />
+        android:pathData="M54 23 C56 46 59 52 80 54 C59 56 56 62 54 85 C52 62 49 56 28 54 C49 52 52 46 54 23 Z" />
 </vector>
