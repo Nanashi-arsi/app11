@@ -1,21 +1,39 @@
 package com.example.app11.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.app11.i18n.LocalLang
+import com.example.app11.shared.domain.model.Lang
 import com.example.app11.shared.module.ChoiceSetting
+import com.example.app11.shared.module.ModuleUpdateResult
 import com.example.app11.shared.module.NumberModule
 import com.example.app11.shared.module.NumberSetting
+import com.example.app11.shared.module.SettingDescriptor
 import com.example.app11.shared.module.TextSetting
 import com.example.app11.shared.module.ToggleSetting
 import com.example.app11.viewmodel.GameViewModel
+import com.example.app11.ui.theme.AppShapes
+import com.example.app11.ui.theme.AppSpacing
+import com.example.app11.ui.theme.GroupShape
+
+/** Текст предупреждения для результата изменения настройки или модуля; null — успех. */
+fun ModuleUpdateResult.warningText(lang: Lang): String? = when (this) {
+    ModuleUpdateResult.Ok -> null
+    ModuleUpdateResult.UnknownModule -> lang.t("Unknown module", "Модуль не найден")
+    ModuleUpdateResult.NotImplemented ->
+        lang.t("Module is not implemented yet", "Модуль ещё не реализован")
+    ModuleUpdateResult.UnknownSetting ->
+        lang.t("Setting is not in the module schema", "Настройки нет в схеме модуля")
+    is ModuleUpdateResult.InvalidValue ->
+        lang.t("Value is out of range — not saved", "Значение вне диапазона — не сохранено")
+}
 
 /**
  * Schema-driven блок настроек номер-модуля.
@@ -41,23 +59,27 @@ fun ModuleSettingsPanel(
     onToggle: (ToggleSetting, Boolean) -> Unit
 ) {
     val lang = LocalLang.current
+    // Результат записи, сделанной самой панелью (кнопки ±, вариант, текст).
+    var writeWarning by remember { mutableStateOf<String?>(null) }
 
-    Panel {
+    fun <T : Any> writeValue(descriptor: SettingDescriptor<T>, value: T) {
+        writeWarning = vm.setModuleValue(module.number, descriptor, value).warningText(lang)
+    }
+
+    Panel(shape = GroupShape) {
         Text(
-            "# ${lang.t("MODULES", "МОДУЛИ")}",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
+            "${lang.t("Modules", "Модули")}",
+            style = MaterialTheme.typography.titleMedium
         )
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().clickable { onEnabledChange(!enabled) },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Column(Modifier.weight(1f)) {
                 Text(
                     module.title.resolve(lang),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleSmall
                 )
                 Text(
                     module.description.resolve(lang),
@@ -67,19 +89,25 @@ fun ModuleSettingsPanel(
             }
             Switch(
                 checked = enabled,
-                onCheckedChange = onEnabledChange
+                onCheckedChange = onEnabledChange,
+                colors = SwitchDefaults.colors(
+                    checkedTrackColor = MaterialTheme.colorScheme.primary,
+                    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                    uncheckedTrackColor = MaterialTheme.colorScheme.surface,
+                    uncheckedThumbColor = MaterialTheme.colorScheme.secondary
+                )
             )
         }
         Text(
             if (enabled) {
                 lang.t(
-                    "> module is enabled: its tabs are visible",
-                    "> модуль включён: его вкладки видны"
+                    "Module is enabled: its tabs are visible",
+                    "Модуль включён: его вкладки видны"
                 )
             } else {
                 lang.t(
-                    "> module is disabled: its tabs are hidden, settings stay available",
-                    "> модуль выключен: его вкладки скрыты, настройки остаются доступны"
+                    "Module is disabled: its screens show a placeholder, settings stay available",
+                    "Модуль выключен: его экраны заменяются заглушкой, настройки остаются доступны"
                 )
             },
             style = MaterialTheme.typography.bodySmall,
@@ -93,15 +121,14 @@ fun ModuleSettingsPanel(
                     is ToggleSetting -> {
                         val value = remember(revision) { vm.moduleValue(module.number, descriptor) }
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().clickable { onToggle(descriptor, !value) },
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Column(Modifier.weight(1f)) {
                                 Text(
                                     descriptor.title.resolve(lang),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.Bold
+                                    style = MaterialTheme.typography.titleSmall
                                 )
                                 descriptor.description?.let {
                                     Text(
@@ -113,7 +140,13 @@ fun ModuleSettingsPanel(
                             }
                             Switch(
                                 checked = value,
-                                onCheckedChange = { onToggle(descriptor, it) }
+                                onCheckedChange = { onToggle(descriptor, it) },
+                                colors = SwitchDefaults.colors(
+                                    checkedTrackColor = MaterialTheme.colorScheme.primary,
+                                    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                                    uncheckedTrackColor = MaterialTheme.colorScheme.surface,
+                                    uncheckedThumbColor = MaterialTheme.colorScheme.secondary
+                                )
                             )
                         }
                     }
@@ -128,8 +161,7 @@ fun ModuleSettingsPanel(
                             Column(Modifier.weight(1f)) {
                                 Text(
                                     descriptor.title.resolve(lang),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.Bold
+                                    style = MaterialTheme.typography.titleSmall
                                 )
                                 descriptor.description?.let {
                                     Text(
@@ -143,32 +175,31 @@ fun ModuleSettingsPanel(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                OutlinedButton(
+                                AppOutlinedButton(
                                     onClick = {
-                                        vm.setModuleValue(module.number, descriptor, value - 1)
+                                        writeValue(descriptor, value - 1)
                                     },
                                     enabled = value > descriptor.range.first,
                                     modifier = Modifier.size(48.dp),
                                     contentPadding = PaddingValues(0.dp)
                                 ) {
-                                    Text("-", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                    Text("-", style = MaterialTheme.typography.titleMedium)
                                 }
                                 Text(
                                     value.toString().padStart(2, '0'),
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 18.sp,
+                                    style = MaterialTheme.typography.titleMedium,
                                     textAlign = TextAlign.Center,
                                     modifier = Modifier.widthIn(min = 32.dp)
                                 )
-                                OutlinedButton(
+                                AppOutlinedButton(
                                     onClick = {
-                                        vm.setModuleValue(module.number, descriptor, value + 1)
+                                        writeValue(descriptor, value + 1)
                                     },
                                     enabled = value < descriptor.range.last,
                                     modifier = Modifier.size(48.dp),
                                     contentPadding = PaddingValues(0.dp)
                                 ) {
-                                    Text("+", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                    Text("+", style = MaterialTheme.typography.titleMedium)
                                 }
                             }
                         }
@@ -177,11 +208,10 @@ fun ModuleSettingsPanel(
                     is ChoiceSetting -> {
                         val value = remember(revision) { vm.moduleValue(module.number, descriptor) }
                         val selectedColor = MaterialTheme.colorScheme.primary
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                             Text(
                                 descriptor.title.resolve(lang),
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.Bold
+                                style = MaterialTheme.typography.titleSmall
                             )
                             descriptor.description?.let {
                                 Text(
@@ -198,7 +228,7 @@ fun ModuleSettingsPanel(
                                 label = { it.label.resolve(lang) },
                                 color = { selectedColor },
                                 onPick = { option ->
-                                    vm.setModuleValue(module.number, descriptor, option.value)
+                                    writeValue(descriptor, option.value)
                                 }
                             )
                         }
@@ -207,10 +237,11 @@ fun ModuleSettingsPanel(
                     is TextSetting -> {
                         val value = remember(revision) { vm.moduleValue(module.number, descriptor) }
                         OutlinedTextField(
+                            shape = AppShapes.medium,
                             value = value,
                             onValueChange = { next ->
                                 if (descriptor.validate(next) == null) {
-                                    vm.setModuleValue(module.number, descriptor, next)
+                                    writeValue(descriptor, next)
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(),
@@ -230,9 +261,10 @@ fun ModuleSettingsPanel(
             }
         }
 
-        warning?.let {
+        val shownWarning = warning ?: writeWarning
+        AnimatedVisibility(visible = shownWarning != null) {
             Text(
-                it,
+                shownWarning.orEmpty(),
                 style = MaterialTheme.typography.bodySmall,
                 color = ErrorRed
             )

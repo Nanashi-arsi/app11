@@ -36,12 +36,13 @@ class ModuleCatalog(modules: List<NumberModule>) {
     fun contains(number: Int): Boolean = find(number) != null
 
     companion object {
-        /** Каталог по умолчанию: модуль 11 реализован, остальные номера — заглушки. */
+        /** Каталог по умолчанию: модули 7 и 11 реализованы, остальные номера — заглушки. */
         fun default(): ModuleCatalog = ModuleCatalog(
             buildList {
+                add(Module7)
                 add(Module11)
                 NumberModule.ALL_NUMBERS
-                    .filter { it != Module11.number }
+                    .filter { it != Module7.number && it != Module11.number }
                     .forEach { add(PlannedNumberModule(it)) }
             }
         )

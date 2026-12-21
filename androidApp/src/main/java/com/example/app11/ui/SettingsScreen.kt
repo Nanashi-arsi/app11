@@ -1,39 +1,52 @@
 package com.example.app11.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import com.example.app11.GameRules
 import com.example.app11.i18n.Lang
 import com.example.app11.i18n.LocalLang
+import com.example.app11.shared.module.Module11
+import com.example.app11.ui.theme.GroupShape
+import com.example.app11.ui.theme.appColorsFor
 import com.example.app11.viewmodel.ObsidianUiState
 import com.example.app11.viewmodel.GameUiState
 import com.example.app11.viewmodel.GameViewModel
 import com.example.app11.viewmodel.ObsidianImportViewModel
 
 /** Цвет-образец темы для кнопки выбора (это оформление, не математика). */
-private fun themeColor(id: String): Color = when (id) {
-    GameRules.THEME_MATRIX -> Color(0xFF00FF00)
-    GameRules.THEME_AMBER -> Color(0xFFFFB000)
-    else -> Color.White
-}
+private fun themeColor(id: String): Color = appColorsFor(id).primary
+
+/** Подпись темы: "MATRIX" -> "Matrix" (ключи в БД и реестре не меняем). */
+private fun prettyThemeId(id: String): String =
+    id.lowercase().replaceFirstChar { c -> c.uppercaseChar() }
 
 /**
  * Третья вкладка: настройки. Здесь только то, что не меняет игровой прогресс:
- * язык, тема, напоминание, данные и информация о приложении.
+ * настройки модуля 11 (schema-driven), оформление, данные и информация о приложении.
  */
 @Composable
 fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianImportViewModel) {
     val lang = LocalLang.current
-    var showReminder by remember { mutableStateOf(false) }
+    val ctx = LocalContext.current
     var confirmDemo by remember { mutableStateOf(false) }
+    var moduleWarning by remember { mutableStateOf<String?>(null) }
+    val moduleState by vm.moduleState.collectAsState()
     val p = state.progress
     val obsidian by obsidianVm.state.collectAsState()
     // SAF-пикер папки Obsidian: возвращает tree-URI через OpenDocumentTree;
@@ -42,10 +55,22 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
         if (uri != null) obsidianVm.onFolderPicked(uri)
     }
 
-    if (showReminder) ReminderDialog { showReminder = false }
+    // Переключатель «Ежедневное напоминание»: на Android 13+ сначала спрашиваем
+    // разрешение на уведомления и только потом пишем значение в реестр.
+    val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            moduleWarning = vm.setModuleValue(Module11.number, Module11.dailyReminder, true).warningText(lang)
+        } else {
+            moduleWarning = lang.t(
+                "Notification permission denied — the reminder was not turned on.",
+                "Нет разрешения на уведомления — напоминание не включено."
+            )
+        }
+    }
+
     if (confirmDemo) {
         ConfirmDialog(
-            lang.t("> DEMO_DATA?", "> ДЕМО_ДАННЫЕ?"),
+            lang.t("Add demo data?", "Добавить демо-данные?"),
             lang.t(
                 "Adds demo tasks, calendar history and progress. Works only on a fresh profile.",
                 "Добавляет демо-задачи, историю календаря и прогресс. Работает только на чистом профиле."
@@ -60,58 +85,59 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Text("# ${lang.t("SETTINGS", "НАСТРОЙКИ")}",
-                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary)
+            Text("${lang.t("Settings", "Настройки")}",
+                modifier = Modifier.padding(horizontal = 4.dp),
+                style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         }
 
-        // ---------- Язык ----------
+        // ---------- Модуль 11 (schema-driven) ----------
         item {
-            Panel {
-                Text("# ${lang.t("LANGUAGE", "ЯЗЫК")}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text(
-                    lang.t(
-                        "> interface language: English / Русский",
-                        "> язык интерфейса: English / Русский"
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                OutlinedButton(
-                    onClick = { vm.setLanguage(lang.next()) },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                ) {
-                    Text("[ ${lang.t("LANGUAGE", "ЯЗЫК")}: ${lang.displayName} ]")
+            ModuleSettingsPanel(
+                vm = vm,
+                module = Module11,
+                enabled = moduleState.isEnabled(Module11.number),
+                revision = moduleState.revision,
+                warning = moduleWarning,
+                onEnabledChange = { want ->
+                    moduleWarning = vm.setModuleEnabled(Module11.number, want).warningText(lang)
+                },
+                onToggle = { descriptor, want ->
+                    val notificationsOff = want && !NotificationManagerCompat.from(ctx).areNotificationsEnabled()
+                    val needPermission = want &&
+                        Build.VERSION.SDK_INT >= 33 &&
+                        ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) !=
+                            PackageManager.PERMISSION_GRANTED
+                    when {
+                        notificationsOff -> moduleWarning = lang.t(
+                            "Notifications are disabled in system settings. Turn them on to use reminders.",
+                            "Уведомления выключены в системе. Включите их, чтобы пользоваться напоминанием."
+                        )
+                        needPermission -> notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        else -> moduleWarning = vm.setModuleValue(Module11.number, descriptor, want).warningText(lang)
+                    }
                 }
-                Text(
-                    lang.t(
-                        "> tap to switch to English / Русский",
-                        "> нажми, чтобы переключить язык (English / Русский)"
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            )
         }
 
         // ---------- Оформление ----------
         item {
-            Panel {
-                Text("# ${lang.t("APPEARANCE", "ОФОРМЛЕНИЕ")}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text("${lang.t("PERFECT_DAYS", "ИДЕАЛЬНЫХ_ДНЕЙ")}: ${p.perfectDays}", style = MaterialTheme.typography.bodySmall)
+            Panel(shape = GroupShape) {
+                Text("${lang.t("Appearance", "Оформление")}", style = MaterialTheme.typography.titleMedium)
+                Text("${lang.t("Perfect days", "Идеальных дней")}: ${p.perfectDays}", style = MaterialTheme.typography.bodySmall)
                 val active = state.themes.firstOrNull { it.id == p.activeTheme } ?: state.themes.first()
                 ChoiceGrid(
                     options = state.themes, selected = active, columns = 3,
-                    label = { it.id },
+                    label = { prettyThemeId(it.id) },
                     color = { themeColor(it.id) },
                     glyph = { if (it.unlocked) null else com.example.app11.data.Glyph.LOCK },
                     onPick = { vm.setTheme(it.id) }          // если закрыта, ViewModel покажет [LOCKED]
                 )
                 state.themes.filter { !it.unlocked }.forEach {
+                    val days = it.needDays
                     Text(
                         lang.t(
-                            "> ${it.id}: need ${it.needDays} perfect day(s)",
-                            "> ${it.id}: нужно ${it.needDays} идеальных дн."
+                            "${prettyThemeId(it.id)} unlocks after $days perfect ${if (days == 1) "day" else "days"}",
+                            "${prettyThemeId(it.id)} откроется после $days ${if (days == 1) "идеального дня" else "идеальных дней"}"
                         ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -119,56 +145,37 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
                 }
                 Text(
                     lang.t(
-                        "> perfect day = all tasks done, at least ${GameRules.PERFECT_DAY_MIN_TASKS} tasks",
-                        "> идеальный день = все задачи выполнены, минимум ${GameRules.PERFECT_DAY_MIN_TASKS} задачи"
+                        "Perfect day: all tasks done, at least ${GameRules.PERFECT_DAY_MIN_TASKS} tasks",
+                        "Идеальный день: все задачи выполнены, минимум ${GameRules.PERFECT_DAY_MIN_TASKS} задач"
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-            }
-        }
-
-        // ---------- Напоминание ----------
-        item {
-            Panel {
-                Text("# ${lang.t("REMINDERS", "НАПОМИНАНИЯ")}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text(
-                    lang.t(
-                        "> one notification a day at the chosen time",
-                        "> одно уведомление в день в выбранное время"
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                OutlinedButton(
-                    onClick = { showReminder = true },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                ) { Text("[ ${lang.t("DAILY REMINDER", "ЕЖЕДНЕВНОЕ НАПОМИНАНИЕ")} ]") }
             }
         }
 
         // ---------- Данные ----------
         item {
-            Panel {
-                Text("# ${lang.t("DATA", "ДАННЫЕ")}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Panel(shape = GroupShape) {
+                Text("${lang.t("Data", "Данные")}", style = MaterialTheme.typography.titleMedium)
                 Text(
                     lang.t(
-                        "> vacuum, compress the database and clean the cache",
-                        "> сжать базу данных, заархивировать её и очистить кэш"
+                        "Vacuum, compress the database and clean the cache",
+                        "Сжать базу данных, заархивировать её и очистить кэш"
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                OutlinedButton(
+                AppOutlinedButton(
                     onClick = { vm.optimizeStorage() },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                ) { Text("[ ${lang.t("OPTIMIZE STORAGE", "ОПТИМИЗИРОВАТЬ ПАМЯТЬ")} ]") }
-                OutlinedButton(
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(lang.t("Optimize storage", "Оптимизировать память")) }
+                AppOutlinedButton(
                     onClick = { confirmDemo = true },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                ) { Text("[ ${lang.t("DEMO DATA", "ДЕМО-ДАННЫЕ")} ]") }
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(lang.t("Demo data", "Демо-данные")) }
                 Text(
-                    lang.t("> demo works only on a clean profile", "> демо работает только на чистом профиле"),
+                    lang.t("Demo data can only be added to a clean profile.", "Демо-данные можно добавить только на чистом профиле."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -177,12 +184,12 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
 
         // ---------- Obsidian ----------
         item {
-            Panel {
-                Text("# ${lang.t("OBSIDIAN", "OBSIDIAN")}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Panel(shape = GroupShape) {
+                Text("${lang.t("Obsidian", "Obsidian")}", style = MaterialTheme.typography.titleMedium)
                 Text(
                     lang.t(
-                        "> import notes (.md) from your vault folder via the system folder picker",
-                        "> импорт заметок (.md) из папки хранилища через системный выбор папки"
+                        "Import notes (.md) from your vault folder via the system folder picker",
+                        "Импорт заметок (.md) из папки хранилища через системный выбор папки"
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -193,8 +200,8 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
 
         // ---------- О приложении ----------
         item {
-            Panel {
-                Text("# ${lang.t("ABOUT", "О ПРИЛОЖЕНИИ")}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Panel(shape = GroupShape) {
+                Text("${lang.t("About", "О приложении")}", style = MaterialTheme.typography.titleMedium)
                 Text(
                     lang.t(
                         "11 — offline daily-task tracker with a game layer.",
@@ -234,50 +241,54 @@ private fun ObsidianImportActions(
     val label = state.folderLabel
     if (label != null) {
         Text(
-            "> ${lang.t("folder", "папка")}: $label",
+            "${lang.t("Folder", "Папка")}: $label",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
-    OutlinedButton(
+    AppOutlinedButton(
         onClick = onPickFolder,
         enabled = !state.importing,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-    ) { Text("[ ${lang.t("CHOOSE OBSIDIAN FOLDER", "ВЫБРАТЬ ПАПКУ OBSIDIAN")} ]") }
+        modifier = Modifier.fillMaxWidth()
+    ) { Text(lang.t("Choose Obsidian folder", "Выбрать папку Obsidian")) }
 
     if (label != null) {
-        OutlinedButton(
+        AppOutlinedButton(
             onClick = { vm.importSaved() },
             enabled = !state.importing,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-        ) { Text("[ ${lang.t("IMPORT NOTES", "ИМПОРТ ЗАМЕТОК")} ]") }
+            modifier = Modifier.fillMaxWidth()
+        ) { Text(lang.t("Import notes", "Импорт заметок")) }
     }
 
-    when {
-        state.importing -> Text(
-            lang.t("> importing notes...", "> импорт заметок..."),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        state.error != null -> Text(
-            "[ERROR]: ${state.error}",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error
-        )
-        state.importedCount != null -> {
-            Text(
-                lang.t(
-                    "> imported notes: ${state.importedCount}",
-                    "> импортировано заметок: ${state.importedCount}"
-                ),
-                style = MaterialTheme.typography.bodySmall
+    AnimatedVisibility(
+        visible = state.importing || state.error != null || state.importedCount != null
+    ) {
+        when {
+            state.importing -> Text(
+                lang.t("Importing notes...", "Импорт заметок..."),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            state.titles.forEach { title ->
+            state.error != null -> Text(
+                state.error,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
+            state.importedCount != null -> {
                 Text(
-                    "  • $title",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    lang.t(
+                        "Imported notes: ${state.importedCount}",
+                        "Импортировано заметок: ${state.importedCount}"
+                    ),
+                    style = MaterialTheme.typography.bodySmall
                 )
+                state.titles.forEach { title ->
+                    Text(
+                        "  • $title",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
     }

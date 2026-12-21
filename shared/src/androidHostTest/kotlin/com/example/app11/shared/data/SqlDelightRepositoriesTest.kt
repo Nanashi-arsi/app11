@@ -12,6 +12,7 @@ import com.example.app11.shared.domain.model.Challenge
 import com.example.app11.shared.domain.model.DailyTask
 import com.example.app11.shared.domain.model.DayLog
 import com.example.app11.shared.domain.model.Lang
+import com.example.app11.shared.domain.model.SevenWhySession
 import com.example.app11.shared.domain.model.TaskType
 import com.example.app11.shared.domain.model.TreeBranch
 import com.example.app11.shared.domain.model.UnfinishedTask
@@ -26,6 +27,7 @@ import com.example.app11.shared.domain.usecase.InitializeGameUseCase
 import com.example.app11.shared.domain.usecase.LogDayUseCase
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 import kotlin.test.AfterTest
@@ -124,13 +126,33 @@ class SqlDelightRepositoriesTest {
         assertEquals(loaded, profile.observeProgress().first())
 
         // Внешность: сохраняется и помечается как выбранная; остальные поля не теряются
-        profile.setAppearance(Appearance(gender = "female", hairStyle = 4, accessory = 2, outfitColor = 0xFF445566))
+        profile.setAppearance(
+            Appearance(
+                gender = "female", hairStyle = 4, accessory = 2, outfitColor = 0xFF445566,
+                avatarFrameShape = "hexagon", avatarFrameStyle = "double",
+                avatarGlowColor = "amber", avatarTitleId = "novice"
+            )
+        )
         val afterAppearance = profile.getProgress()!!
         assertTrue(afterAppearance.avatarChosen)
         assertEquals(4, afterAppearance.hairStyle)
         assertEquals(2, afterAppearance.accessory)
         assertEquals(0xFF445566, afterAppearance.outfitColor)
         assertEquals(5120, afterAppearance.totalXp)
+        assertEquals("hexagon", afterAppearance.avatarFrameShape)
+        assertEquals("double", afterAppearance.avatarFrameStyle)
+        assertEquals("amber", afterAppearance.avatarGlowColor)
+        assertEquals("novice", afterAppearance.avatarTitleId)
+
+        // Неизвестные id рамки и свечения заменяются дефолтами при сохранении
+        profile.setAppearance(Appearance(avatarFrameShape = "star", avatarGlowColor = "neon"))
+        val fallback = profile.getProgress()!!
+        assertEquals("circle", fallback.avatarFrameShape)
+        assertEquals("primary", fallback.avatarGlowColor)
+
+        // Закрытый титул (legend при level 7 / rebirths 2) не сохраняется
+        profile.setAppearance(Appearance(avatarTitleId = "legend"))
+        assertEquals("novice", profile.getProgress()!!.avatarTitleId)
 
         // MBTI: меняется только из списка
         profile.setMbti("INVALID")
@@ -147,6 +169,28 @@ class SqlDelightRepositoriesTest {
         assertEquals(5_000L, profile.getProgress()!!.buffExpiryTime)
         profile.clearExpiredBuff(now = 5_000L)
         assertEquals(0L, profile.getProgress()!!.buffExpiryTime)
+    }
+
+    @Test
+    fun avatarStarColorRoundTripAndFallback() = runTest {
+        profile.saveProgress(UserProgress(avatarStarColor = "gold"))
+        assertEquals("gold", profile.getProgress()!!.avatarStarColor)
+
+        profile.setAvatarStarColor("cyan")
+        assertEquals("cyan", profile.getProgress()!!.avatarStarColor)
+
+        // Неизвестный id заменяется дефолтным при сохранении
+        profile.setAvatarStarColor("neon")
+        assertEquals("white", profile.getProgress()!!.avatarStarColor)
+
+        // Внешность приходит со своим цветом звезды и сохраняется
+        profile.setAppearance(Appearance(avatarStarColor = "purple"))
+        assertEquals("purple", profile.getProgress()!!.avatarStarColor)
+
+        // Обычная запись строки (upsert) тоже не теряет поле
+        profile.saveProgress(profile.getProgress()!!.copy(avatarStarColor = "red"))
+        assertEquals("red", profile.getProgress()!!.avatarStarColor)
+        assertEquals(profile.getProgress(), profile.observeProgress().first())
     }
 
     @Test
@@ -468,7 +512,7 @@ class SqlDelightRepositoriesTest {
 
         // Отметки до старта и после — по одной в день; на 30-й день челлендж завершается
         val beforeStart = LocalDate(2026, 11, 30)
-        assertTrue(checkIn(beforeStart, now = 3000L).note!!.contains("ERROR"))
+        assertEquals("Challenge has not started yet", checkIn(beforeStart, now = 3000L).note)
         for (day in 2..30) {
             val d = LocalDate(2026, 12, day)
             checkIn(d, now = 10_000L + day)
@@ -480,6 +524,36 @@ class SqlDelightRepositoriesTest {
         assertTrue(p.totalXp >= GameRules.challengeReward(30))
         assertEquals(30, tree.getBranch(Branch.SPORT.name)!!.tasksDone)
         assertEquals("2026-12-30", challenges.lastChallengeCheckDate())
+    }
+
+    @Test
+    fun sevenWhySessionsRoundTripOverSqlDelight() {
+        val sevenWhy = SqlDelightSevenWhyRepository(db)
+        val answers = listOf(
+            "не выспался", "кавычки \"и\" перенос\nстроки",
+            "ответ 3", "ответ 4", "ответ 5", "ответ 6", "ответ 7"
+        )
+        val session = SevenWhySession(
+            id = "sw-1",
+            question = "Почему опаздываю?",
+            answers = answers,
+            conclusion = "Вывод",
+            createdAt = Instant.fromEpochMilliseconds(1_800_000_000_000L)
+        )
+
+        sevenWhy.create(session)
+        assertEquals(session, sevenWhy.get("sw-1"))
+        assertEquals(listOf(session), sevenWhy.list())
+
+        // Черновик перезаписывается (INSERT OR REPLACE), вопрос и вывод меняются
+        val draft = session.copy(conclusion = null, answers = answers.toMutableList().also { it[0] = "" }.toList())
+        sevenWhy.create(draft)
+        assertEquals(draft, sevenWhy.get("sw-1"))
+        assertEquals(1, sevenWhy.list().size)
+
+        sevenWhy.delete("sw-1")
+        assertNull(sevenWhy.get("sw-1"))
+        assertTrue(sevenWhy.list().isEmpty())
     }
 
     private fun LocalDate.minusDays(n: Int): LocalDate =

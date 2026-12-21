@@ -10,7 +10,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** Каталог номер-модулей: все 9 номеров, модуль 11 реализован, остальные — заглушки. */
+/** Каталог номер-модулей: все 9 номеров, модули 7 и 11 реализованы, остальные — заглушки. */
 class ModuleCatalogTest {
 
     @Test
@@ -37,9 +37,23 @@ class ModuleCatalogTest {
     }
 
     @Test
+    fun module7_isImplementedAndEnabledByDefault() {
+        val module = ModuleCatalog.default()[7]
+        assertSame(Module7, module)
+        assertEquals(ModuleStatus.AVAILABLE, module.status)
+        assertTrue(module.isAvailable)
+        assertTrue(module.defaultEnabled)
+        assertTrue(module.settings.isEmpty())
+        assertEquals("7 whys", module.title.en)
+        assertEquals("7 почему", module.title.ru)
+        assertEquals("7 whys", Module7.title.resolve(Lang.EN))
+        assertEquals("7 почему", Module7.title.resolve(Lang.RU))
+    }
+
+    @Test
     fun otherNumbers_arePlaceholders() {
         val catalog = ModuleCatalog.default()
-        listOf(0, 1, 3, 5, 7, 8, 10, 20).forEach { number ->
+        listOf(0, 1, 3, 5, 8, 10, 20).forEach { number ->
             val module = catalog[number]
             assertEquals(ModuleStatus.PLANNED, module.status, "number=$number")
             assertFalse(module.isAvailable, "number=$number")
@@ -55,6 +69,17 @@ class ModuleCatalogTest {
     fun titlesAndDescriptions_areLocalized() {
         assertEquals("11 · Daily tracker", Module11.title.resolve(Lang.EN))
         assertEquals("11 · Ежедневник", Module11.title.resolve(Lang.RU))
+
+        assertEquals("7 whys", Module7.title.resolve(Lang.EN))
+        assertEquals("7 почему", Module7.title.resolve(Lang.RU))
+        assertEquals(
+            "Ask a question, answer it seven times in a row and draw a conclusion — that's how the real cause of a problem shows itself.",
+            Module7.description.resolve(Lang.EN)
+        )
+        assertEquals(
+            "Задай вопрос, ответь на него семь раз подряд и сделай вывод — так видно настоящая причина проблемы.",
+            Module7.description.resolve(Lang.RU)
+        )
 
         val placeholder = PlannedNumberModule(0)
         assertEquals(
@@ -116,6 +141,7 @@ class ModuleCatalogTest {
     @Test
     fun plannedModule_rejectsForeignNumbers() {
         assertFailsWith<IllegalArgumentException> { PlannedNumberModule(2) }
+        assertFailsWith<IllegalArgumentException> { PlannedNumberModule(7) }
         assertFailsWith<IllegalArgumentException> { PlannedNumberModule(11) }
         assertFailsWith<IllegalArgumentException> { PlannedNumberModule(99) }
     }

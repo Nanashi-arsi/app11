@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -13,28 +12,26 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.app11.data.Branch
 import com.example.app11.data.DailyTask
 import com.example.app11.data.Glyph
 import com.example.app11.data.UnfinishedTask
 import com.example.app11.i18n.LocalLang
 import com.example.app11.i18n.localizedTitle
+import com.example.app11.ui.theme.AppShapes
+import com.example.app11.ui.theme.AppSpacing
 import com.example.app11.viewmodel.AlbumViewModel
 import com.example.app11.viewmodel.GameUiState
 import com.example.app11.viewmodel.GameViewModel
 
-private val Sq = RoundedCornerShape(4.dp)
+private val Sq = AppShapes.large
 
 /**
  * Первая вкладка: «Планы».
  *
- * Сверху — Obsidian-хранилище дейликов: каждая активная задача автоматически
- * становится заметкой (название, описание, ветвь, тип, время), а выполненная
- * сразу исчезает из хранилища. Рядом кнопка «Невыполненные»: туда при смене дня
- * попадают задачи, которые так и остались без галочки.
- *
- * Ниже — доски-альбомы со связанными карточками на бесконечном поле.
+ * Сверху — хранилище дейликов: активные задачи дня и очередь показаны как
+ * заметки, выполненные исчезают из списка. Ниже — доски-альбомы со
+ * связанными карточками на бесконечном поле.
  */
 @Composable
 fun PlansScreen(state: GameUiState, gameVm: GameViewModel, albumVm: AlbumViewModel) {
@@ -55,46 +52,32 @@ private fun PlanHeader(state: GameUiState, vm: GameViewModel) {
         )
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        // ---------- Obsidian-хранилище дейликов ----------
-        SectionTitle(lang.t("DAILY_VAULT", "ХРАНИЛИЩЕ_ДЕЙЛИКОВ"))
-        Text(
-            lang.t(
-                "> Obsidian-style notes auto-synced from dailies: new tasks appear here, completed ones leave",
-                "> заметки в духе Obsidian сами синхронизируются с дейликами: новые появляются здесь, выполненные исчезают"
-            ),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+        // ---------- Хранилище дейликов ----------
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(Modifier.weight(1f)) {
+                SectionTitle(lang.t("Daily vault", "Хранилище дейликов"))
+            }
+            if (state.unfinishedTasks.isNotEmpty()) {
+                IconButton(onClick = { showUnfinished = true }) {
+                    GlyphIcon(
+                        Glyph.CALENDAR, sizeDp = 20.dp, tint = ErrorRed,
+                        contentDescription = lang.t("Unfinished tasks", "Невыполненные задачи")
+                    )
+                }
+            }
+        }
         DailyVault(state)
 
-        // ---------- Кнопка невыполненных задач ----------
-        val missed = state.unfinishedTasks.size
-        OutlinedButton(
-            onClick = { showUnfinished = true },
-            shape = Sq,
-            colors = ButtonDefaults.outlinedButtonColors(
-                contentColor = if (missed > 0) ErrorRed else MaterialTheme.colorScheme.onSurface
-            ),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-        ) {
-            GlyphIcon(
-                Glyph.CALENDAR, sizeDp = 18.dp,
-                tint = if (missed > 0) ErrorRed else MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                if (missed > 0) lang.t("[ UNFINISHED TASKS: $missed ]", "[ НЕВЫПОЛНЕННЫЕ ЗАДАЧИ: $missed ]")
-                else lang.t("[ UNFINISHED TASKS ]", "[ НЕВЫПОЛНЕННЫЕ ЗАДАЧИ ]")
-            )
-        }
-
         Spacer(Modifier.height(4.dp))
-        SectionTitle(lang.t("BOARDS", "ДОСКИ"))
+        SectionTitle(lang.t("Boards", "Доски"))
         Text(
             lang.t(
-                "> cards, notes and links on an infinite field. tap a board to open it",
-                "> карточки, заметки и связи на бесконечном поле. нажми на доску, чтобы открыть её"
+                "Cards, notes and links on an infinite field",
+                "Карточки, заметки и связи на бесконечном поле"
             ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -113,6 +96,7 @@ private fun DailyVault(state: GameUiState) {
     val active = state.todayTasks.filter { !it.isDone }
     val upcoming = state.upcomingTasks
     val notes = active + upcoming
+    val done = state.todayTasks.count { it.isDone }
     var openNote by remember { mutableStateOf<DailyTask?>(null) }
 
     openNote?.let { task ->
@@ -123,28 +107,22 @@ private fun DailyVault(state: GameUiState) {
         )
     }
 
-    Panel(borderColor = MaterialTheme.colorScheme.primary) {
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            GlyphIcon(Glyph.NOTE, sizeDp = 18.dp, tint = MaterialTheme.colorScheme.primary)
+    Panel(padding = 16.dp) {
+        if (notes.isNotEmpty() || done > 0) {
             Text(
                 lang.t(
-                    "SYNCED_NOTES: ${notes.size}  |  DONE_AND_REMOVED: ${state.todayTasks.count { it.isDone }}",
-                    "ЗАМЕТОК_СИНХРОНИЗИРОВАНО: ${notes.size}  |  ВЫПОЛНЕНО_И_УДАЛЕНО: ${state.todayTasks.count { it.isDone }}"
+                    "${notes.size} active · $done completed",
+                    "${notes.size} активных · $done выполнено"
                 ),
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        if (notes.isEmpty()) {
+        if (notes.isEmpty() && done == 0) {
             Text(
                 lang.t(
-                    "> vault is empty: no active dailies. create a task on the Character tab",
-                    "> хранилище пусто: активных дейликов нет. создай задачу во вкладке «Персонаж»"
+                    "Vault is empty: no active dailies. Create a task in Today",
+                    "Хранилище пусто: активных дейликов нет. Создай задачу во вкладке «Сегодня»"
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -165,53 +143,47 @@ private fun DailyVault(state: GameUiState) {
 private fun DailyNoteRow(task: DailyTask, queued: Boolean, onClick: () -> Unit) {
     val lang = LocalLang.current
     val color = taskColor(task.type)
-    Column(
+    Row(
         Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceVariant, Sq)
-            .border(1.dp, if (queued) MaterialTheme.colorScheme.outline else color.copy(alpha = 0.7f), Sq)
+            .heightIn(min = 48.dp)
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)
     ) {
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        GlyphIcon(Glyph.NOTE, sizeDp = 20.dp, tint = if (queued) MaterialTheme.colorScheme.outline else color)
+        Column(
+            Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            GlyphIcon(Glyph.NOTE, sizeDp = 16.dp, tint = if (queued) MaterialTheme.colorScheme.outline else color)
             Text(
                 task.title,
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                if (queued) lang.t("QUEUED", "В ОЧЕРЕДИ")
-                else "#${task.branch.localizedTitle(lang)}",
-                style = MaterialTheme.typography.labelSmall,
-                color = if (queued) MaterialTheme.colorScheme.onSurfaceVariant else branchColor(task.branch),
-                fontWeight = FontWeight.Bold,
-                maxLines = 1
-            )
-        }
-        Text(
-            lang.t(
-                "> ${task.type.localizedTitle(lang)} | ${task.minutes} MIN | starts ${task.startDate}",
-                "> ${task.type.localizedTitle(lang)} | ${task.minutes} МИН | старт ${task.startDate}"
-            ),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        if (task.note.isNotBlank()) {
-            Text(
-                task.note,
+                if (queued) lang.t(
+                    "${task.type.localizedTitle(lang)} | ${task.minutes} min | starts ${task.startDate}",
+                    "${task.type.localizedTitle(lang)} | ${task.minutes} мин | старт ${task.startDate}"
+                ) else lang.t(
+                    "${task.type.localizedTitle(lang)} | ${task.minutes} min",
+                    "${task.type.localizedTitle(lang)} | ${task.minutes} мин"
+                ),
                 style = MaterialTheme.typography.bodySmall,
-                maxLines = 2,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            if (task.note.isNotBlank()) {
+                Text(
+                    task.note,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
@@ -222,10 +194,10 @@ private fun DailyNoteDialog(task: DailyTask, queued: Boolean, onDismiss: () -> U
     val lang = LocalLang.current
     val color = taskColor(task.type)
     ConsoleDialog(
-        title = "> ${task.title}",
+        title = task.title,
         onDismiss = onDismiss,
         footer = {
-            TextButton(onClick = onDismiss) { Text(lang.t("[ CLOSE ]", "[ ЗАКРЫТЬ ]")) }
+            TextButton(onClick = onDismiss) { Text(lang.t("Close", "Закрыть")) }
         }
     ) {
         Row(
@@ -234,36 +206,35 @@ private fun DailyNoteDialog(task: DailyTask, queued: Boolean, onDismiss: () -> U
         ) {
             GlyphIcon(task.branch.glyph, sizeDp = 18.dp, tint = branchColor(task.branch))
             Text(
-                lang.t("BRANCH", "ВЕТВЬ") + ": " + task.branch.localizedTitle(lang),
+                lang.t("Branch", "Ветвь") + ": " + task.branch.localizedTitle(lang),
                 color = branchColor(task.branch), fontWeight = FontWeight.Bold
             )
         }
         Text(
             lang.t(
-                "${task.type.localizedTitle(lang)} | difficulty ${task.difficulty}/10 | ${task.minutes} MIN",
-                "${task.type.localizedTitle(lang)} | сложность ${task.difficulty}/10 | ${task.minutes} МИН"
+                "${task.type.localizedTitle(lang)} | difficulty ${task.difficulty}/10 | ${task.minutes} min",
+                "${task.type.localizedTitle(lang)} | сложность ${task.difficulty}/10 | ${task.minutes} мин"
             ),
-            color = color,
-            fontWeight = FontWeight.Bold
+            color = color
         )
         Text(
             if (queued) lang.t(
-                "> queued daily: becomes active on ${task.startDate}",
-                "> дейлик в очереди: станет активным ${task.startDate}"
+                "Queued daily: becomes active on ${task.startDate}",
+                "Дейлик в очереди: станет активным ${task.startDate}"
             ) else lang.t(
-                "> auto-synced with dailies. Complete it on the Character tab and it leaves the vault.",
-                "> синхронизировано с дейликами. Выполни его во вкладке «Персонаж» — и заметка исчезнет из хранилища."
+                "Complete it in Today and it leaves the vault.",
+                "Выполни его во вкладке «Сегодня» — и заметка исчезнет из хранилища."
             ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
-            lang.t("NOTE", "ЗАМЕТКА"),
+            lang.t("Note", "Заметка"),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary
         )
         Text(
-            if (task.note.isBlank()) lang.t("> no description", "> описания нет") else task.note,
+            if (task.note.isBlank()) lang.t("No description", "Описания нет") else task.note,
             style = MaterialTheme.typography.bodyMedium
         )
     }
@@ -283,7 +254,7 @@ private fun UnfinishedDialog(
 
     pendingDelete?.let { u ->
         ConfirmDialog(
-            lang.t("> DELETE_UNFINISHED?", "> УДАЛИТЬ_НЕВЫПОЛНЕННУЮ?"),
+            lang.t("Delete unfinished?", "Удалить невыполненную?"),
             u.title,
             onYes = { onDelete(u); pendingDelete = null },
             onNo = { pendingDelete = null }
@@ -291,7 +262,7 @@ private fun UnfinishedDialog(
     }
     if (confirmClear) {
         ConfirmDialog(
-            lang.t("> CLEAR_UNFINISHED?", "> ОЧИСТИТЬ_НЕВЫПОЛНЕННЫЕ?"),
+            lang.t("Clear unfinished?", "Очистить невыполненные?"),
             lang.t(
                 "All ${tasks.size} archived tasks will be deleted. This cannot be undone.",
                 "Все архивные задачи (${tasks.size}) будут удалены. Это действие нельзя отменить."
@@ -302,21 +273,21 @@ private fun UnfinishedDialog(
     }
 
     ConsoleDialog(
-        title = lang.t("> UNFINISHED_TASKS", "> НЕВЫПОЛНЕННЫЕ_ЗАДАЧИ"),
+        title = lang.t("Unfinished tasks", "Невыполненные задачи"),
         onDismiss = onDismiss,
         footer = {
             if (tasks.isNotEmpty()) {
                 TextButton(onClick = { confirmClear = true }) {
-                    Text(lang.t("[ CLEAR ALL ]", "[ ОЧИСТИТЬ ВСЁ ]"), color = ErrorRed)
+                    Text(lang.t("Clear all", "Очистить всё"), color = ErrorRed)
                 }
             }
-            TextButton(onClick = onDismiss) { Text(lang.t("[ CLOSE ]", "[ ЗАКРЫТЬ ]")) }
+            TextButton(onClick = onDismiss) { Text(lang.t("Close", "Закрыть")) }
         }
     ) {
         Text(
             lang.t(
-                "> tasks that stayed unchecked when the day changed. Dailies themselves keep running.",
-                "> задачи, которые остались без галочки при смене дня. Сами дейлики продолжают идти."
+                "Tasks that stayed unchecked when the day changed. Dailies themselves keep running.",
+                "Задачи, которые остались без галочки при смене дня. Сами дейлики продолжают идти."
             ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -324,8 +295,8 @@ private fun UnfinishedDialog(
         if (tasks.isEmpty()) {
             Text(
                 lang.t(
-                    "> archive is empty. nothing was missed",
-                    "> архив пуст. пропущенных задач нет"
+                    "Archive is empty. Nothing was missed",
+                    "Архив пуст. Пропущенных задач нет"
                 ),
                 style = MaterialTheme.typography.bodyMedium
             )
@@ -340,35 +311,33 @@ private fun UnfinishedDialog(
 @Composable
 private fun UnfinishedRow(u: UnfinishedTask, onDelete: () -> Unit) {
     val lang = LocalLang.current
-    val color = taskColor(u.type)
     Row(
         Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surfaceVariant, Sq)
-            .border(1.dp, color.copy(alpha = 0.6f), Sq)
+            .border(1.dp, MaterialTheme.colorScheme.outline, Sq)
             .padding(start = 10.dp, top = 8.dp, bottom = 8.dp, end = 2.dp),
         verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
             Text(
-                lang.t("MISSED: ${u.missedDate}", "ПРОПУЩЕНО: ${u.missedDate}"),
+                lang.t("Missed: ${u.missedDate}", "Пропущено: ${u.missedDate}"),
                 style = MaterialTheme.typography.labelSmall,
-                color = ErrorRed,
-                fontWeight = FontWeight.Bold
+                color = ErrorRed
             )
-            Text(u.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(u.title, style = MaterialTheme.typography.titleSmall)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                GlyphIcon(u.branch.glyph, sizeDp = 14.dp, tint = branchColor(u.branch))
+                GlyphIcon(u.branch.glyph, sizeDp = 16.dp, tint = branchColor(u.branch))
                 Text(
                     lang.t(
                         "${u.branch.localizedTitle(lang)} | ${u.type.localizedTitle(lang)} | " +
-                                "difficulty ${u.difficulty}/10 | ${u.minutes} MIN",
+                                "difficulty ${u.difficulty}/10 | ${u.minutes} min",
                         "${u.branch.localizedTitle(lang)} | ${u.type.localizedTitle(lang)} | " +
-                                "сложность ${u.difficulty}/10 | ${u.minutes} МИН"
+                                "сложность ${u.difficulty}/10 | ${u.minutes} мин"
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -381,7 +350,7 @@ private fun UnfinishedRow(u: UnfinishedTask, onDelete: () -> Unit) {
         }
         IconButton(onClick = onDelete) {
             GlyphIcon(
-                Glyph.TRASH, sizeDp = 18.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                Glyph.TRASH, sizeDp = 20.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 contentDescription = lang.t("delete archived task", "удалить архивную задачу")
             )
         }

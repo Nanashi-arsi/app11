@@ -16,7 +16,7 @@ import com.example.app11.viewmodel.GameViewModel
 import com.example.app11.viewmodel.ObsidianImportViewModel
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 import org.koin.android.ext.koin.androidContext
-import org.koin.androidx.viewmodel.dsl.viewModel
+import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 /**

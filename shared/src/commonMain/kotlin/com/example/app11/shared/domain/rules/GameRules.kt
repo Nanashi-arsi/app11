@@ -51,10 +51,17 @@ object GameRules {
     const val PERFECT_DAY_MIN_TASKS = 3      // «идеальный день» только если задач на день не меньше 3
                                              // (иначе его можно получить одной лёгкой задачей)
 
+    // --- Рефлексия «7 почему» (модуль 7) ---
+    const val REFLECTION_XP = 70             // за завершённую сессию (7 × 10)
+
     // --- Темы оформления ---
     const val THEME_DEFAULT = "DEFAULT"
     const val THEME_MATRIX = "MATRIX"
     const val THEME_AMBER = "AMBER"
+    const val THEME_OCEAN = "OCEAN"
+    const val THEME_SUNSET = "SUNSET"
+    const val THEME_MONO = "MONO"
+    const val THEME_FOREST = "FOREST"
 
     // --- Дерево (толщина и яркость веток) ---
     const val BRANCH_MIN_WIDTH = 3f          // толщина пустой ветки (в dp)
@@ -207,7 +214,8 @@ object GameRules {
     }
 
     // ======================= ТЕМЫ: сколько «идеальных дней» нужно =======================
-    // DEFAULT — всегда открыта, MATRIX — за 1 идеальный день, AMBER — за 3.
+    // DEFAULT — всегда открыта, MATRIX — за 1 идеальный день, AMBER — за 3,
+    // OCEAN / SUNSET / MONO / FOREST — сразу (0 дней).
     fun themeUnlockDays(themeId: String): Int = when (themeId) {
         THEME_MATRIX -> 1
         THEME_AMBER -> 3
@@ -216,6 +224,63 @@ object GameRules {
 
     fun isThemeUnlocked(themeId: String, perfectDays: Int): Boolean =
         perfectDays >= themeUnlockDays(themeId)
+
+    // ======================= АВАТАР: РАМКА, СВЕЧЕНИЕ, ТИТУЛ =======================
+    // Идентификаторы валидны только из этих списков: неизвестные значения
+    // при чтении и записи заменяются дефолтными (см. normalize*).
+    val FRAME_SHAPES = listOf("circle", "rounded_square", "hexagon", "capsule")
+    const val FRAME_SHAPE_DEFAULT = "circle"
+    val FRAME_STYLES = listOf("thin", "double", "gradient", "level")
+    const val FRAME_STYLE_DEFAULT = "thin"
+    val GLOW_COLORS = listOf("primary", "amber", "green", "purple", "none")
+    const val GLOW_COLOR_DEFAULT = "primary"
+    val AVATAR_TITLES = listOf("novice", "seeker", "master", "legend")
+    const val AVATAR_TITLE_DEFAULT = "novice"
+    // Цвет звезды аватара — отдельный от темы интерфейса акцент (id -> ARGB-хекс)
+    val STAR_COLORS = listOf("white", "gold", "cyan", "orange", "purple", "green", "red")
+    const val STAR_COLOR_DEFAULT = "white"
+    val STAR_COLOR_HEX = mapOf(
+        "white" to 0xFFF2F1E9L,   // Pearl
+        "gold" to 0xFFF1CA78L,    // Gold
+        "cyan" to 0xFF83DCE9L,    // Ice
+        "orange" to 0xFFF3A36CL,  // Peach
+        "purple" to 0xFFBB9BEAL,  // Lavender
+        "green" to 0xFF78C9A0L,   // Mint
+        "red" to 0xFFE88089L      // Rose
+    )
+
+    fun normalizeFrameShape(id: String): String =
+        id.takeIf { it in FRAME_SHAPES } ?: FRAME_SHAPE_DEFAULT
+
+    fun normalizeFrameStyle(id: String): String =
+        id.takeIf { it in FRAME_STYLES } ?: FRAME_STYLE_DEFAULT
+
+    fun normalizeGlowColor(id: String): String =
+        id.takeIf { it in GLOW_COLORS } ?: GLOW_COLOR_DEFAULT
+
+    fun normalizeAvatarTitle(id: String): String =
+        id.takeIf { it in AVATAR_TITLES } ?: AVATAR_TITLE_DEFAULT
+
+    fun normalizeStarColor(id: String): String =
+        id.takeIf { it in STAR_COLORS } ?: STAR_COLOR_DEFAULT
+
+    /** ARGB-хекс цвета звезды: неизвестный id всегда превращается в дефолтный. */
+    fun starColorHex(id: String): Long =
+        STAR_COLOR_HEX[normalizeStarColor(id)] ?: STAR_COLOR_HEX.getValue(STAR_COLOR_DEFAULT)
+
+    /**
+     * Открытие титулов (правило намеренно простое): novice — всегда;
+     * seeker — уровень 5; master — уровень 10 или 1 перерождение;
+     * legend — уровень 20 или 3 перерождения. Неизвестный титул не открывается.
+     */
+    fun avatarTitleUnlocked(titleId: String, level: Int, rebirths: Int): Boolean =
+        when (titleId) {
+            "novice" -> true
+            "seeker" -> level >= 5
+            "master" -> level >= 10 || rebirths >= 1
+            "legend" -> level >= 20 || rebirths >= 3
+            else -> false
+        }
 
     // ======================= ДЕРЕВО: толщина и яркость ветки =======================
     // Пример: 0 задач → 3 dp, 10 задач → 9 dp, 30 задач → 16 dp (максимум)

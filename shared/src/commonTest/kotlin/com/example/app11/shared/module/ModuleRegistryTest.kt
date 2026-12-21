@@ -15,13 +15,14 @@ class ModuleRegistryTest {
         ModuleRegistry(ModuleCatalog.default(), store)
 
     @Test
-    fun defaults_onlyModule11Enabled() {
+    fun defaults_module7AndModule11Enabled() {
         val r = registry()
+        assertTrue(r.isEnabled(7))
         assertTrue(r.isEnabled(11))
-        listOf(0, 1, 3, 5, 7, 8, 10, 20).forEach { assertFalse(r.isEnabled(it), "number=$it") }
+        listOf(0, 1, 3, 5, 8, 10, 20).forEach { assertFalse(r.isEnabled(it), "number=$it") }
         assertFalse(r.isEnabled(2))
         assertFalse(r.isEnabled(99))
-        assertEquals(listOf(11), r.enabledModules().map { it.number })
+        assertEquals(listOf(7, 11), r.enabledModules().map { it.number })
     }
 
     @Test
@@ -30,29 +31,40 @@ class ModuleRegistryTest {
         val first = registry(store)
         assertEquals(ModuleUpdateResult.Ok, first.setEnabled(11, false))
         assertFalse(first.isEnabled(11))
-        assertTrue(first.enabledModules().isEmpty())
+        assertEquals(listOf(7), first.enabledModules().map { it.number }) // 7 остаётся включённым
         assertEquals(false, store.enabledState[11])
 
         val second = registry(store)
         assertFalse(second.isEnabled(11))
         assertEquals(ModuleUpdateResult.Ok, second.setEnabled(11, true))
         assertTrue(second.isEnabled(11))
-        assertEquals(listOf(11), second.enabledModules().map { it.number })
+        assertEquals(listOf(7, 11), second.enabledModules().map { it.number })
     }
 
     @Test
     fun plannedModules_cannotBeEnabled() {
         val store = InMemoryModuleStateStore()
-        store.enabledState[7] = true // даже если в хранилище осталось true от старой версии
+        store.enabledState[8] = true // даже если в хранилище осталось true от старой версии
         val r = registry(store)
-        assertFalse(r.isEnabled(7))
-        listOf(0, 1, 3, 5, 7, 8, 10, 20).forEach { number ->
+        assertFalse(r.isEnabled(8))
+        listOf(0, 1, 3, 5, 8, 10, 20).forEach { number ->
             assertEquals(ModuleUpdateResult.NotImplemented, r.setEnabled(number, true), "number=$number")
             assertFalse(r.isEnabled(number))
         }
         assertNull(store.enabledState[3])
         assertEquals(ModuleUpdateResult.UnknownModule, r.setEnabled(42, true))
         assertEquals(ModuleUpdateResult.UnknownModule, r.setEnabled(-1, false))
+    }
+
+    @Test
+    fun module7_canBeEnabledAndDisabled() {
+        val r = registry()
+        assertTrue(r.isEnabled(7), "по умолчанию включён")
+        assertEquals(ModuleUpdateResult.Ok, r.setEnabled(7, false))
+        assertFalse(r.isEnabled(7))
+        assertEquals(ModuleUpdateResult.Ok, r.setEnabled(7, true))
+        assertTrue(r.isEnabled(7))
+        assertEquals(listOf(7, 11), r.enabledModules().map { it.number })
     }
 
     @Test

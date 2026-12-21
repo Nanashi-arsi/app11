@@ -1,0 +1,21 @@
+-- Сессии рефлексии «7 почему» (модуль 7): вопрос, 7 ответов (JSON-массив) и вывод.
+CREATE TABLE seven_why_session (
+    id TEXT NOT NULL PRIMARY KEY,
+    question TEXT NOT NULL,
+    answers TEXT NOT NULL,
+    conclusion TEXT,
+    created_at TEXT NOT NULL
+);
+
+selectAll:
+SELECT * FROM seven_why_session ORDER BY created_at DESC, id;
+
+selectById:
+SELECT * FROM seven_why_session WHERE id = ?;
+
+insert:
+INSERT OR REPLACE INTO seven_why_session (id, question, answers, conclusion, created_at)
+VALUES (?, ?, ?, ?, ?);
+
+deleteById:
+DELETE FROM seven_why_session WHERE id = ?;

@@ -24,7 +24,7 @@ class RebirthUseCase(
         val p = profile.getProgress() ?: return@run GainResult()
         val need = GameRules.rebirthLevel(p.rebirths)
         if (p.level < need) return@run GainResult(
-            note = lang.t("[DENIED]: level $need required", "[DENIED]: нужен уровень $need")
+            note = lang.t("Level $need required", "Нужен уровень $need")
         )
 
         val updated = p.copy(

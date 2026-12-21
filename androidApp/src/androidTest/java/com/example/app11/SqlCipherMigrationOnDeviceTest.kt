@@ -46,9 +46,9 @@ import java.io.File
  *
  * Проверяется:
  *  - файл действительно зашифрован (нет заголовка plaintext SQLite);
- *  - существующая база v5 открывается без onUpgrade/onDowngrade, все данные целы;
- *  - старая база v1 мигрирует 1→5 через .sqm, данные целы, новые колонки/таблица архива есть;
- *  - свежая база создаётся сразу как v5.
+ *  - существующая база v5 открывается миграцией 5→8 (5.sqm, 6.sqm и 7.sqm), все данные целы;
+ *  - старая база v1 мигрирует 1→8 через .sqm, данные целы, новые колонки/таблица архива есть;
+ *  - свежая база создаётся сразу как v8.
  *
  * Запуск: .\gradlew.bat :androidApp:connectedDebugAndroidTest --console=plain
  * (или на устройстве: adb shell am instrument -w -e class com.example.app11.SqlCipherMigrationOnDeviceTest \
@@ -85,26 +85,26 @@ class SqlCipherMigrationOnDeviceTest {
     }
 
     @Test
-    fun encryptedRoomV5OpensWithoutMigrationAndKeepsAllData() {
+    fun encryptedRoomV5OpensMigratingToV8AndKeepsAllData() {
         createEncryptedLegacyDb(roomV5Ddl + roomV5Data + "PRAGMA user_version = 5")
         assertFileEncrypted()
 
         driver = factory.createDriver()
         val db = createApp11Database(driver!!)
 
-        assertEquals(5L, userVersion())
+        assertEquals(8L, userVersion())
         assertAllRoomV5DataIntact(db)
     }
 
     @Test
-    fun encryptedRoomV1MigratesToV5AndKeepsData() {
+    fun encryptedRoomV1MigratesToV8AndKeepsData() {
         createEncryptedLegacyDb(roomV1Ddl + roomV1Data + "PRAGMA user_version = 1")
         assertFileEncrypted()
 
         driver = factory.createDriver()
         val db = createApp11Database(driver!!)
 
-        assertEquals(5L, userVersion())
+        assertEquals(8L, userVersion())
         val profile = SqlDelightProfileRepository(db)
         val tasks = SqlDelightTaskRepository(db)
 
@@ -145,6 +145,8 @@ class SqlCipherMigrationOnDeviceTest {
         assertTrue(tableExists("unfinished_task"))
         assertTrue(indexExists("index_daily_task_startDate"))
         assertTrue(indexExists("index_unfinished_task_missedDate"))
+        // 5.sqm: таблица сессий рефлексии «7 почему» создана
+        assertTrue(tableExists("seven_why_session"))
         // Остальные таблицы не пострадали
         assertEquals("Курс", SqlDelightChallengeRepository(db).getActiveChallenge()?.title)
         assertEquals(1, SqlDelightAchievementRepository(db).countAchievements())
@@ -167,14 +169,14 @@ class SqlCipherMigrationOnDeviceTest {
     }
 
     @Test
-    fun freshEncryptedDatabaseIsCreatedAsV5() {
+    fun freshEncryptedDatabaseIsCreatedAsV8() {
         driver = factory.createDriver()
         val db = createApp11Database(driver!!)
 
-        assertEquals(5L, userVersion())
+        assertEquals(8L, userVersion())
         listOf(
             "user_progress", "daily_task", "challenge", "achievement", "tree_branch",
-            "day_log", "album", "album_card", "card_link", "unfinished_task"
+            "day_log", "album", "album_card", "card_link", "unfinished_task", "seven_why_session"
         ).forEach { assertTrue("нет таблицы $it", tableExists(it)) }
         assertNull(SqlDelightProfileRepository(db).getProgress())
         assertTrue(dbFile.exists())

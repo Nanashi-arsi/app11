@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Слой для тематических иконок Android 13+: системный цвет накладывается на альфу -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Те же четыре лепестка с диагональными зазорами, что и в foreground -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54 23 C58 30 63 42 54 48 C45 42 50 30 54 23 Z M54 85 C58 78 63 66 54 60 C45 66 50 78 54 85 Z M80 54 C75 51 66 49 60 54 C66 59 75 57 80 54 Z M28 54 C33 51 42 49 48 54 C42 59 33 57 28 54 Z" />
+</vector>

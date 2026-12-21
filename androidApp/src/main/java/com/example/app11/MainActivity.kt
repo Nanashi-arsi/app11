@@ -8,6 +8,8 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -21,8 +23,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import app.cash.sqldelight.db.SqlDriver
 import com.example.app11.data.Glyph
@@ -33,11 +35,15 @@ import com.example.app11.shared.db.AndroidSqlDelightDriverFactory
 import com.example.app11.shared.module.Module11
 import com.example.app11.shared.module.ModuleRegistry
 import com.example.app11.ui.*
+import com.example.app11.ui.theme.AppColors
+import com.example.app11.ui.theme.AppTheme
+import com.example.app11.ui.theme.appColorsFor
 import com.example.app11.viewmodel.AlbumViewModel
 import com.example.app11.viewmodel.GameUiState
 import com.example.app11.viewmodel.GameViewModel
 import com.example.app11.viewmodel.ObsidianImportViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -60,6 +66,8 @@ class MainActivity : ComponentActivity() {
     private var dbState by mutableStateOf(DbState.CHECKING)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Системный сплэш (Android 12+) и postSplashScreenTheme — строго до super.onCreate
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         // Тёмные системные панели под наш чёрный фон
         enableEdgeToEdge(
@@ -77,24 +85,43 @@ class MainActivity : ComponentActivity() {
             val fallbackLang = remember {
                 GlobalContext.get().get<ModuleRegistry>().language()
             }
-            when (dbState) {
-                // Пока идёт проверка — пустой тёмный экран (без белой вспышки)
-                DbState.CHECKING -> App11Theme(themeId = GameRules.THEME_DEFAULT) {
-                    Box(Modifier.fillMaxSize().background(Color(0xFF0A0A0A)))
-                }
-                // Вместо вылета показываем понятный экран с кнопкой сброса данных
-                DbState.ERROR -> CompositionLocalProvider(LocalLang provides fallbackLang) {
-                    App11Theme(themeId = GameRules.THEME_DEFAULT) {
-                        DbErrorScreen(onReset = { resetData() })
+            // Сплэш показывается один раз (~1 с) и плавно уходит, открывая основной экран
+            var showSplash by rememberSaveable { mutableStateOf(true) }
+            LaunchedEffect(Unit) {
+                delay(1000)
+                showSplash = false
+            }
+            Box(Modifier.fillMaxSize()) {
+                when (dbState) {
+                    // Пока идёт проверка — пустой тёмный экран (без белой вспышки)
+                    DbState.CHECKING -> AppTheme(themeId = GameRules.THEME_DEFAULT) {
+                        Box(Modifier.fillMaxSize().background(appBackgroundBrush()))
+                    }
+                    // Вместо вылета показываем понятный экран с кнопкой сброса данных
+                    DbState.ERROR -> CompositionLocalProvider(LocalLang provides fallbackLang) {
+                        AppTheme(themeId = GameRules.THEME_DEFAULT) {
+                            DbErrorScreen(onReset = { resetData() })
+                        }
+                    }
+                    DbState.OK -> {
+                        val state by gameVm.uiState.collectAsState()
+                        // Тема и язык берутся из состояния: переключил — всё перекрасилось/перевелось
+                        CompositionLocalProvider(LocalLang provides state.lang) {
+                            AppTheme(themeId = state.progress.activeTheme) {
+                                MainScaffold(state, gameVm, albumVm, obsidianVm)
+                            }
+                        }
                     }
                 }
-                DbState.OK -> {
-                    val state by gameVm.uiState.collectAsState()
-                    // Тема и язык берутся из состояния: переключил — всё перекрасилось/перевелось
-                    CompositionLocalProvider(LocalLang provides state.lang) {
-                        App11Theme(themeId = state.progress.activeTheme) {
-                            MainScaffold(state, gameVm, albumVm, obsidianVm)
-                        }
+                // Поверх всех состояний: тёмный фон, знак «11» и слоган; уходит fade-out'ом
+                AnimatedVisibility(
+                    visible = showSplash,
+                    enter = EnterTransition.None,
+                    exit = fadeOut(tween(350)),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    CompositionLocalProvider(LocalLang provides fallbackLang) {
+                        SplashScreen(Modifier.fillMaxSize())
                     }
                 }
             }
@@ -151,10 +178,10 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** Вкладки приложения. Вкладки модуля 11 скрываются, когда модуль выключен в ModuleRegistry. */
+/** Вкладки приложения. Экраны модуля 11 заменяются заглушкой, когда модуль выключен в ModuleRegistry. */
 private enum class MainTab(val glyph: Glyph, val labelEn: String, val labelRu: String) {
     PLANS(Glyph.PLANS, "Plans", "Планы"),
-    CHARACTER(Glyph.CHARACTER, "Character", "Персонаж"),
+    CHARACTER(Glyph.CHARACTER, "Today", "Сегодня"),
     SETTINGS(Glyph.SETTINGS, "Settings", "Настройки")
 }
 
@@ -166,19 +193,13 @@ fun MainScaffold(
     obsidianVm: ObsidianImportViewModel
 ) {
     val lang = LocalLang.current
-    // Вкладка запоминается по имени; стартуем с «Персонажа» (как раньше индекс 1).
+    // Вкладка запоминается по имени; стартуем с «Сегодня» (как раньше индекс 1).
     var tabName by rememberSaveable { mutableStateOf(MainTab.CHARACTER.name) }
     val moduleState by gameVm.moduleState.collectAsState()
     val module11Enabled = moduleState.isEnabled(Module11.number)
-    // Пока модуль 11 выключен, его вкладки скрыты; «Настройки» остаются, чтобы модуль
-    // можно было включить обратно.
-    val tabs = buildList {
-        if (module11Enabled) {
-            add(MainTab.PLANS)
-            add(MainTab.CHARACTER)
-        }
-        add(MainTab.SETTINGS)
-    }
+    // Все три вкладки видны всегда: пока модуль 11 выключен, его экраны заменяются
+    // заглушкой с кнопкой включения; «Настройки» остаются рабочими.
+    val tabs = MainTab.entries
     val activeTab = tabs.firstOrNull { it.name == tabName } ?: MainTab.SETTINGS
     LaunchedEffect(module11Enabled) {
         if (!module11Enabled) tabName = MainTab.SETTINGS.name
@@ -205,17 +226,33 @@ fun MainScaffold(
         )
     }
 
+    Box(Modifier.fillMaxSize().background(appBackgroundBrush())) {
     Scaffold(
+        containerColor = Color.Transparent,
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            // Кнопки слева направо; выключенный модуль 11 оставляет только «Настройки»
-            NavigationBar {
+            // Кнопки слева направо; выключенный модуль 11 показывает заглушку вместо своих экранов
+            NavigationBar(
+                containerColor = appColorsFor(state.progress.activeTheme).navigationSurface
+            ) {
                 tabs.forEach { t ->
                     NavigationBarItem(
                         selected = activeTab == t,
                         onClick = { tabName = t.name },
-                        icon = { GlyphIcon(t.glyph, sizeDp = 22.dp) },
-                        label = { Text(lang.t(t.labelEn, t.labelRu), maxLines = 1) }
+                        icon = {
+                            GlyphIcon(
+                                t.glyph, sizeDp = 24.dp,
+                                tint = if (activeTab == t) MaterialTheme.colorScheme.primary else AppColors.TextSecondary
+                            )
+                        },
+                        label = { Text(lang.t(t.labelEn, t.labelRu), maxLines = 1, style = MaterialTheme.typography.labelMedium) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            unselectedIconColor = AppColors.TextSecondary,
+                            unselectedTextColor = AppColors.TextSecondary,
+                            indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                        )
                     )
                 }
             }
@@ -229,8 +266,16 @@ fun MainScaffold(
                 label = "tabs"
             ) { t ->
                 when (t) {
-                    MainTab.PLANS -> PlansScreen(state, gameVm, albumVm)
-                    MainTab.CHARACTER -> CharacterScreen(state, gameVm)
+                    MainTab.PLANS -> if (module11Enabled) {
+                        PlansScreen(state, gameVm, albumVm)
+                    } else {
+                        ModuleDisabledScreen { gameVm.setModuleEnabled(Module11.number, true) }
+                    }
+                    MainTab.CHARACTER -> if (module11Enabled) {
+                        CharacterScreen(state, gameVm)
+                    } else {
+                        ModuleDisabledScreen { gameVm.setModuleEnabled(Module11.number, true) }
+                    }
                     MainTab.SETTINGS -> SettingsScreen(state, gameVm, obsidianVm)
                 }
             }
@@ -238,32 +283,33 @@ fun MainScaffold(
             EffectsOverlay(gameVm.events)
         }
     }
+    }
 }
 
-/** Красный диалог: [CRITICAL ERROR]: PROCRASTINATION DETECTED. SYSTEM REBOOT RECOMMENDED */
+/** Красный диалог критической ошибки системы. */
 @Composable
 private fun SystemErrorDialog(canReboot: Boolean, onReboot: () -> Unit, onIgnore: () -> Unit) {
     val lang = LocalLang.current
     val red = ErrorRed
     ConsoleDialog(
-        title = "[CRITICAL ERROR]",
+        title = lang.t("Critical error", "Критическая ошибка"),
         onDismiss = onIgnore,
         borderColor = red,
         titleColor = red,
         containerColor = Color(0xFF2A0000),
         footer = {
             if (canReboot) {
-                TextButton(onClick = onIgnore) { Text("[ IGNORE ]", color = red.copy(alpha = 0.7f)) }
+                TextButton(onClick = onIgnore) { Text(lang.t("Ignore", "Игнорировать"), color = red) }
             }
             TextButton(onClick = if (canReboot) onReboot else onIgnore) {
-                Text(if (canReboot) "[ REBOOT ]" else "[ OK ]", color = red, fontWeight = FontWeight.Bold)
+                Text(if (canReboot) lang.t("Reboot", "Перезагрузка") else lang.t("OK", "ОК"), color = red)
             }
         }
     ) {
         Text(
             lang.t(
-                "PROCRASTINATION DETECTED.\nSYSTEM REBOOT RECOMMENDED",
-                "ОБНАРУЖЕНО ПРОКРАСТИНАЦИЯ.\nРЕКОМЕНДУЕТСЯ ПЕРЕЗАГРУЗКА СИСТЕМЫ"
+                "Procrastination detected.\nSystem reboot recommended",
+                "Обнаружена прокрастинация.\nРекомендуется перезагрузка системы"
             ),
             color = red
         )

@@ -35,6 +35,12 @@ object ReminderSettings {
         hour = registry.value(Module11.number, Module11.reminderHour),
         minute = registry.value(Module11.number, Module11.reminderMinute)
     )
+
+    fun save(registry: ModuleRegistry, v: Value) {
+        registry.setValue(Module11.number, Module11.dailyReminder, v.enabled)
+        registry.setValue(Module11.number, Module11.reminderHour, v.hour)
+        registry.setValue(Module11.number, Module11.reminderMinute, v.minute)
+    }
 }
 
 /**
@@ -124,7 +130,7 @@ object Notifier {
         )
         val notification = NotificationCompat.Builder(ctx, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle(lang.t("[SYSTEM]: tasks are waiting", "[SYSTEM]: задачи ждут"))
+            .setContentTitle(lang.t("Tasks are waiting", "Задачи ждут"))
             .setContentText(lang.t("Dailies left: $left", "Осталось дейликов: $left"))
             .setContentIntent(pending)
             .setAutoCancel(true)

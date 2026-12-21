@@ -27,11 +27,16 @@ CREATE TABLE user_progress (
     eyeStyle INTEGER NOT NULL DEFAULT 0,
     mouthStyle INTEGER NOT NULL DEFAULT 0,
     accessory INTEGER NOT NULL DEFAULT 0,
-    outfitColor INTEGER NOT NULL DEFAULT 4282085029
+    outfitColor INTEGER NOT NULL DEFAULT 4282085029,
+    avatarFrameShape TEXT NOT NULL DEFAULT 'circle',
+    avatarFrameStyle TEXT NOT NULL DEFAULT 'thin',
+    avatarGlowColor TEXT NOT NULL DEFAULT 'primary',
+    avatarTitleId TEXT NOT NULL DEFAULT 'novice',
+    avatarStarColor TEXT NOT NULL DEFAULT 'white'
 );
 
 selectById:
-SELECT id, level, currentXp, totalXp, rebirths, maxLevelEver, totalDailiesDone, challengesDone, lastResetDate, lastCompletionDate, lastPerfectDate, perfectDays, streakDays, bestStreak, activeTheme, mbtiType, buffExpiryTime, errorPending, avatarChosen, gender, skinColor, hairColor, hairStyle, eyeStyle, mouthStyle, accessory, outfitColor FROM user_progress WHERE id = 1;
+SELECT id, level, currentXp, totalXp, rebirths, maxLevelEver, totalDailiesDone, challengesDone, lastResetDate, lastCompletionDate, lastPerfectDate, perfectDays, streakDays, bestStreak, activeTheme, mbtiType, buffExpiryTime, errorPending, avatarChosen, gender, skinColor, hairColor, hairStyle, eyeStyle, mouthStyle, accessory, outfitColor, avatarFrameShape, avatarFrameStyle, avatarGlowColor, avatarTitleId, avatarStarColor FROM user_progress WHERE id = 1;
 
 -- Р‘С‹Р»Рѕ @Upsert РІ Room: СЃС‚СЂРѕРєР° РµСЃС‚СЊ вЂ” РѕР±РЅРѕРІРёС‚СЊ, РЅРµС‚ вЂ” РІСЃС‚Р°РІРёС‚СЊ.
 upsert:
@@ -39,5 +44,6 @@ INSERT OR REPLACE INTO user_progress(
     id, level, currentXp, totalXp, rebirths, maxLevelEver, totalDailiesDone, challengesDone,
     lastResetDate, lastCompletionDate, lastPerfectDate, perfectDays, streakDays, bestStreak,
     activeTheme, mbtiType, buffExpiryTime, errorPending, avatarChosen,
-    gender, skinColor, hairColor, hairStyle, eyeStyle, mouthStyle, accessory, outfitColor
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+    gender, skinColor, hairColor, hairStyle, eyeStyle, mouthStyle, accessory, outfitColor,
+    avatarFrameShape, avatarFrameStyle, avatarGlowColor, avatarTitleId, avatarStarColor
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);

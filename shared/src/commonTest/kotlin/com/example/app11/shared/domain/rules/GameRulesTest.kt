@@ -1,6 +1,8 @@
 package com.example.app11.shared.domain.rules
 
+import com.example.app11.shared.domain.model.Appearance
 import com.example.app11.shared.domain.model.TaskType
+import com.example.app11.shared.domain.model.UserProgress
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -57,6 +59,70 @@ class GameRulesTest {
         assertTrue(GameRules.isThemeUnlocked(GameRules.THEME_MATRIX, 1))
         assertFalse(GameRules.isThemeUnlocked(GameRules.THEME_AMBER, 2))
         assertTrue(GameRules.isThemeUnlocked(GameRules.THEME_AMBER, 3))
+    }
+
+    @Test fun newThemes_availableImmediately() {
+        listOf(
+            GameRules.THEME_OCEAN, GameRules.THEME_SUNSET,
+            GameRules.THEME_MONO, GameRules.THEME_FOREST
+        ).forEach { id ->
+            assertEquals(0, GameRules.themeUnlockDays(id))
+            assertTrue(GameRules.isThemeUnlocked(id, 0))
+        }
+    }
+
+    // ===== Аватар: рамка, свечение, титул, звезда =====
+    @Test fun avatarDefaults_onNewProgressAndAppearance() {
+        val p = UserProgress()
+        assertEquals("circle", p.avatarFrameShape)
+        assertEquals("thin", p.avatarFrameStyle)
+        assertEquals("primary", p.avatarGlowColor)
+        assertEquals("novice", p.avatarTitleId)
+        assertEquals("white", p.avatarStarColor)
+        val a = Appearance()
+        assertEquals("circle", a.avatarFrameShape)
+        assertEquals("thin", a.avatarFrameStyle)
+        assertEquals("primary", a.avatarGlowColor)
+        assertEquals("novice", a.avatarTitleId)
+        assertEquals("white", a.avatarStarColor)
+    }
+
+    @Test fun avatarIds_validPassThroughAndUnknownFallBackToDefaults() {
+        assertEquals("hexagon", GameRules.normalizeFrameShape("hexagon"))
+        assertEquals("circle", GameRules.normalizeFrameShape("star"))
+        assertEquals("double", GameRules.normalizeFrameStyle("double"))
+        assertEquals("thin", GameRules.normalizeFrameStyle("thick"))
+        assertEquals("purple", GameRules.normalizeGlowColor("purple"))
+        assertEquals("primary", GameRules.normalizeGlowColor("neon"))
+        assertEquals("legend", GameRules.normalizeAvatarTitle("legend"))
+        assertEquals("novice", GameRules.normalizeAvatarTitle("vip"))
+        assertEquals("gold", GameRules.normalizeStarColor("gold"))
+        assertEquals("white", GameRules.normalizeStarColor("neon"))
+    }
+
+    @Test fun starColorHex_paletteCoversListAndUnknownFallsBackToDefault() {
+        assertEquals(7, GameRules.STAR_COLORS.size)
+        GameRules.STAR_COLORS.forEach { id ->
+            assertEquals(GameRules.STAR_COLOR_HEX[id], GameRules.starColorHex(id))
+        }
+        assertEquals(0xFFF2F1E9L, GameRules.starColorHex("white"))
+        assertEquals(0xFFF2F1E9L, GameRules.starColorHex("neon"))
+        assertEquals(0xFFF2F1E9L, GameRules.starColorHex(GameRules.STAR_COLOR_DEFAULT))
+        assertEquals(0xFFF1CA78L, GameRules.starColorHex("gold"))
+        assertTrue(GameRules.starColorHex("gold") != GameRules.starColorHex("white"))
+    }
+
+    @Test fun avatarTitleUnlocked_byLevelOrRebirths() {
+        assertTrue(GameRules.avatarTitleUnlocked("novice", 1, 0))
+        assertFalse(GameRules.avatarTitleUnlocked("seeker", 4, 0))
+        assertTrue(GameRules.avatarTitleUnlocked("seeker", 5, 0))
+        assertFalse(GameRules.avatarTitleUnlocked("master", 9, 0))
+        assertTrue(GameRules.avatarTitleUnlocked("master", 10, 0))
+        assertTrue(GameRules.avatarTitleUnlocked("master", 1, 1))
+        assertFalse(GameRules.avatarTitleUnlocked("legend", 19, 2))
+        assertTrue(GameRules.avatarTitleUnlocked("legend", 20, 0))
+        assertTrue(GameRules.avatarTitleUnlocked("legend", 1, 3))
+        assertFalse(GameRules.avatarTitleUnlocked("unknown", 99, 99))
     }
 
     @Test fun branchWidth_growsAndCaps() {

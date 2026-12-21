@@ -217,7 +217,10 @@ class GameViewModel(
             tempMultiplier = temp,
             totalMultiplier = passive * temp * streakMult,
             boosts = boosts,
-            themes = listOf(GameRules.THEME_DEFAULT, GameRules.THEME_MATRIX, GameRules.THEME_AMBER).map {
+            themes = listOf(
+                GameRules.THEME_DEFAULT, GameRules.THEME_MATRIX, GameRules.THEME_AMBER,
+                GameRules.THEME_OCEAN, GameRules.THEME_SUNSET, GameRules.THEME_MONO, GameRules.THEME_FOREST
+            ).map {
                 ThemeInfo(it, GameRules.isThemeUnlocked(it, p.perfectDays), GameRules.themeUnlockDays(it))
             },
             rebirthLevel = GameRules.rebirthLevel(p.rebirths),
@@ -273,8 +276,8 @@ class GameViewModel(
         wasTampered = snap.tampered
         if (snap.tampered) {
             _messages.send(lang.value.t(
-                "[CLOCK]: system time was changed — the game runs on real elapsed time",
-                "[CLOCK]: системное время изменено — игра идёт по реальному времени"
+                "System time was changed — the game runs on real elapsed time",
+                "Системное время изменено — игра идёт по реальному времени"
             ))
         }
     }
@@ -303,8 +306,8 @@ class GameViewModel(
             if (snap.tampered) {
                 viewModelScope.launch {
                     _messages.send(lang.value.t(
-                        "[CLOCK]: system time was changed — the game runs on real elapsed time",
-                        "[CLOCK]: системное время изменено — игра идёт по реальному времени"
+                        "System time was changed — the game runs on real elapsed time",
+                        "Системное время изменено — игра идёт по реальному времени"
                     ))
                 }
             }
@@ -335,14 +338,14 @@ class GameViewModel(
         viewModelScope.launch {
             val l = lang.value
             if (title.isBlank()) {
-                _messages.send(l.t("[ERROR]: enter a task name", "[ERROR]: введи название дейлика"))
+                _messages.send(l.t("Enter a task name", "Введи название дейлика"))
                 return@launch
             }
             addTaskUseCase(title, note, type, branch, difficulty, minutes, synced().today)
             _messages.send(
                 if (GameRules.DAILY_APPEARS_NEXT_DAY)
-                    l.t("[OK]: daily created, it will appear tomorrow", "[OK]: дейлик создан, появится завтра")
-                else l.t("[OK]: daily created", "[OK]: дейлик создан")
+                    l.t("Daily created, it will appear tomorrow", "Дейлик создан, появится завтра")
+                else l.t("Daily created", "Дейлик создан")
             )
         }
     }
@@ -361,7 +364,7 @@ class GameViewModel(
     ) {
         viewModelScope.launch {
             if (title.isBlank()) {
-                _messages.send(lang.value.t("[ERROR]: enter a task name", "[ERROR]: введи название дейлика"))
+                _messages.send(lang.value.t("Enter a task name", "Введи название дейлика"))
                 return@launch
             }
             updateTaskUseCase(task, title, note, type, branch, difficulty, minutes)
@@ -375,8 +378,8 @@ class GameViewModel(
             val snap = synced()
             val ok = fillDemoDataUseCase(snap.today, snap.trustedWallMs)
             _messages.send(
-                if (ok) l.t("[DEMO]: demo data added", "[DEMO]: демо-данные добавлены")
-                else l.t("[DEMO]: available only on a clean profile", "[DEMO]: доступно только на чистом профиле")
+                if (ok) l.t("Demo data added", "Демо-данные добавлены")
+                else l.t("Available only on a clean profile", "Доступно только на чистом профиле")
             )
         }
     }
@@ -410,18 +413,18 @@ class GameViewModel(
             val days = daysText.toIntOrNull()
             when {
                 title.isBlank() -> _messages.send(
-                    l.t("[ERROR]: enter a challenge name", "[ERROR]: введи название испытания")
+                    l.t("Enter a challenge name", "Введи название испытания")
                 )
                 days == null || days < GameRules.CHALLENGE_MIN_DAYS ->
                     _messages.send(l.t(
-                        "[ERROR]: minimum ${GameRules.CHALLENGE_MIN_DAYS} days",
-                        "[ERROR]: минимум ${GameRules.CHALLENGE_MIN_DAYS} дней"
+                        "Minimum ${GameRules.CHALLENGE_MIN_DAYS} days",
+                        "Минимум ${GameRules.CHALLENGE_MIN_DAYS} дней"
                     ))
                 else -> {
                     val ok = createChallengeUseCase(title, branch, days, synced().today)
                     _messages.send(
-                        if (ok) l.t("[CHALLENGE]: challenge started", "[CHALLENGE]: испытание запущено")
-                        else l.t("[ERROR]: a challenge is already active", "[ERROR]: одно испытание уже идёт")
+                        if (ok) l.t("Challenge started", "Испытание запущено")
+                        else l.t("A challenge is already active", "Одно испытание уже идёт")
                     )
                 }
             }
@@ -438,7 +441,7 @@ class GameViewModel(
     fun abandonChallenge() {
         viewModelScope.launch {
             abandonChallengeUseCase()
-            _messages.send(lang.value.t("[CHALLENGE]: challenge aborted", "[CHALLENGE]: испытание отменено"))
+            _messages.send(lang.value.t("Challenge aborted", "Испытание отменено"))
         }
     }
 
@@ -526,13 +529,17 @@ class GameViewModel(
     fun setTheme(themeId: String) {
         viewModelScope.launch {
             if (!profileRepo.setTheme(themeId)) _messages.send(lang.value.t(
-                "[LOCKED]: theme is not unlocked yet", "[LOCKED]: тема ещё не разблокирована"
+                "Theme is not unlocked yet", "Тема ещё не разблокирована"
             ))
         }
     }
 
     fun setMbti(type: String) {
         viewModelScope.launch { profileRepo.setMbti(type) }
+    }
+
+    fun setStarColor(id: String) {
+        viewModelScope.launch { profileRepo.setAvatarStarColor(id) }
     }
 
     /** Игрок закрыл красный диалог. */
@@ -550,8 +557,8 @@ class GameViewModel(
                 optimizer.run(l)
             } catch (e: Exception) {
                 l.t(
-                    "[ERROR]: cleanup failed: ${e.message ?: e.javaClass.simpleName}",
-                    "[ERROR]: очистка не удалась: ${e.message ?: e.javaClass.simpleName}"
+                    "Cleanup failed: ${e.message ?: e.javaClass.simpleName}",
+                    "Очистка не удалась: ${e.message ?: e.javaClass.simpleName}"
                 )
             }
             _messages.send(message)
@@ -567,13 +574,13 @@ class GameViewModel(
         val lines = mutableListOf<String>()
         r.note?.let { lines += it }
         if (r.perfectDay) lines += l.t(
-            "[PERFECT DAY]: bonus +${r.perfectBonusXp} XP",
-            "[PERFECT DAY]: бонус +${r.perfectBonusXp} XP"
+            "Bonus +${r.perfectBonusXp} XP",
+            "Бонус +${r.perfectBonusXp} XP"
         )
         r.newThemes.forEach {
-            lines += l.t("[THEME UNLOCKED]: $it", "[THEME UNLOCKED]: тема $it")
+            lines += l.t("Theme unlocked: $it", "Тема открыта: $it")
         }
-        if (r.streak > 1) lines += l.t("[STREAK]: ${r.streak} DAYS", "[STREAK]: ${r.streak} ДН. ПОДРЯД")
+        if (r.streak > 1) lines += l.t("${r.streak} days in a row", "${r.streak} дн. подряд")
         if (lines.isNotEmpty()) _messages.send(lines.joinToString("\n"))
 
         // 2) События для анимаций

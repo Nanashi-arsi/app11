@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -67,9 +66,14 @@ import com.example.app11.data.Mbti
 import com.example.app11.i18n.Lang
 import com.example.app11.i18n.LocalLang
 import com.example.app11.i18n.localizedTitle
+import com.example.app11.ui.theme.AppColors
+import com.example.app11.ui.theme.AppShapes
+import com.example.app11.ui.theme.AppSpacing
+import com.example.app11.ui.theme.blend
 import com.example.app11.viewmodel.GameUiState
 import com.example.app11.viewmodel.GameViewModel
 import kotlin.math.PI
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.min
@@ -259,6 +263,11 @@ private fun distanceToSegment(p: Offset, a: Offset, b: Offset): Float {
     return hypot(p.x - cx, p.y - cy)
 }
 
+/**
+ * Экран «Дерево духа»: органичная визуализация четырёх направлений вокруг
+ * фирменной четырёхлепестковой звезды. Нажатие на ветвь открывает компактную
+ * статистику активности; тип MBTI выбирается в нижней шторке.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TreeScreen(state: GameUiState, vm: GameViewModel) {
@@ -281,16 +290,15 @@ fun TreeScreen(state: GameUiState, vm: GameViewModel) {
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp)
+        contentPadding = PaddingValues(horizontal = AppSpacing.lg, vertical = AppSpacing.gap20),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.gap20)
     ) {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                 Text(
                     text = lang.t("Spirit tree", "Дерево духа"),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onBackground
+                    style = MaterialTheme.typography.titleLarge,
+                    color = AppColors.TextPrimary
                 )
                 Text(
                     text = lang.t(
@@ -298,16 +306,18 @@ fun TreeScreen(state: GameUiState, vm: GameViewModel) {
                         "Выполненные задачи постепенно развивают каждое направление."
                     ),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = AppColors.TextSecondary
                 )
             }
         }
 
         item {
             Column(
-                modifier = Modifier.fillMaxWidth().alpha(revealAlpha),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .alpha(revealAlpha),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)
             ) {
                 SpiritTreeVisualization(
                     mbti = p.mbtiType,
@@ -320,8 +330,8 @@ fun TreeScreen(state: GameUiState, vm: GameViewModel) {
                         "Tap a branch to view its activity.",
                         "Нажмите на ветвь, чтобы посмотреть активность."
                     ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = AppColors.TextTertiary,
                     textAlign = TextAlign.Center
                 )
             }
@@ -340,8 +350,9 @@ fun TreeScreen(state: GameUiState, vm: GameViewModel) {
         ModalBottomSheet(
             onDismissRequest = { selectedBranch = null },
             sheetState = sheetState,
+            shape = AppShapes.extraLarge,
             containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.onSurface
+            contentColor = AppColors.TextPrimary
         ) {
             BranchStatsSheetContent(
                 branch = branch,
@@ -357,8 +368,9 @@ fun TreeScreen(state: GameUiState, vm: GameViewModel) {
         ModalBottomSheet(
             onDismissRequest = { showMbtiSheet = false },
             sheetState = sheetState,
+            shape = AppShapes.extraLarge,
             containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.onSurface
+            contentColor = AppColors.TextPrimary
         ) {
             MbtiPickerSheetContent(
                 selected = p.mbtiType,
@@ -383,9 +395,7 @@ private fun SpiritTreeVisualization(
     val density = LocalDensity.current
     val primaryColor = MaterialTheme.colorScheme.primary
     val surfaceColor = MaterialTheme.colorScheme.surface
-    val onBackground = MaterialTheme.colorScheme.onBackground
-    val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
-    val mutedBase = onSurfaceVariant
+    val mutedBase = AppColors.TextTertiary
 
     val visuals = Branch.entries.associateWith { branch ->
         branchVisual(branches[branch] ?: 0)
@@ -469,16 +479,16 @@ private fun SpiritTreeVisualization(
                 center = centerPx
             )
 
-            // Draw organic branches behind the central core.
+            // Draw organic branches radiating from the central core.
             curves.forEach { curve ->
                 val v = visuals[curve.branch] ?: branchVisual(0)
                 val baseColor = branchColor(curve.branch)
                 val tint = lerp(baseColor, mutedBase, v.mutedMix)
                 val isSelected = selectedBranch == curve.branch
 
-                val mainStrokePx = v.strokeDp * density.density
-                val nodeRadiusPx = (v.nodeDp / 2f) * density.density
-                val glowRadiusPx = (v.glowDp / 2f) * density.density
+                val mainStrokePx = v.strokeDp * d
+                val nodeRadiusPx = (v.nodeDp / 2f) * d
+                val glowRadiusPx = (v.glowDp / 2f) * d
 
                 // Soft terminal glow scaled by growth stage (up to 48dp diameter).
                 if (glowRadiusPx > 0f) {
@@ -537,7 +547,7 @@ private fun SpiritTreeVisualization(
                         color = tint.copy(alpha = v.alpha),
                         radius = nodeRadiusPx,
                         center = curve.end,
-                        style = Stroke(width = 1.5f * density.density)
+                        style = Stroke(width = 1.5f * d)
                     )
                 } else {
                     drawCircle(
@@ -553,27 +563,27 @@ private fun SpiritTreeVisualization(
                     if (isSelected) {
                         drawCircle(
                             color = tint.copy(alpha = 0.65f),
-                            radius = nodeRadiusPx + 3f * density.density,
+                            radius = nodeRadiusPx + 3f * d,
                             center = curve.end,
-                            style = Stroke(width = 1.5f * density.density)
+                            style = Stroke(width = 1.5f * d)
                         )
                     }
                 }
             }
 
-            // Soft 64dp central core housing the brand four-point star.
+            // Soft 64dp central core housing the brand four-petal star.
             drawCircle(
-                color = surfaceColor.copy(alpha = 0.86f),
+                color = surfaceColor.copy(alpha = 0.88f),
                 radius = coreRadiusPx,
                 center = centerPx
             )
             drawCircle(
-                color = onBackground.copy(alpha = 0.08f),
+                color = AppColors.TextPrimary.copy(alpha = 0.08f),
                 radius = coreRadiusPx,
                 center = centerPx,
-                style = Stroke(width = 1f * density.density)
+                style = Stroke(width = 1f * d)
             )
-            drawBrandFourPointStar(
+            drawBrandFourPetalStar(
                 center = centerPx,
                 outerRadius = starRadiusPx,
                 fill = primaryColor
@@ -584,10 +594,8 @@ private fun SpiritTreeVisualization(
         val mbtiOffsetY = with(density) { (centerPx.y + coreRadiusPx + 6.dp.toPx()).roundToInt() }
         Text(
             text = mbti,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium,
-            letterSpacing = 1.sp,
-            color = onSurfaceVariant,
+            style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.sp),
+            color = AppColors.TextSecondary,
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .offset { IntOffset(x = 0, y = mbtiOffsetY) }
@@ -597,7 +605,7 @@ private fun SpiritTreeVisualization(
         val labelWidthPx = with(density) { LabelBoxWidth.toPx() }
         val labelHeightPx = with(density) { LabelBoxHeight.toPx() }
         val labelVerticalGapPx = with(density) { 22.dp.toPx() }
-        val edgePadPx = with(density) { 4.dp.toPx() }
+        val edgePadPx = with(density) { AppSpacing.xs.toPx() }
 
         curves.forEach { curve ->
             val b = curve.branch
@@ -613,9 +621,8 @@ private fun SpiritTreeVisualization(
             val x = rawX.coerceIn(edgePadPx, (widthPx - labelWidthPx - edgePadPx).coerceAtLeast(edgePadPx))
             val y = rawY.coerceIn(0f, (heightPx - labelHeightPx).coerceAtLeast(0f))
 
-            val baseColor = branchColor(b)
-            val labelTint = lerp(baseColor, mutedBase, v.mutedMix)
-            val valueColor = if (count == 0) onSurfaceVariant.copy(alpha = 0.7f) else onBackground
+            val labelTint = lerp(branchColor(b), mutedBase, v.mutedMix)
+            val valueColor = if (count == 0) AppColors.TextTertiary else AppColors.TextPrimary
 
             BranchTreeLabel(
                 branch = b,
@@ -664,7 +671,7 @@ private fun DrawScope.drawOffshootsAndLeaves(
 
         val anchor = cubicPoint(curve.start, curve.cp1, curve.cp2, curve.end, spec.t)
         val tangent = cubicTangent(curve.start, curve.cp1, curve.cp2, curve.end, spec.t)
-        val baseAngle = kotlin.math.atan2(tangent.y, tangent.x)
+        val baseAngle = atan2(tangent.y, tangent.x)
         val sideSign = spec.side * curve.bendSign
         val twigAngle = baseAngle + sideSign * spec.angleRad
         val twigLenPx = spec.lengthDp * density * (if (visual.stage >= 5) 1.08f else 1.0f)
@@ -715,7 +722,7 @@ private fun DrawScope.drawOffshootsAndLeaves(
     val crownLeafAlpha = (leafFade - OffshootSpecs.size).coerceIn(0f, 1f)
     if (crownLeafAlpha > 0.01f) {
         val tipTangent = cubicTangent(curve.start, curve.cp1, curve.cp2, curve.end, 0.92f)
-        val tipAngle = kotlin.math.atan2(tipTangent.y, tipTangent.x)
+        val tipAngle = atan2(tipTangent.y, tipTangent.x)
         val base = Offset(
             curve.end.x - tipTangent.x * (6f * density),
             curve.end.y - tipTangent.y * (6f * density)
@@ -753,21 +760,38 @@ private fun DrawScope.drawLeaf(
     drawPath(path = leafPath, color = color)
 }
 
-private fun DrawScope.drawBrandFourPointStar(
+/**
+ * Brand four-petal star mark matching ic_launcher_foreground and SplashScreen
+ * (108-unit viewport centered at 54, vertical span 23..85 = 62 units).
+ */
+private fun DrawScope.drawBrandFourPetalStar(
     center: Offset,
     outerRadius: Float,
     fill: Color
 ) {
-    val waist = outerRadius * 0.22f
-    val path = Path().apply {
-        moveTo(center.x, center.y - outerRadius)
-        quadraticTo(center.x + waist, center.y - waist, center.x + outerRadius, center.y)
-        quadraticTo(center.x + waist, center.y + waist, center.x, center.y + outerRadius)
-        quadraticTo(center.x - waist, center.y + waist, center.x - outerRadius, center.y)
-        quadraticTo(center.x - waist, center.y - waist, center.x, center.y - outerRadius)
+    val s = (outerRadius * 2f) / 62f
+    fun x(v: Float) = center.x + (v - 54f) * s
+    fun y(v: Float) = center.y + (v - 54f) * s
+
+    val petals = Path().apply {
+        moveTo(x(54f), y(23f))
+        cubicTo(x(58f), y(30f), x(63f), y(42f), x(54f), y(48f))
+        cubicTo(x(45f), y(42f), x(50f), y(30f), x(54f), y(23f))
+        close()
+        moveTo(x(54f), y(85f))
+        cubicTo(x(58f), y(78f), x(63f), y(66f), x(54f), y(60f))
+        cubicTo(x(45f), y(66f), x(50f), y(78f), x(54f), y(85f))
+        close()
+        moveTo(x(80f), y(54f))
+        cubicTo(x(75f), y(51f), x(66f), y(49f), x(60f), y(54f))
+        cubicTo(x(66f), y(59f), x(75f), y(57f), x(80f), y(54f))
+        close()
+        moveTo(x(28f), y(54f))
+        cubicTo(x(33f), y(51f), x(42f), y(49f), x(48f), y(54f))
+        cubicTo(x(42f), y(59f), x(33f), y(57f), x(28f), y(54f))
         close()
     }
-    drawPath(path = path, color = fill)
+    drawPath(path = petals, color = fill)
 }
 
 @Composable
@@ -783,7 +807,7 @@ private fun BranchTreeLabel(
     val title = branch.localizedTitle(lang)
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(AppShapes.small)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics {
                 contentDescription = "$title, $count"
@@ -794,13 +818,12 @@ private fun BranchTreeLabel(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)
         ) {
             GlyphIcon(branch.glyph, sizeDp = 14.dp, tint = tint)
             Text(
                 text = title,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
+                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
                 color = tint,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -808,8 +831,10 @@ private fun BranchTreeLabel(
         }
         Text(
             text = "$count",
-            fontSize = 18.sp,
-            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold
+            ),
             color = valueColor,
             maxLines = 1
         )
@@ -830,18 +855,18 @@ private fun BranchStatsSheetContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp)
-            .padding(top = 4.dp, bottom = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(horizontal = AppSpacing.xl)
+            .padding(top = AppSpacing.xs, bottom = AppSpacing.gap32),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.lg)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.md)
         ) {
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .background(color.copy(alpha = 0.14f), CircleShape),
+                    .background(blend(MaterialTheme.colorScheme.surface, color, 0.16f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 GlyphIcon(branch.glyph, sizeDp = 20.dp, tint = color)
@@ -849,44 +874,34 @@ private fun BranchStatsSheetContent(
             Column {
                 Text(
                     text = branch.localizedTitle(lang),
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    style = MaterialTheme.typography.titleMedium,
+                    color = AppColors.TextPrimary
                 )
                 Text(
                     text = formatCompletedTasks(completedCount, lang),
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = MaterialTheme.typography.bodySmall,
+                    color = AppColors.TextSecondary
                 )
             }
         }
 
         if (totalCount > 0) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                 Text(
                     text = lang.t(
                         "$sharePercent% of your activity",
                         "$sharePercent% вашей активности"
                     ),
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                    color = AppColors.TextPrimary
                 )
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(4.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(shareFraction.coerceIn(0f, 1f))
-                            .height(4.dp)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(color)
-                    )
-                }
+                GradientProgress(
+                    fraction = shareFraction,
+                    modifier = Modifier.fillMaxWidth(),
+                    height = 4.dp,
+                    colors = listOf(color, color),
+                    trackColor = AppColors.ProgressTrack
+                )
             }
         } else {
             Text(
@@ -894,8 +909,8 @@ private fun BranchStatsSheetContent(
                     "No completed tasks yet.",
                     "Пока нет завершённых задач."
                 ),
-                fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = MaterialTheme.typography.bodySmall,
+                color = AppColors.TextSecondary
             )
         }
     }
@@ -925,9 +940,9 @@ private fun MbtiSelectorRow(
     val lang = LocalLang.current
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
+        shape = AppShapes.large,
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)),
+        border = BorderStroke(1.dp, AppColors.TextPrimary.copy(alpha = 0.08f)),
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
@@ -935,29 +950,27 @@ private fun MbtiSelectorRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = AppSpacing.lg, vertical = AppSpacing.md),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = lang.t("Personality type", "Тип личности"),
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                color = AppColors.TextPrimary,
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = mbti,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = AppColors.TextSecondary
             )
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(AppSpacing.sm))
             GlyphIcon(
                 Glyph.FORWARD,
                 sizeDp = 20.dp,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                tint = AppColors.TextTertiary
             )
         }
     }
@@ -970,55 +983,53 @@ private fun MbtiPickerSheetContent(
     onPick: (String) -> Unit
 ) {
     val accent = MaterialTheme.colorScheme.primary
-    val onSurface = MaterialTheme.colorScheme.onSurface
-    val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
+    val surface = MaterialTheme.colorScheme.surface
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp)
-            .padding(top = 4.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(horizontal = AppSpacing.gap20)
+            .padding(top = AppSpacing.xs, bottom = AppSpacing.gap28),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.lg)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
             Text(
                 text = lang.t("Personality type", "Тип личности"),
-                fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = onSurface
+                style = MaterialTheme.typography.titleMedium,
+                color = AppColors.TextPrimary
             )
             Text(
                 text = lang.t(
                     "This is a self-description scale, not a diagnosis.",
                     "Это шкала самоописания, а не диагноз."
                 ),
-                fontSize = 13.sp,
-                color = onSurfaceVariant
+                style = MaterialTheme.typography.bodySmall,
+                color = AppColors.TextSecondary
             )
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
             Mbti.ALL.chunked(4).forEach { rowTypes ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)
                 ) {
                     rowTypes.forEach { code ->
                         val isSelected = code == selected
                         Surface(
                             onClick = { onPick(code) },
-                            shape = RoundedCornerShape(12.dp),
+                            shape = AppShapes.small,
                             color = if (isSelected) {
-                                accent.copy(alpha = 0.16f)
+                                blend(surface, accent, 0.16f)
                             } else {
-                                onSurface.copy(alpha = 0.04f)
+                                MaterialTheme.colorScheme.surfaceVariant
                             },
                             border = BorderStroke(
                                 width = 1.dp,
                                 color = if (isSelected) {
                                     accent.copy(alpha = 0.45f)
                                 } else {
-                                    onSurface.copy(alpha = 0.08f)
+                                    AppColors.TextPrimary.copy(alpha = 0.06f)
                                 }
                             ),
                             modifier = Modifier
@@ -1027,13 +1038,16 @@ private fun MbtiPickerSheetContent(
                         ) {
                             Box(
                                 contentAlignment = Alignment.Center,
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = AppSpacing.md)
                             ) {
                                 Text(
                                     text = code,
-                                    fontSize = 14.sp,
-                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                    color = if (isSelected) accent else onSurface
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
+                                    ),
+                                    color = if (isSelected) accent else AppColors.TextPrimary
                                 )
                             }
                         }
