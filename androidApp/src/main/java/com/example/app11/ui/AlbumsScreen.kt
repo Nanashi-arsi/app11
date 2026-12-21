@@ -11,7 +11,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -19,15 +19,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.StrokeCap
+import androidx.compose.ui.graphics.drawscope.StrokeJoin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -75,6 +83,49 @@ fun AlbumsScreen(vm: AlbumViewModel, header: (@Composable () -> Unit)? = null) {
     }
 }
 
+/** Три точки: контекстное меню доски (20dp). */
+@Composable
+private fun MenuDotsIcon(
+    tint: Color,
+    sizeDp: Dp = 20.dp,
+    contentDescription: String? = null
+) {
+    val iconModifier = if (contentDescription == null) Modifier.size(sizeDp)
+    else Modifier.size(sizeDp).semantics { this.contentDescription = contentDescription }
+    Canvas(iconModifier) {
+        val u = size.minDimension / 24f
+        val r = 2f * u
+        drawCircle(tint, r, Offset(12f * u, 6f * u))
+        drawCircle(tint, r, Offset(12f * u, 12f * u))
+        drawCircle(tint, r, Offset(12f * u, 18f * u))
+    }
+}
+
+/** Пустое состояние списка досок: маленькая нарисованная доска с карточками. */
+@Composable
+private fun BoardIllustration(modifier: Modifier = Modifier) {
+    val frame = MaterialTheme.colorScheme.onSurfaceVariant
+    val card = MaterialTheme.colorScheme.outline
+    Canvas(modifier) {
+        val u = size.minDimension / 24f
+        val stroke = Stroke(width = 1.6f * u, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        drawRoundRect(
+            frame, Offset(3f * u, 4.5f * u), Size(18f * u, 15f * u),
+            CornerRadius(2.5f * u), style = stroke
+        )
+        drawRoundRect(
+            card, Offset(6f * u, 8f * u), Size(5.5f * u, 4f * u), CornerRadius(1f * u)
+        )
+        drawRoundRect(
+            card, Offset(13f * u, 8f * u), Size(5f * u, 4f * u), CornerRadius(1f * u)
+        )
+        drawLine(
+            card, Offset(6.5f * u, 15.5f * u), Offset(17.5f * u, 15.5f * u),
+            1.5f * u, StrokeCap.Round
+        )
+    }
+}
+
 // ======================= СПИСОК ДОСОК =======================
 @Composable
 private fun AlbumList(
@@ -119,28 +170,67 @@ private fun AlbumList(
                 header?.let { item { it() } }
                 if (albums.isEmpty()) {
                     item {
-                        Text(
-                            lang.t("No boards yet — press + to create one", "Досок пока нет — нажми +, чтобы создать"),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Column(
+                            Modifier.fillMaxWidth().padding(vertical = 32.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            BoardIllustration(Modifier.size(64.dp))
+                            Text(
+                                lang.t("No boards yet", "Досок пока нет"),
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            Text(
+                                lang.t("Create a space for your ideas.", "Создай пространство для своих идей."),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
-                items(albums, key = { it.id }) { a ->
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .background(MaterialTheme.colorScheme.surfaceVariant, Sq)
-                            .border(1.dp, MaterialTheme.colorScheme.outline, Sq)
-                            .clickable { onOpen(a.id) }
-                            .padding(start = 12.dp, top = 4.dp, bottom = 4.dp, end = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("${a.title}", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                        IconButton(onClick = { toDelete = a }) {
-                            GlyphIcon(Glyph.TRASH, sizeDp = 20.dp,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                contentDescription = lang.t("delete board", "удалить доску"))
+                itemsIndexed(albums, key = { _, a -> a.id }) { index, a ->
+                    var menuOpen by remember(a.id) { mutableStateOf(false) }
+                    Column {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 64.dp)
+                                .background(MaterialTheme.colorScheme.surfaceVariant, Sq)
+                                .border(1.dp, MaterialTheme.colorScheme.outline, Sq)
+                                .clickable { onOpen(a.id) }
+                                .padding(start = 12.dp, end = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            GlyphIcon(Glyph.GRID, sizeDp = 22.dp,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("${a.title}", Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Box {
+                                IconButton(onClick = { menuOpen = true }) {
+                                    MenuDotsIcon(
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        contentDescription = lang.t("Board menu", "Меню доски")
+                                    )
+                                }
+                                DropdownMenu(
+                                    expanded = menuOpen,
+                                    onDismissRequest = { menuOpen = false }
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text(lang.t("Delete", "Удалить")) },
+                                        onClick = { menuOpen = false; toDelete = a }
+                                    )
+                                }
+                            }
+                        }
+                        if (index < albums.lastIndex) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                                thickness = 1.dp,
+                                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+                            )
                         }
                     }
                 }

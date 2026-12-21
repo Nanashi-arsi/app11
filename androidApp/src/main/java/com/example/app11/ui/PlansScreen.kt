@@ -29,12 +29,9 @@ private val Sq = AppShapes.large
 /**
  * Первая вкладка: «Планы».
  *
- * Сверху — Obsidian-хранилище дейликов: каждая активная задача автоматически
- * становится заметкой (название, описание, ветвь, тип, время), а выполненная
- * сразу исчезает из хранилища. Рядом кнопка «Невыполненные»: туда при смене дня
- * попадают задачи, которые так и остались без галочки.
- *
- * Ниже — доски-альбомы со связанными карточками на бесконечном поле.
+ * Сверху — хранилище дейликов: активные задачи дня и очередь показаны как
+ * заметки, выполненные исчезают из списка. Ниже — доски-альбомы со
+ * связанными карточками на бесконечном поле.
  */
 @Composable
 fun PlansScreen(state: GameUiState, gameVm: GameViewModel, albumVm: AlbumViewModel) {
@@ -56,42 +53,31 @@ private fun PlanHeader(state: GameUiState, vm: GameViewModel) {
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-        // ---------- Obsidian-хранилище дейликов ----------
-        SectionTitle(lang.t("Daily vault", "Хранилище дейликов"))
-        Text(
-            lang.t(
-                "Obsidian-style notes auto-synced from dailies: new tasks appear here, completed ones leave",
-                "Заметки в духе Obsidian сами синхронизируются с дейликами: новые появляются здесь, выполненные исчезают"
-            ),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        DailyVault(state)
-
-        // ---------- Кнопка невыполненных задач ----------
-        val missed = state.unfinishedTasks.size
-        AppOutlinedButton(
-            onClick = { showUnfinished = true },
-            contentColor = if (missed > 0) ErrorRed else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.fillMaxWidth()
+        // ---------- Хранилище дейликов ----------
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            GlyphIcon(
-                Glyph.CALENDAR, sizeDp = 18.dp,
-                tint = if (missed > 0) ErrorRed else MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                if (missed > 0) lang.t("Unfinished tasks: $missed", "Невыполненные задачи: $missed")
-                else lang.t("Unfinished tasks", "Невыполненные задачи")
-            )
+            Box(Modifier.weight(1f)) {
+                SectionTitle(lang.t("Daily vault", "Хранилище дейликов"))
+            }
+            if (state.unfinishedTasks.isNotEmpty()) {
+                IconButton(onClick = { showUnfinished = true }) {
+                    GlyphIcon(
+                        Glyph.CALENDAR, sizeDp = 20.dp, tint = ErrorRed,
+                        contentDescription = lang.t("Unfinished tasks", "Невыполненные задачи")
+                    )
+                }
+            }
         }
+        DailyVault(state)
 
         Spacer(Modifier.height(4.dp))
         SectionTitle(lang.t("Boards", "Доски"))
         Text(
             lang.t(
-                "Cards, notes and links on an infinite field. Tap a board to open it",
-                "Карточки, заметки и связи на бесконечном поле. Нажми на доску, чтобы открыть её"
+                "Cards, notes and links on an infinite field",
+                "Карточки, заметки и связи на бесконечном поле"
             ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -110,6 +96,7 @@ private fun DailyVault(state: GameUiState) {
     val active = state.todayTasks.filter { !it.isDone }
     val upcoming = state.upcomingTasks
     val notes = active + upcoming
+    val done = state.todayTasks.count { it.isDone }
     var openNote by remember { mutableStateOf<DailyTask?>(null) }
 
     openNote?.let { task ->
@@ -120,27 +107,22 @@ private fun DailyVault(state: GameUiState) {
         )
     }
 
-    Panel {
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            GlyphIcon(Glyph.NOTE, sizeDp = 18.dp, tint = MaterialTheme.colorScheme.primary)
+    Panel(padding = 16.dp) {
+        if (notes.isNotEmpty() || done > 0) {
             Text(
                 lang.t(
-                    "Synced notes: ${notes.size}  |  Done and removed: ${state.todayTasks.count { it.isDone }}",
-                    "Заметок синхронизировано: ${notes.size}  |  Выполнено и удалено: ${state.todayTasks.count { it.isDone }}"
+                    "${notes.size} active · $done completed",
+                    "${notes.size} активных · $done выполнено"
                 ),
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        if (notes.isEmpty()) {
+        if (notes.isEmpty() && done == 0) {
             Text(
                 lang.t(
-                    "Vault is empty: no active dailies. Create a task on the Character tab",
-                    "Хранилище пусто: активных дейликов нет. Создай задачу во вкладке «Персонаж»"
+                    "Vault is empty: no active dailies. Create a task in Today",
+                    "Хранилище пусто: активных дейликов нет. Создай задачу во вкладке «Сегодня»"
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -161,51 +143,47 @@ private fun DailyVault(state: GameUiState) {
 private fun DailyNoteRow(task: DailyTask, queued: Boolean, onClick: () -> Unit) {
     val lang = LocalLang.current
     val color = taskColor(task.type)
-    Column(
+    Row(
         Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceVariant, Sq)
-            .border(1.dp, MaterialTheme.colorScheme.outline, Sq)
+            .heightIn(min = 48.dp)
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)
     ) {
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        GlyphIcon(Glyph.NOTE, sizeDp = 20.dp, tint = if (queued) MaterialTheme.colorScheme.outline else color)
+        Column(
+            Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            GlyphIcon(Glyph.NOTE, sizeDp = 16.dp, tint = if (queued) MaterialTheme.colorScheme.outline else color)
             Text(
                 task.title,
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                if (queued) lang.t("Queued", "В очереди")
-                else task.branch.localizedTitle(lang),
-                style = MaterialTheme.typography.labelSmall,
-                color = if (queued) MaterialTheme.colorScheme.onSurfaceVariant else branchColor(task.branch),
-                maxLines = 1
-            )
-        }
-        Text(
-            lang.t(
-                "${task.type.localizedTitle(lang)} | ${task.minutes} min | starts ${task.startDate}",
-                "${task.type.localizedTitle(lang)} | ${task.minutes} мин | старт ${task.startDate}"
-            ),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        if (task.note.isNotBlank()) {
-            Text(
-                task.note,
+                if (queued) lang.t(
+                    "${task.type.localizedTitle(lang)} | ${task.minutes} min | starts ${task.startDate}",
+                    "${task.type.localizedTitle(lang)} | ${task.minutes} мин | старт ${task.startDate}"
+                ) else lang.t(
+                    "${task.type.localizedTitle(lang)} | ${task.minutes} min",
+                    "${task.type.localizedTitle(lang)} | ${task.minutes} мин"
+                ),
                 style = MaterialTheme.typography.bodySmall,
-                maxLines = 2,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            if (task.note.isNotBlank()) {
+                Text(
+                    task.note,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
@@ -244,8 +222,8 @@ private fun DailyNoteDialog(task: DailyTask, queued: Boolean, onDismiss: () -> U
                 "Queued daily: becomes active on ${task.startDate}",
                 "Дейлик в очереди: станет активным ${task.startDate}"
             ) else lang.t(
-                "Auto-synced with dailies. Complete it on the Character tab and it leaves the vault.",
-                "Синхронизировано с дейликами. Выполни его во вкладке «Персонаж» — и заметка исчезнет из хранилища."
+                "Complete it in Today and it leaves the vault.",
+                "Выполни его во вкладке «Сегодня» — и заметка исчезнет из хранилища."
             ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant

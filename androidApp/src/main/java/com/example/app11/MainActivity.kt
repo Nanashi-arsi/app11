@@ -181,7 +181,7 @@ class MainActivity : ComponentActivity() {
 /** Вкладки приложения. Экраны модуля 11 заменяются заглушкой, когда модуль выключен в ModuleRegistry. */
 private enum class MainTab(val glyph: Glyph, val labelEn: String, val labelRu: String) {
     PLANS(Glyph.PLANS, "Plans", "Планы"),
-    CHARACTER(Glyph.CHARACTER, "Character", "Персонаж"),
+    CHARACTER(Glyph.CHARACTER, "Today", "Сегодня"),
     SETTINGS(Glyph.SETTINGS, "Settings", "Настройки")
 }
 
@@ -193,7 +193,7 @@ fun MainScaffold(
     obsidianVm: ObsidianImportViewModel
 ) {
     val lang = LocalLang.current
-    // Вкладка запоминается по имени; стартуем с «Персонажа» (как раньше индекс 1).
+    // Вкладка запоминается по имени; стартуем с «Сегодня» (как раньше индекс 1).
     var tabName by rememberSaveable { mutableStateOf(MainTab.CHARACTER.name) }
     val moduleState by gameVm.moduleState.collectAsState()
     val module11Enabled = moduleState.isEnabled(Module11.number)

@@ -27,7 +27,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.app11.GameRules
 import com.example.app11.data.*
 import com.example.app11.i18n.LocalLang
@@ -59,6 +61,7 @@ fun Panel(
     borderColor: Color? = null,
     shape: Shape = AppShapes.large,
     containerColor: Color = MaterialTheme.colorScheme.surfaceVariant,
+    padding: Dp = AppSpacing.md,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Column(
@@ -67,7 +70,7 @@ fun Panel(
             .animateContentSize()
             .background(containerColor, shape)
             .then(if (borderColor != null) Modifier.border(1.dp, borderColor, shape) else Modifier)
-            .padding(AppSpacing.md),
+            .padding(padding),
         verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         content = content
     )
@@ -127,7 +130,7 @@ fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
         )
     }
 
-    // Календарь (одна кнопка под аватаром)
+    // Календарь (кнопка в верхней панели экрана)
     if (showCalendar && state.todayStr.isNotEmpty()) {
         CalendarDialog(dayLogs, LocalDate.parse(state.todayStr)) { showCalendar = false }
     }
@@ -156,60 +159,119 @@ fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // --- Шапка: аватар СЛЕВА, уровень и задачи СПРАВА в виде заполняющихся шкал ---
+        // --- Верхняя панель: заголовок «Сегодня» и календарь ---
         appearItem {
             Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.md),
-                verticalAlignment = Alignment.Top
+                Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                // Левая колонка: персонаж и календарь
-                Column(
-                    Modifier.width(138.dp),
-                    horizontalAlignment = Alignment.Start
+                Text(
+                    lang.t("Today", "Сегодня"),
+                    style = MaterialTheme.typography.headlineMedium,
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(
+                    onClick = { showCalendar = true },
+                    enabled = state.todayStr.isNotEmpty()
                 ) {
-                    AvatarView(
-                        gender = p.gender, skinColor = p.skinColor, hairColor = p.hairColor,
-                        hairStyle = p.hairStyle, eyeStyle = p.eyeStyle,
-                        mouthStyle = p.mouthStyle, accessory = p.accessory,
-                        outfitColor = p.outfitColor,
-                        frameShape = p.avatarFrameShape, frameStyle = p.avatarFrameStyle,
-                        glowColor = p.avatarGlowColor, starColor = p.avatarStarColor,
-                        modifier = Modifier.size(138.dp).clickable { detailOpen = true }
+                    GlyphIcon(
+                        Glyph.CALENDAR, sizeDp = 24.dp,
+                        tint = if (state.todayStr.isNotEmpty()) MaterialTheme.colorScheme.primary
+                        else AppColors.TextSecondary,
+                        contentDescription = lang.t("Calendar", "Календарь")
                     )
-                    AvatarTitle(p.avatarTitleId)
-                    Text(
-                        lang.t("Tap: leveling, look, tree", "Нажми: прокачка, вид, дерево"),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    AppOutlinedButton(
-                        onClick = { showCalendar = true },
-                        enabled = state.todayStr.isNotEmpty(),
-                        contentPadding = PaddingValues(horizontal = AppSpacing.sm, vertical = 4.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            lang.t("Calendar", "Календарь"),
-                            maxLines = 1
-                        )
-                    }
-                }
-
-                // Правая колонка: шкала уровня и шкала задач
-                Column(
-                    Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    CompactStatus(state)
-                    TaskSummary(state)
                 }
             }
         }
 
+        // --- Компактная карточка профиля: целиком открывает экран прокачки ---
+        appearItem {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surfaceVariant, AppShapes.large)
+                    .border(1.dp, MaterialTheme.colorScheme.outline, AppShapes.large)
+                    .clickable { detailOpen = true }
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.md)
+            ) {
+                AvatarView(
+                    gender = p.gender, skinColor = p.skinColor, hairColor = p.hairColor,
+                    hairStyle = p.hairStyle, eyeStyle = p.eyeStyle,
+                    mouthStyle = p.mouthStyle, accessory = p.accessory,
+                    outfitColor = p.outfitColor,
+                    frameShape = p.avatarFrameShape, frameStyle = p.avatarFrameStyle,
+                    glowColor = p.avatarGlowColor, starColor = p.avatarStarColor,
+                    modifier = Modifier.size(72.dp)
+                )
+                Column(
+                    Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        avatarTitleLabel(p.avatarTitleId, lang),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        "${lang.t("Level", "Уровень")} ${p.level}",
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    GradientProgress(state.xpFraction, Modifier.fillMaxWidth(), height = 6.dp)
+                }
+                GlyphIcon(
+                    Glyph.FORWARD, sizeDp = 20.dp,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        if (state.streakAtRisk) {
+            appearItem {
+                Text(
+                    lang.t(
+                        "Complete a task today or the streak resets",
+                        "Выполни задачу сегодня, иначе серия сбросится"
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ErrorRed
+                )
+            }
+        }
+        if (state.clockTampered) {
+            appearItem {
+                Text(
+                    lang.t(
+                        "System time changed — the game runs on real time",
+                        "Системное время изменено — игра идёт по реальному времени"
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ErrorRed
+                )
+            }
+        }
+
         // --- Дейлики на сегодня ---
-        appearItem { SectionTitle(lang.t("Daily tasks", "Дейлики на сегодня")) }
+        appearItem {
+            val total = state.todayTasks.size
+            val done = state.todayTasks.count { it.isDone }
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(Modifier.weight(1f)) {
+                    SectionTitle(lang.t("Daily tasks", "Дейлики на сегодня"))
+                }
+                Text(
+                    "$done / $total",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
         if (state.todayTasks.isEmpty()) {
             appearItem {
                 Text(
@@ -295,68 +357,6 @@ fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
                 }
             )
         }
-    }
-}
-
-/** Сводка справа от аватара: уровень и XP-шкала. Полная — в CharacterDetailScreen. */
-@Composable
-private fun CompactStatus(state: GameUiState) {
-    val lang = LocalLang.current
-    val p = state.progress
-    Panel {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "${lang.t("Level", "Уровень")} ${p.level}",
-                style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Spacer(Modifier.weight(1f))
-            Text(
-                "${lang.t("Streak", "Серия")}: ${state.streak}${lang.t("d", "д")}",
-                style = MaterialTheme.typography.labelMedium
-            )
-        }
-        GradientProgress(state.xpFraction, Modifier.fillMaxWidth())
-        Text(
-            "XP ${p.currentXp}/${state.requiredXp}  |  ${lang.t("Rebirths", "Перерождения")}: ${p.rebirths}  |  ${fmtMult(state.totalMultiplier)}",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        if (state.clockTampered) {
-            Text(
-                lang.t(
-                    "System time changed — the game runs on real time",
-                    "Системное время изменено — игра идёт по реальному времени"
-                ),
-                style = MaterialTheme.typography.bodySmall, color = ErrorRed
-            )
-        }
-    }
-}
-
-/** Сводка по задачам дня в виде заполняющейся шкалы (справа от аватара). */
-@Composable
-private fun TaskSummary(state: GameUiState) {
-    val lang = LocalLang.current
-    val total = state.todayTasks.size
-    val done = state.todayTasks.count { it.isDone }
-    val queued = state.upcomingTasks.size
-    val fraction = if (total == 0) 0f else done.toFloat() / total
-    Panel {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "${lang.t("Tasks", "Задачи")}: $done / $total",
-                style = MaterialTheme.typography.titleMedium
-            )
-            Spacer(Modifier.weight(1f))
-            Text(
-                if (queued > 0) lang.t("queued: $queued", "в очереди: $queued")
-                else lang.t("queued: 0", "в очереди: 0"),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        GradientProgress(fraction, Modifier.fillMaxWidth(), height = 6.dp)
     }
 }
 
@@ -458,32 +458,58 @@ fun DailyCard(task: DailyTask, xp: Long, onComplete: () -> Unit, onEdit: () -> U
     Row(
         Modifier
             .fillMaxWidth()
+            .heightIn(min = 64.dp)
             .background(MaterialTheme.colorScheme.surfaceVariant, AppShapes.large)
             .border(1.dp, MaterialTheme.colorScheme.outline, AppShapes.large)
             .padding(horizontal = 4.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Checkbox(
-            checked = task.isDone,
-            onCheckedChange = { if (!task.isDone) onComplete() },   // повторно нажать нельзя
-            colors = CheckboxDefaults.colors(checkedColor = color, uncheckedColor = color, checkmarkColor = MaterialTheme.colorScheme.onPrimary)
-        )
-        Column(Modifier.weight(1f)) {
-            Text(
-                task.title, style = MaterialTheme.typography.titleSmall,
-                textDecoration = if (task.isDone) TextDecoration.LineThrough else TextDecoration.None
+        Box(
+            Modifier
+                .size(48.dp)
+                .clickable { if (!task.isDone) onComplete() },
+            contentAlignment = Alignment.Center
+        ) {
+            Checkbox(
+                checked = task.isDone,
+                onCheckedChange = null,
+                colors = CheckboxDefaults.colors(
+                    checkedColor = AppColors.Success,
+                    uncheckedColor = MaterialTheme.colorScheme.outline,
+                    checkmarkColor = AppColors.OnPrimary
+                ),
+                modifier = Modifier.size(24.dp)
             )
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                "${task.type.localizedTitle(lang)} | ${task.branch.localizedTitle(lang)} | ${task.minutes} ${lang.t("min", "мин")}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                task.title,
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                color = if (task.isDone) MaterialTheme.colorScheme.onSurfaceVariant
+                else MaterialTheme.colorScheme.onSurface,
+                textDecoration = if (task.isDone) TextDecoration.LineThrough else TextDecoration.None,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
-            if (task.note.isNotBlank()) {
-                Text(task.note, style = MaterialTheme.typography.bodySmall, maxLines = 2,
-                    overflow = TextOverflow.Ellipsis)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Box(Modifier.size(6.dp).background(color, CircleShape))
+                Text(
+                    "${task.type.localizedTitle(lang)} | ${task.branch.localizedTitle(lang)} | ${task.minutes} ${lang.t("min", "мин")}",
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
-        Text("+$xp XP", color = color, fontWeight = FontWeight.Bold)
+        Text(
+            "+$xp XP",
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, fontWeight = FontWeight.Medium),
+            color = MaterialTheme.colorScheme.primary
+        )
         if (!task.isDone) {
             IconButton(onClick = onEdit) {
                 GlyphIcon(
@@ -1009,7 +1035,7 @@ fun ChallengeCard(c: Challenge, todayStr: String, onCheckIn: () -> Unit, onAband
     val lastCheck = c.lastCheckDate
     val alreadyChecked = lastCheck != null && todayStr <= lastCheck
 
-    Panel(containerColor = blend(MaterialTheme.colorScheme.surfaceVariant, ChallengeColor, 0.12f)) {
+    Panel {
         Text(c.title, style = MaterialTheme.typography.titleSmall)
         Text(
             "${lang.t("Branch", "Ветвь")}: ${c.branch.localizedTitle(lang)}",
