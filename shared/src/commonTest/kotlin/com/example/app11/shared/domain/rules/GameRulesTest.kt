@@ -79,12 +79,26 @@ class GameRulesTest {
         assertEquals("primary", p.avatarGlowColor)
         assertEquals("novice", p.avatarTitleId)
         assertEquals("white", p.avatarStarColor)
+        assertEquals("tshirt", p.outfitType)
         val a = Appearance()
         assertEquals("circle", a.avatarFrameShape)
         assertEquals("thin", a.avatarFrameStyle)
         assertEquals("primary", a.avatarGlowColor)
         assertEquals("novice", a.avatarTitleId)
         assertEquals("white", a.avatarStarColor)
+        assertEquals("tshirt", a.outfitType)
+    }
+
+    @Test fun outfitTypeAndColors_validAndFallback() {
+        assertEquals("hoodie", GameRules.normalizeOutfitType("hoodie"))
+        assertEquals("tshirt", GameRules.normalizeOutfitType("cape"))
+        assertEquals(0xFF123456L, GameRules.parseHexColor("#123456"))
+        assertEquals(0xFFABCDEFL, GameRules.parseHexColor("abcdef"))
+        assertEquals(0xFF112233L, GameRules.parseHexColor("#80112233"))
+        assertEquals(null, GameRules.parseHexColor("not-a-color"))
+        assertEquals("#123456", GameRules.formatHexColor(0xFF123456L))
+        assertEquals(GameRules.OUTFIT_COLOR_DEFAULT, GameRules.normalizeAvatarColor(0L, GameRules.OUTFIT_COLOR_DEFAULT))
+        assertEquals(0xFF334455L, GameRules.normalizeAvatarColor(0x00334455L, GameRules.OUTFIT_COLOR_DEFAULT))
     }
 
     @Test fun avatarIds_validPassThroughAndUnknownFallBackToDefaults() {

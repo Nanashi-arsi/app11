@@ -268,6 +268,40 @@ object GameRules {
     fun starColorHex(id: String): Long =
         STAR_COLOR_HEX[normalizeStarColor(id)] ?: STAR_COLOR_HEX.getValue(STAR_COLOR_DEFAULT)
 
+    // Тип одежды аватара и произвольные цвета волос/одежды
+    val OUTFIT_TYPES = listOf("tshirt", "hoodie", "tank", "shirt", "sweater")
+    const val OUTFIT_TYPE_DEFAULT = "tshirt"
+    const val HAIR_COLOR_DEFAULT = 0xFF6B4423L
+    const val OUTFIT_COLOR_DEFAULT = 0xFF3B6EA5L
+
+    fun normalizeOutfitType(id: String): String =
+        id.takeIf { it in OUTFIT_TYPES } ?: OUTFIT_TYPE_DEFAULT
+
+    /** Нормализует цвет аватара до непрозрачного ARGB; 0 или выход за диапазон -> fallback. */
+    fun normalizeAvatarColor(argb: Long, fallback: Long): Long {
+        if (argb <= 0L || argb > 0xFFFFFFFFL) return fallback
+        return 0xFF000000L or (argb and 0x00FFFFFFL)
+    }
+
+    /** Разбирает #RRGGBB, RRGGBB или #AARRGGBB в непрозрачный ARGB Long; иначе null. */
+    fun parseHexColor(raw: String): Long? {
+        val hex = raw.trim().removePrefix("#")
+        val rgb = when (hex.length) {
+            6 -> hex
+            8 -> hex.substring(2)
+            else -> return null
+        }
+        if (rgb.any { it !in '0'..'9' && it !in 'a'..'f' && it !in 'A'..'F' }) return null
+        val value = rgb.toLongOrNull(16) ?: return null
+        return 0xFF000000L or value
+    }
+
+    /** Форматирует ARGB Long как "#RRGGBB" в верхнем регистре. */
+    fun formatHexColor(argb: Long): String {
+        val rgb = (argb and 0x00FFFFFFL).toString(16).uppercase().padStart(6, '0')
+        return "#$rgb"
+    }
+
     /**
      * Открытие титулов (правило намеренно простое): novice — всегда;
      * seeker — уровень 5; master — уровень 10 или 1 перерождение;

@@ -62,9 +62,13 @@ class InMemoryGameStore :
     override fun setAppearance(a: Appearance) {
         val p = progressFlow.value ?: return
         progressFlow.value = p.copy(
-            gender = a.gender, skinColor = a.skinColor, hairColor = a.hairColor,
+            gender = a.gender, skinColor = a.skinColor,
+            hairColor = GameRules.normalizeAvatarColor(a.hairColor, GameRules.HAIR_COLOR_DEFAULT),
             hairStyle = a.hairStyle, eyeStyle = a.eyeStyle, mouthStyle = a.mouthStyle,
-            accessory = a.accessory, outfitColor = a.outfitColor, avatarChosen = true
+            accessory = a.accessory,
+            outfitColor = GameRules.normalizeAvatarColor(a.outfitColor, GameRules.OUTFIT_COLOR_DEFAULT),
+            outfitType = GameRules.normalizeOutfitType(a.outfitType),
+            avatarChosen = true
         )
     }
 

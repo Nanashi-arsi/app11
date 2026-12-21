@@ -59,7 +59,8 @@ class SqlDelightProfileRepository(private val db: App11Database) : ProfileReposi
             avatarFrameStyle = p.avatarFrameStyle,
             avatarGlowColor = p.avatarGlowColor,
             avatarTitleId = p.avatarTitleId,
-            avatarStarColor = p.avatarStarColor
+            avatarStarColor = p.avatarStarColor,
+            outfitType = GameRules.normalizeOutfitType(p.outfitType)
         )
     }
 
@@ -72,9 +73,12 @@ class SqlDelightProfileRepository(private val db: App11Database) : ProfileReposi
             ?: GameRules.normalizeAvatarTitle(p.avatarTitleId)
         saveProgress(
             p.copy(
-                gender = a.gender, skinColor = a.skinColor, hairColor = a.hairColor,
+                gender = a.gender, skinColor = a.skinColor,
+                hairColor = GameRules.normalizeAvatarColor(a.hairColor, GameRules.HAIR_COLOR_DEFAULT),
                 hairStyle = a.hairStyle, eyeStyle = a.eyeStyle, mouthStyle = a.mouthStyle,
-                accessory = a.accessory, outfitColor = a.outfitColor,
+                accessory = a.accessory,
+                outfitColor = GameRules.normalizeAvatarColor(a.outfitColor, GameRules.OUTFIT_COLOR_DEFAULT),
+                outfitType = GameRules.normalizeOutfitType(a.outfitType),
                 avatarFrameShape = GameRules.normalizeFrameShape(a.avatarFrameShape),
                 avatarFrameStyle = GameRules.normalizeFrameStyle(a.avatarFrameStyle),
                 avatarGlowColor = GameRules.normalizeGlowColor(a.avatarGlowColor),
@@ -139,15 +143,16 @@ private fun UserProgressRow.toDomain(): UserProgress = UserProgress(
     avatarChosen = avatarChosen,
     gender = gender,
     skinColor = skinColor,
-    hairColor = hairColor,
+    hairColor = GameRules.normalizeAvatarColor(hairColor, GameRules.HAIR_COLOR_DEFAULT),
     hairStyle = hairStyle.toInt(),
     eyeStyle = eyeStyle.toInt(),
     mouthStyle = mouthStyle.toInt(),
     accessory = accessory.toInt(),
-    outfitColor = outfitColor,
+    outfitColor = GameRules.normalizeAvatarColor(outfitColor, GameRules.OUTFIT_COLOR_DEFAULT),
     avatarFrameShape = GameRules.normalizeFrameShape(avatarFrameShape),
     avatarFrameStyle = GameRules.normalizeFrameStyle(avatarFrameStyle),
     avatarGlowColor = GameRules.normalizeGlowColor(avatarGlowColor),
     avatarTitleId = GameRules.normalizeAvatarTitle(avatarTitleId),
-    avatarStarColor = GameRules.normalizeStarColor(avatarStarColor)
+    avatarStarColor = GameRules.normalizeStarColor(avatarStarColor),
+    outfitType = GameRules.normalizeOutfitType(outfitType)
 )

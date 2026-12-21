@@ -32,12 +32,15 @@ import com.example.app11.i18n.LocalLang
 import com.example.app11.i18n.avatarFrameShapeLabel
 import com.example.app11.i18n.avatarFrameStyleLabel
 import com.example.app11.i18n.avatarGlowLabel
+import com.example.app11.i18n.avatarOutfitTypeLabel
 import com.example.app11.i18n.avatarStarColorLabel
 import com.example.app11.i18n.avatarTitleLabel
 import com.example.app11.i18n.avatarTitleRequirement
 import com.example.app11.ui.theme.AppShapes
 import com.example.app11.ui.theme.AppSpacing
 import com.example.app11.ui.theme.LocalAppColors
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 private fun glowSwatch(id: String): Color = when (id) {
     "amber" -> Color(0xFFFFB000)
@@ -50,6 +53,14 @@ private fun glowSwatch(id: String): Color = when (id) {
 private val SkinPalette = listOf(0xFFFFDBB4, 0xFFF1C27D, 0xFFE0AC69, 0xFFC68642, 0xFF8D5524, 0xFF5C3A21)
 private val HairPalette = listOf(0xFF2B1B17, 0xFF6B4423, 0xFFE6C068, 0xFFC0392B, 0xFF9E9E9E, 0xFF5B5BD6)
 private val OutfitPalette = listOf(0xFF3B6EA5, 0xFF2EAD5B, 0xFFB46BFF, 0xFFE5484D, 0xFFE8B100, 0xFF374151)
+
+/** Расширенная палитра свободного выбора цвета волос и одежды (24 оттенка). */
+private val FreeColorPalette = listOf(
+    0xFF1F242D, 0xFF4A5568, 0xFF94A3B8, 0xFFE2E8F0, 0xFF2B1B17, 0xFF6B4423,
+    0xFFA47148, 0xFFE6C068, 0xFFF59E0B, 0xFFEA580C, 0xFFDC2626, 0xFF991B1B,
+    0xFFEC4899, 0xFFBE185D, 0xFFA855F7, 0xFF6366F1, 0xFF3B82F6, 0xFF0284C7,
+    0xFF06B6D4, 0xFF0D9488, 0xFF16A34A, 0xFF65A30D, 0xFF84CC16, 0xFFFDE68A
+)
 
 private val HairStylesEn = listOf("Short", "Long", "Bob", "Curly", "Buzz")
 private val HairStylesRu = listOf("Короткие", "Длинные", "Каре", "Кудри", "Ёжик")
@@ -84,6 +95,7 @@ fun AvatarEditScreen(
     var mouthStyle by remember(initial) { mutableIntStateOf(initial.mouthStyle) }
     var accessory by remember(initial) { mutableIntStateOf(initial.accessory) }
     var outfit by remember(initial) { mutableStateOf(initial.outfitColor) }
+    var outfitType by remember(initial) { mutableStateOf(initial.outfitType) }
     var frameShape by remember(initial) { mutableStateOf(initial.avatarFrameShape) }
     var frameStyle by remember(initial) { mutableStateOf(initial.avatarFrameStyle) }
     var glowColor by remember(initial) { mutableStateOf(initial.avatarGlowColor) }
@@ -91,10 +103,13 @@ fun AvatarEditScreen(
     var starColor by remember(initial) { mutableStateOf(initial.avatarStarColor) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var confirmDiscard by remember { mutableStateOf(false) }
+    var pickingHairColor by remember { mutableStateOf(false) }
+    var pickingOutfitColor by remember { mutableStateOf(false) }
 
     val preview = Appearance(
         gender = gender, skinColor = skin, hairColor = hair, hairStyle = hairStyle,
-        eyeStyle = eyeStyle, mouthStyle = mouthStyle, accessory = accessory, outfitColor = outfit,
+        eyeStyle = eyeStyle, mouthStyle = mouthStyle, accessory = accessory,
+        outfitColor = outfit, outfitType = outfitType,
         avatarFrameShape = frameShape, avatarFrameStyle = frameStyle,
         avatarGlowColor = glowColor, avatarTitleId = titleId,
         avatarStarColor = starColor
@@ -112,6 +127,34 @@ fun AvatarEditScreen(
             lang.t("Your edits will be lost", "Внесённые изменения будут потеряны"),
             onYes = { confirmDiscard = false; onDismiss() },
             onNo = { confirmDiscard = false }
+        )
+    }
+    if (pickingHairColor) {
+        ColorPickerDialog(
+            title = lang.t("Hair color", "Цвет волос"),
+            initialArgb = hair,
+            fallbackArgb = GameRules.HAIR_COLOR_DEFAULT,
+            compareArgb = skin,
+            compareWarning = lang.t(
+                "Very close to skin tone — may blend visually.",
+                "Очень близко к цвету кожи — может сливаться."
+            ),
+            onApply = { hair = it; pickingHairColor = false },
+            onDismiss = { pickingHairColor = false }
+        )
+    }
+    if (pickingOutfitColor) {
+        ColorPickerDialog(
+            title = lang.t("Outfit color", "Цвет одежды"),
+            initialArgb = outfit,
+            fallbackArgb = GameRules.OUTFIT_COLOR_DEFAULT,
+            compareArgb = 0xFF1A1F28L,
+            compareWarning = lang.t(
+                "Very close to dark background — may blend visually.",
+                "Очень близко к тёмному фону — может сливаться."
+            ),
+            onApply = { outfit = it; pickingOutfitColor = false },
+            onDismiss = { pickingOutfitColor = false }
         )
     }
 
@@ -173,6 +216,7 @@ fun AvatarEditScreen(
                     hairColor = preview.hairColor, hairStyle = preview.hairStyle,
                     eyeStyle = preview.eyeStyle, mouthStyle = preview.mouthStyle,
                     accessory = preview.accessory, outfitColor = preview.outfitColor,
+                    outfitType = preview.outfitType,
                     frameShape = preview.avatarFrameShape, frameStyle = preview.avatarFrameStyle,
                     glowColor = preview.avatarGlowColor, starColor = preview.avatarStarColor,
                     modifier = Modifier.size(previewSize)
@@ -234,7 +278,12 @@ fun AvatarEditScreen(
                             ColorRow(SkinPalette, skin) { skin = it }
                         }
                         EditorGroup(lang.t("Hair color", "Цвет волос")) {
-                            ColorRow(HairPalette, hair) { hair = it }
+                            ColorRow(
+                                colors = HairPalette,
+                                selected = hair,
+                                onPick = { hair = it },
+                                onPickCustom = { pickingHairColor = true }
+                            )
                         }
                         EditorGroup(lang.t("Hair style", "Причёска")) {
                             TileGrid(
@@ -242,8 +291,23 @@ fun AvatarEditScreen(
                                 label = { hairNames[it] }, onPick = { hairStyle = it }
                             ) { i -> OptionAvatar(preview, hairStyle = i) }
                         }
+                        val outfitTypeIdx = GameRules.OUTFIT_TYPES.indexOf(outfitType).coerceAtLeast(0)
+                        EditorGroup(lang.t("Outfit type", "Тип одежды")) {
+                            TileGrid(
+                                count = GameRules.OUTFIT_TYPES.size,
+                                selected = outfitTypeIdx,
+                                columns = columns,
+                                label = { avatarOutfitTypeLabel(GameRules.OUTFIT_TYPES[it], lang) },
+                                onPick = { outfitType = GameRules.OUTFIT_TYPES[it] }
+                            ) { i -> OptionAvatar(preview, outfitType = GameRules.OUTFIT_TYPES[i]) }
+                        }
                         EditorGroup(lang.t("Outfit", "Одежда")) {
-                            ColorRow(OutfitPalette, outfit) { outfit = it }
+                            ColorRow(
+                                colors = OutfitPalette,
+                                selected = outfit,
+                                onPick = { outfit = it },
+                                onPickCustom = { pickingOutfitColor = true }
+                            )
                         }
                     }
 
@@ -535,12 +599,14 @@ private fun OptionAvatar(
     hairStyle: Int = p.hairStyle,
     eyeStyle: Int = p.eyeStyle,
     mouthStyle: Int = p.mouthStyle,
-    accessory: Int = p.accessory
+    accessory: Int = p.accessory,
+    outfitType: String = p.outfitType
 ) {
     AvatarView(
         gender = p.gender, skinColor = p.skinColor, hairColor = p.hairColor,
         hairStyle = hairStyle, eyeStyle = eyeStyle, mouthStyle = mouthStyle,
         accessory = accessory, outfitColor = p.outfitColor,
+        outfitType = outfitType,
         frameShape = p.avatarFrameShape, frameStyle = p.avatarFrameStyle,
         glowColor = "none", starColor = "white",
         modifier = Modifier.size(44.dp)
@@ -549,17 +615,27 @@ private fun OptionAvatar(
 
 /**
  * Ряд цветовых образцов: кружок 32dp, зона касания 48dp, у выбранного —
- * кольцо 2dp с зазором 3dp и галочка; при тесной ширине — горизонтальная прокрутка.
+ * кольцо 2dp с зазором 3dp и галочка; при наличии onPickCustom — кнопка палитры.
  */
 @Composable
-private fun ColorRow(colors: List<Long>, selected: Long, onPick: (Long) -> Unit) {
+private fun ColorRow(
+    colors: List<Long>,
+    selected: Long,
+    onPick: (Long) -> Unit,
+    onPickCustom: (() -> Unit)? = null
+) {
+    val lang = LocalLang.current
+    val appColors = LocalAppColors.current
+    val isCustomSelected = onPickCustom != null && colors.none {
+        GameRules.normalizeAvatarColor(it, it) == GameRules.normalizeAvatarColor(selected, selected)
+    }
     Row(
         Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)
     ) {
         colors.forEach { c ->
             val color = Color(c)
-            val isSel = c == selected
+            val isSel = GameRules.normalizeAvatarColor(c, c) == GameRules.normalizeAvatarColor(selected, selected)
             Box(
                 Modifier
                     .size(48.dp)
@@ -579,6 +655,205 @@ private fun ColorRow(colors: List<Long>, selected: Long, onPick: (Long) -> Unit)
                 }
             }
         }
+        if (onPickCustom != null) {
+            Box(
+                Modifier
+                    .size(48.dp)
+                    .clickable { onPickCustom() }
+                    .semantics { contentDescription = lang.t("Custom color", "Свой цвет") },
+                contentAlignment = Alignment.Center
+            ) {
+                if (isCustomSelected) {
+                    Box(
+                        Modifier
+                            .size(42.dp)
+                            .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) { Swatch(Color(GameRules.normalizeAvatarColor(selected, selected)), selected = true) }
+                } else {
+                    Box(
+                        Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(appColors.surfaceVariant)
+                            .border(1.dp, appColors.outline, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        GlyphIcon(Glyph.PLUS, sizeDp = 16.dp, tint = appColors.onSurface)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Диалог свободного выбора цвета: сетка оттенков, RGB-ползунки и ввод hex. */
+@Composable
+private fun ColorPickerDialog(
+    title: String,
+    initialArgb: Long,
+    fallbackArgb: Long,
+    compareArgb: Long,
+    compareWarning: String,
+    onApply: (Long) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val lang = LocalLang.current
+    val appColors = LocalAppColors.current
+    val startArgb = GameRules.normalizeAvatarColor(initialArgb, fallbackArgb)
+    var currentArgb by remember(initialArgb) { mutableStateOf(startArgb) }
+    var hexInput by remember(initialArgb) { mutableStateOf(GameRules.formatHexColor(startArgb)) }
+    val parsedHex = GameRules.parseHexColor(hexInput)
+    val hexInvalid = hexInput.isNotBlank() && parsedHex == null
+
+    val curColor = Color(currentArgb)
+    val red = ((currentArgb shr 16) and 0xFFL).toFloat()
+    val green = ((currentArgb shr 8) and 0xFFL).toFloat()
+    val blue = (currentArgb and 0xFFL).toFloat()
+
+    val lowContrast = abs(swatchLuminance(curColor) - swatchLuminance(Color(compareArgb))) < 0.08f
+
+    fun updateRgb(r: Int, g: Int, b: Int) {
+        val next = 0xFF000000L or ((r and 0xFF).toLong() shl 16) or ((g and 0xFF).toLong() shl 8) or (b and 0xFF).toLong()
+        currentArgb = next
+        hexInput = GameRules.formatHexColor(next)
+    }
+
+    ConsoleDialog(
+        title = title,
+        onDismiss = onDismiss,
+        padding = AppSpacing.xl,
+        footer = {
+            TextButton(onClick = onDismiss) {
+                Text(lang.t("Cancel", "Отмена"), color = appColors.textSecondary)
+            }
+            TextButton(
+                onClick = {
+                    val finalArgb = GameRules.normalizeAvatarColor(parsedHex ?: currentArgb, fallbackArgb)
+                    onApply(finalArgb)
+                },
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.primary)
+            ) {
+                Text(lang.t("Apply", "Применить"))
+            }
+        }
+    ) {
+        // Живой образец и текущий hex-код
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.md),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Box(
+                Modifier
+                    .size(44.dp)
+                    .clip(AppShapes.small)
+                    .background(curColor)
+                    .border(1.dp, appColors.outlineSubtle, AppShapes.small)
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    GameRules.formatHexColor(currentArgb),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = appColors.onSurface
+                )
+                if (lowContrast) {
+                    Text(
+                        compareWarning,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = appColors.textSecondary
+                    )
+                }
+            }
+        }
+
+        // Сетка 6x4 готовых оттенков
+        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+            FreeColorPalette.chunked(6).forEach { rowColors ->
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm, Alignment.CenterHorizontally)
+                ) {
+                    rowColors.forEach { swatchArgb ->
+                        val isSel = GameRules.normalizeAvatarColor(swatchArgb, swatchArgb) == currentArgb
+                        Box(
+                            Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .then(
+                                    if (isSel) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
+                                    else Modifier
+                                )
+                                .clickable {
+                                    currentArgb = swatchArgb
+                                    hexInput = GameRules.formatHexColor(swatchArgb)
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(
+                                Modifier
+                                    .size(if (isSel) 26.dp else 30.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(swatchArgb))
+                                    .border(1.dp, appColors.outlineSubtle, CircleShape)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Ввод hex-кода
+        OutlinedTextField(
+            value = hexInput,
+            onValueChange = { raw ->
+                val filtered = raw.take(9)
+                hexInput = filtered
+                GameRules.parseHexColor(filtered)?.let { currentArgb = it }
+            },
+            label = { Text(lang.t("Hex color", "Код цвета")) },
+            singleLine = true,
+            shape = AppShapes.medium,
+            isError = hexInvalid,
+            supportingText = if (hexInvalid) {
+                { Text(lang.t("Use #RRGGBB format", "Формат #RRGGBB")) }
+            } else null,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        // Точная настройка по каналам RGB
+        RgbSliderRow("R", red) { updateRgb(it, green.roundToInt(), blue.roundToInt()) }
+        RgbSliderRow("G", green) { updateRgb(red.roundToInt(), it, blue.roundToInt()) }
+        RgbSliderRow("B", blue) { updateRgb(red.roundToInt(), green.roundToInt(), it) }
+    }
+}
+
+@Composable
+private fun RgbSliderRow(label: String, value: Float, onChange: (Int) -> Unit) {
+    val appColors = LocalAppColors.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge,
+            color = appColors.textSecondary,
+            modifier = Modifier.width(18.dp)
+        )
+        Slider(
+            value = value,
+            onValueChange = { onChange(it.roundToInt().coerceIn(0, 255)) },
+            valueRange = 0f..255f,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            "${value.roundToInt()}",
+            style = MaterialTheme.typography.labelMedium,
+            color = appColors.textSecondary,
+            modifier = Modifier.width(28.dp)
+        )
     }
 }
 

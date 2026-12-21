@@ -28,6 +28,7 @@ data class Appearance(
     val mouthStyle: Int = 0,       // 0 SMILE, 1 NEUTRAL, 2 SMIRK, 3 OPEN
     val accessory: Int = 0,        // 0 NONE, 1 GLASSES, 2 HEADPHONES, 3 CAP, 4 EARRINGS, 5 MASK
     val outfitColor: Long = 0xFF3B6EA5,
+    val outfitType: String = "tshirt",         // tshirt / hoodie / tank / shirt / sweater
     // Персонализация аватара: рамка, свечение и титул (id — из списков GameRules)
     val avatarFrameShape: String = "circle",   // circle / rounded_square / hexagon / capsule
     val avatarFrameStyle: String = "thin",     // thin / double / gradient / level
@@ -46,6 +47,7 @@ fun UserProgress.toAppearance(): Appearance = Appearance(
     mouthStyle = mouthStyle,
     accessory = accessory,
     outfitColor = outfitColor,
+    outfitType = outfitType,
     avatarFrameShape = avatarFrameShape,
     avatarFrameStyle = avatarFrameStyle,
     avatarGlowColor = avatarGlowColor,
@@ -86,7 +88,8 @@ data class UserProgress(
     val avatarFrameStyle: String = "thin",     // стиль рамки: thin / double / gradient / level
     val avatarGlowColor: String = "primary",   // свечение: primary / amber / green / purple / none
     val avatarTitleId: String = "novice",      // титул: novice / seeker / master / legend
-    val avatarStarColor: String = "white"      // звезда: white / gold / cyan / orange / purple / green / red
+    val avatarStarColor: String = "white",     // звезда: white / gold / cyan / orange / purple / green / red
+    val outfitType: String = "tshirt"          // одежда: tshirt / hoodie / tank / shirt / sweater
 )
 
 /**

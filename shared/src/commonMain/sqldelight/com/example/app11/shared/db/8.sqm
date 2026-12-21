@@ -1,0 +1,3 @@
+-- 8 -> 9: тип одежды аватара (tshirt / hoodie / tank / shirt / sweater).
+-- Существующие строки получают значение по умолчанию, старые данные не меняются.
+ALTER TABLE user_progress ADD COLUMN outfitType TEXT NOT NULL DEFAULT 'tshirt';

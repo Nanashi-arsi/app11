@@ -33,5 +33,10 @@ fun UserProgress.toAppearance(): Appearance = Appearance(
     mouthStyle = mouthStyle,
     accessory = accessory,
     outfitColor = outfitColor,
+    outfitType = outfitType,
+    avatarFrameShape = avatarFrameShape,
+    avatarFrameStyle = avatarFrameStyle,
+    avatarGlowColor = avatarGlowColor,
+    avatarTitleId = avatarTitleId,
     avatarStarColor = avatarStarColor
 )

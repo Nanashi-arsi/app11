@@ -199,6 +199,7 @@ fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
                         hairStyle = p.hairStyle, eyeStyle = p.eyeStyle,
                         mouthStyle = p.mouthStyle, accessory = p.accessory,
                         outfitColor = p.outfitColor,
+                        outfitType = p.outfitType,
                         frameShape = p.avatarFrameShape, frameStyle = p.avatarFrameStyle,
                         glowColor = p.avatarGlowColor, starColor = p.avatarStarColor,
                         modifier = Modifier.size(72.dp)

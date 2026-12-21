@@ -174,6 +174,7 @@ private fun DetailBody(section: Int, state: GameUiState, vm: GameViewModel, onEd
                         hairStyle = p.hairStyle, eyeStyle = p.eyeStyle,
                         mouthStyle = p.mouthStyle, accessory = p.accessory,
                         outfitColor = p.outfitColor,
+                        outfitType = p.outfitType,
                         frameShape = p.avatarFrameShape, frameStyle = p.avatarFrameStyle,
                         glowColor = p.avatarGlowColor, starColor = p.avatarStarColor,
                         modifier = Modifier.size(132.dp).clickable(onClick = onEditLook)

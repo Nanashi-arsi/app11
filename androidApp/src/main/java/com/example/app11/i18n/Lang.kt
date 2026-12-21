@@ -72,6 +72,14 @@ fun avatarStarColorLabel(id: String, lang: Lang): String = when (id) {
     else -> lang.t("White", "Белый")
 }
 
+fun avatarOutfitTypeLabel(id: String, lang: Lang): String = when (id) {
+    "hoodie" -> lang.t("Hoodie", "Худи")
+    "tank" -> lang.t("Tank top", "Майка")
+    "shirt" -> lang.t("Shirt", "Рубашка")
+    "sweater" -> lang.t("Sweater", "Свитер")
+    else -> lang.t("T-shirt", "Футболка")
+}
+
 fun avatarTitleLabel(titleId: String, lang: Lang): String = when (titleId) {
     "seeker" -> lang.t("Seeker", "Искатель")
     "master" -> lang.t("Master", "Мастер")
