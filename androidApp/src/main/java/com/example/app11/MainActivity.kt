@@ -235,7 +235,7 @@ fun MainScaffold(
                     NavigationBarItem(
                         selected = activeTab == t,
                         onClick = { tabName = t.name },
-                        icon = { GlyphIcon(t.glyph, sizeDp = 22.dp) },
+                        icon = { GlyphIcon(t.glyph, sizeDp = 24.dp) },
                         label = { Text(lang.t(t.labelEn, t.labelRu), maxLines = 1, style = MaterialTheme.typography.labelMedium) }
                     )
                 }

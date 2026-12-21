@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.app11.GameRules
 import com.example.app11.data.AchievementCatalog
@@ -22,7 +23,9 @@ import com.example.app11.data.Glyph
 import com.example.app11.i18n.LocalLang
 import com.example.app11.i18n.localizedDescription
 import com.example.app11.i18n.localizedTitle
+import com.example.app11.ui.theme.AppColors
 import com.example.app11.ui.theme.AppShapes
+import com.example.app11.ui.theme.AppSpacing
 import com.example.app11.viewmodel.GameUiState
 import com.example.app11.viewmodel.GameViewModel
 import java.time.Instant
@@ -51,7 +54,7 @@ fun RebirthScreen(state: GameUiState, vm: GameViewModel) {
             onDismiss = { confirm = false },
             footer = {
                 TextButton(onClick = { confirm = false }) { Text(lang.t("No", "Нет")) }
-                TextButton(onClick = { confirm = false; vm.rebirth() }) { Text(lang.t("Yes", "Да")) }
+                TextButton(onClick = { confirm = false; vm.rebirth() }) { Text(lang.t("Yes", "Да"), color = ErrorRed) }
             }
         ) {
             Text(
@@ -103,7 +106,7 @@ fun RebirthScreen(state: GameUiState, vm: GameViewModel) {
     ) {
         // ---------- Блок перерождения (на всю ширину) ----------
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Panel(borderColor = MaterialTheme.colorScheme.primary) {
+            Panel {
                 Text("${lang.t("System reboot", "Перезагрузка системы")}",
                     style = MaterialTheme.typography.titleMedium)
                 Text("${lang.t("Rebirths", "Перерождения")}: ${p.rebirths}",
@@ -126,19 +129,28 @@ fun RebirthScreen(state: GameUiState, vm: GameViewModel) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary
                 )
-                AppButton(
-                    onClick = { confirm = true },
-                    enabled = state.canRebirth,
-                    color = CtaOrange,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        if (state.canRebirth) lang.t("Reboot system", "Перезагрузить систему")
-                        else lang.t(
-                            "Locked: level ${state.rebirthLevel}",
-                            "Закрыто: уровень ${state.rebirthLevel}"
+                if (state.canRebirth) {
+                    AppButton(
+                        onClick = { confirm = true },
+                        color = CtaOrange,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(lang.t("Reboot system", "Перезагрузить систему")) }
+                } else {
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = AppSpacing.xs),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)
+                    ) {
+                        GlyphIcon(Glyph.LOCK, sizeDp = 16.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            lang.t(
+                                "Unlocks at level ${state.rebirthLevel}",
+                                "Откроется на уровне ${state.rebirthLevel}"
+                            ),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                    )
+                    }
                 }
             }
         }
@@ -159,6 +171,12 @@ fun RebirthScreen(state: GameUiState, vm: GameViewModel) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Spacer(Modifier.height(4.dp))
+                GradientProgress(
+                    state.unlocked.size.toFloat() / AchievementCatalog.all.size,
+                    Modifier.fillMaxWidth(),
+                    height = 4.dp
+                )
             }
         }
 
@@ -167,22 +185,28 @@ fun RebirthScreen(state: GameUiState, vm: GameViewModel) {
             val got = a.id in state.unlocked
             Column(
                 Modifier
-                    .aspectRatio(1f)
-                    .alpha(if (got) 1f else 0.45f)            // закрытые полупрозрачные
+                    .fillMaxWidth()
+                    .heightIn(min = 96.dp)
+                    .alpha(if (got) 1f else 0.8f)              // закрытые притушены, но читаемы
                     .background(MaterialTheme.colorScheme.surfaceVariant, Sq)
-                    .border(1.dp, if (got) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, Sq)
+                    .border(1.dp, MaterialTheme.colorScheme.outline, Sq)
                     .clickable { selected = a }
-                    .padding(4.dp),
+                    .padding(6.dp),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 GlyphIcon(
                     if (got) a.glyph else Glyph.LOCK,
-                    sizeDp = 30.dp,
-                    tint = if (got) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                    sizeDp = 26.dp,
+                    tint = if (got) AppColors.Success else MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(a.localizedTitle(lang), style = MaterialTheme.typography.labelSmall,
-                    textAlign = TextAlign.Center, maxLines = 2)
+                    textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    color = if (got) MaterialTheme.colorScheme.onSurface
+                    else MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(a.localizedDescription(lang), style = MaterialTheme.typography.labelSmall,
+                    textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

@@ -43,15 +43,18 @@ fun appBackgroundBrush(): Brush = Brush.verticalGradient(
 )
 
 /**
- * Полоса прогресса: скруглённая, с градиентной заливкой primary → secondary
- * и плавной анимацией значения (700 мс). Стандартная высота — 8 dp.
+ * Полоса прогресса: скруглённая, с градиентной заливкой и плавной анимацией
+ * значения (700 мс). Высоты по контексту: основной XP 8 dp, компактный XP и
+ * испытание 6 dp, перерождение 6–8 dp, ачивки и сравнительная статистика 4 dp.
+ * При 0% виден только трек; при любой положительной доле — сегмент не меньше
+ * половины высоты, чтобы малая доля не выглядела нулевой.
  */
 @Composable
 fun GradientProgress(
     fraction: Float,
     modifier: Modifier = Modifier,
     height: Dp = 8.dp,
-    colors: List<Color> = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary),
+    colors: List<Color> = listOf(AppColors.ProgressFillStart, AppColors.ProgressFillEnd),
     trackColor: Color = AppColors.ProgressTrack
 ) {
     val progress by animateFloatAsState(
@@ -60,7 +63,8 @@ fun GradientProgress(
     Canvas(modifier.height(height).fillMaxWidth()) {
         val r = size.height / 2f
         drawRoundRect(trackColor, cornerRadius = CornerRadius(r))
-        val w = size.width * progress
+        val minW = if (progress > 0f) size.height else 0f
+        val w = (size.width * progress).coerceAtLeast(minW).coerceAtMost(size.width)
         if (w > 0f) {
             drawRoundRect(
                 Brush.horizontalGradient(colors, startX = 0f, endX = size.width),
@@ -100,7 +104,7 @@ fun <T> LazyListScope.appearItems(
 
 /**
  * Залитая кнопка действия: однотонная акцентная заливка, лёгкая тоновая
- * высота (до 2 dp), состояние нажатия, минимальная высота 48 dp.
+ * высота (до 2 dp), состояние нажатия, минимальная высота 52 dp.
  */
 @Composable
 fun AppButton(
@@ -120,7 +124,7 @@ fun AppButton(
     Button(
         onClick = onClick,
         modifier = modifier
-            .heightIn(min = 48.dp)
+            .heightIn(min = 52.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale },
         enabled = enabled,
         shape = shape,
@@ -139,7 +143,7 @@ fun AppButton(
 }
 
 /**
- * Кнопка-обводка с акцентной рамкой (primary) и акцентным текстом;
+ * Кнопка-обводка: прозрачная заливка, нейтральная рамка и акцентный текст;
  * минимальная высота 48 dp. Цвет текста можно переопределить.
  */
 @Composable
@@ -160,7 +164,7 @@ fun AppOutlinedButton(
         shape = shape,
         border = border ?: BorderStroke(
             1.dp,
-            if (enabled) MaterialTheme.colorScheme.primary
+            if (enabled) MaterialTheme.colorScheme.outline
             else AppColors.DisabledContent
         ),
         colors = ButtonDefaults.outlinedButtonColors(

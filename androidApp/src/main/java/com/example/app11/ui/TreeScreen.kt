@@ -14,17 +14,14 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.example.app11.GameRules
-import java.util.Locale
 import com.example.app11.data.Branch
 import com.example.app11.data.Mbti
-import com.example.app11.i18n.Lang
 import com.example.app11.i18n.LocalLang
 import com.example.app11.i18n.localizedTitle
 import com.example.app11.ui.theme.AppSpacing
 import com.example.app11.viewmodel.GameUiState
 import com.example.app11.viewmodel.GameViewModel
 import kotlin.math.cos
-import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
@@ -68,23 +65,21 @@ fun TreeScreen(state: GameUiState, vm: GameViewModel) {
         item {
             Panel {
                 Text("${lang.t("Branch stats", "Статистика ветвей")}", style = MaterialTheme.typography.titleMedium)
+                val maxN = Branch.entries.maxOf { state.branches[it] ?: 0 }.coerceAtLeast(1)
                 Branch.entries.forEach { b ->
                     val n = state.branches[b] ?: 0
-                    // Ширину и яркость показываем те же, что рисует Canvas (формулы в GameRules)
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)
-                    ) {
-                        GlyphIcon(b.glyph, sizeDp = 16.dp, tint = branchColor(b))
-                        Text(
-                            if (lang == Lang.RU)
-                                "${b.localizedTitle(lang)}: $n задач | ширина ${String.format(Locale.US, "%.1f", GameRules.branchWidth(n))} dp | " +
-                                        "яркость ${(GameRules.branchAlpha(n) * 100).roundToInt()}%"
-                            else
-                                "${b.localizedTitle(lang)}: $n tasks | width ${String.format(Locale.US, "%.1f", GameRules.branchWidth(n))} dp | " +
-                                        "glow ${(GameRules.branchAlpha(n) * 100).roundToInt()}%",
-                            style = MaterialTheme.typography.bodySmall, color = branchColor(b)
-                        )
+                    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)
+                        ) {
+                            GlyphIcon(b.glyph, sizeDp = 16.dp, tint = branchColor(b))
+                            Text(
+                                "${b.localizedTitle(lang)}: $n ${lang.t("tasks", "задач")}",
+                                style = MaterialTheme.typography.bodySmall, color = branchColor(b)
+                            )
+                        }
+                        GradientProgress(n.toFloat() / maxN, Modifier.fillMaxWidth(), height = 4.dp)
                     }
                 }
             }
@@ -167,7 +162,7 @@ private fun BranchLabel(b: Branch, branches: Map<Branch, Int>, modifier: Modifie
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Row(verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            GlyphIcon(b.glyph, sizeDp = 12.dp, tint = branchColor(b))
+            GlyphIcon(b.glyph, sizeDp = 16.dp, tint = branchColor(b))
             Text(b.localizedTitle(lang), style = MaterialTheme.typography.labelMedium, color = branchColor(b))
         }
         Text("${branches[b] ?: 0}", style = MaterialTheme.typography.labelMedium, color = branchColor(b))

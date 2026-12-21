@@ -40,6 +40,7 @@ import com.example.app11.i18n.localizedTitle
 import com.example.app11.ui.theme.AppColors
 import com.example.app11.ui.theme.AppShapes
 import com.example.app11.ui.theme.AppSpacing
+import com.example.app11.ui.theme.blend
 import com.example.app11.viewmodel.GameUiState
 import com.example.app11.viewmodel.GameViewModel
 import java.time.LocalDate
@@ -86,7 +87,7 @@ fun ConfirmDialog(title: String, text: String, onYes: () -> Unit, onNo: () -> Un
         onDismiss = onNo,
         footer = {
             TextButton(onClick = onNo) { Text(lang.t("No", "Нет")) }
-            TextButton(onClick = onYes) { Text(lang.t("Yes", "Да")) }
+            TextButton(onClick = onYes) { Text(lang.t("Yes", "Да"), color = ErrorRed) }
         }
     ) {
         Text(text)
@@ -301,7 +302,7 @@ fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
 private fun CompactStatus(state: GameUiState) {
     val lang = LocalLang.current
     val p = state.progress
-    Panel(borderColor = MaterialTheme.colorScheme.primary) {
+    Panel {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "${lang.t("Level", "Уровень")} ${p.level}",
@@ -340,7 +341,7 @@ private fun TaskSummary(state: GameUiState) {
     val done = state.todayTasks.count { it.isDone }
     val queued = state.upcomingTasks.size
     val fraction = if (total == 0) 0f else done.toFloat() / total
-    Panel(borderColor = taskColor(TaskType.EASY)) {
+    Panel {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "${lang.t("Tasks", "Задачи")}: $done / $total",
@@ -354,10 +355,7 @@ private fun TaskSummary(state: GameUiState) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        GradientProgress(
-            fraction, Modifier.fillMaxWidth(),
-            colors = listOf(taskColor(TaskType.EASY), Color(0xFF4ADE80))
-        )
+        GradientProgress(fraction, Modifier.fillMaxWidth(), height = 6.dp)
     }
 }
 
@@ -420,7 +418,7 @@ fun StatusPanel(state: GameUiState) {
 @Composable
 fun BoostsPanel(state: GameUiState) {
     val lang = LocalLang.current
-    Panel(borderColor = MaterialTheme.colorScheme.primary) {
+    Panel {
         Text(lang.t("Active boosts", "Активные баффы"), style = MaterialTheme.typography.titleMedium)
         state.boosts.forEach { b ->
             Text("${lang.t("Boost active", "Бафф активен")}: ${b.name} ${b.bonusText}", style = MaterialTheme.typography.bodyMedium)
@@ -459,8 +457,8 @@ fun DailyCard(task: DailyTask, xp: Long, onComplete: () -> Unit, onEdit: () -> U
     Row(
         Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceVariant, ConsoleShape)
-            .border(1.dp, color, ConsoleShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant, AppShapes.large)
+            .border(1.dp, MaterialTheme.colorScheme.outline, AppShapes.large)
             .padding(horizontal = 4.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -488,14 +486,14 @@ fun DailyCard(task: DailyTask, xp: Long, onComplete: () -> Unit, onEdit: () -> U
         if (!task.isDone) {
             IconButton(onClick = onEdit) {
                 GlyphIcon(
-                    Glyph.PENCIL, sizeDp = 18.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Glyph.PENCIL, sizeDp = 20.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     contentDescription = lang.t("edit task", "редактировать задачу")
                 )
             }
         }
         IconButton(onClick = { ask = true }) {
             GlyphIcon(
-                Glyph.TRASH, sizeDp = 18.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                Glyph.TRASH, sizeDp = 20.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 contentDescription = lang.t("delete task", "удалить задачу")
             )
         }
@@ -510,7 +508,6 @@ fun DailyCard(task: DailyTask, xp: Long, onComplete: () -> Unit, onEdit: () -> U
 @Composable
 fun UpcomingCard(task: DailyTask, onEdit: () -> Unit, onDelete: () -> Unit) {
     val lang = LocalLang.current
-    val color = taskColor(task.type)
     var ask by remember { mutableStateOf(false) }
     if (ask) {
         ConfirmDialog(
@@ -521,8 +518,8 @@ fun UpcomingCard(task: DailyTask, onEdit: () -> Unit, onDelete: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceVariant, ConsoleShape)
-            .border(1.dp, color.copy(alpha = 0.5f), ConsoleShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant, AppShapes.large)
+            .border(1.dp, MaterialTheme.colorScheme.outline, AppShapes.large)
             .padding(horizontal = 4.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -545,13 +542,13 @@ fun UpcomingCard(task: DailyTask, onEdit: () -> Unit, onDelete: () -> Unit) {
         }
         IconButton(onClick = onEdit) {
             GlyphIcon(
-                Glyph.PENCIL, sizeDp = 18.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                Glyph.PENCIL, sizeDp = 20.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 contentDescription = lang.t("edit task", "редактировать задачу")
             )
         }
         IconButton(onClick = { ask = true }) {
             GlyphIcon(
-                Glyph.TRASH, sizeDp = 18.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                Glyph.TRASH, sizeDp = 20.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 contentDescription = lang.t("delete task", "удалить задачу")
             )
         }
@@ -936,7 +933,7 @@ fun AvatarEditDialog(
                         .padding(horizontal = 10.dp, vertical = 8.dp)
                 ) {
                     if (!unlocked) {
-                        GlyphIcon(Glyph.LOCK, sizeDp = 14.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        GlyphIcon(Glyph.LOCK, sizeDp = 16.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.width(8.dp))
                     }
                     Column(Modifier.weight(1f)) {
@@ -1009,32 +1006,38 @@ fun ChallengeCard(c: Challenge, todayStr: String, onCheckIn: () -> Unit, onAband
     val lastCheck = c.lastCheckDate
     val alreadyChecked = lastCheck != null && todayStr <= lastCheck
 
-    Panel(borderColor = ChallengeColor) {
+    Panel(containerColor = blend(MaterialTheme.colorScheme.surfaceVariant, ChallengeColor, 0.12f)) {
         Text(c.title, style = MaterialTheme.typography.titleSmall)
         Text(
             "${lang.t("Branch", "Ветвь")}: ${c.branch.localizedTitle(lang)}",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        GradientProgress(
-            c.daysDone.toFloat() / c.durationDays, Modifier.fillMaxWidth(),
-            colors = listOf(ChallengeColor, Color(0xFFD3A8FF))
-        )
+        GradientProgress(c.daysDone.toFloat() / c.durationDays, Modifier.fillMaxWidth(), height = 6.dp)
         Text(
             "${lang.t("Day", "День")} ${c.daysDone}/${c.durationDays}  |  " +
                     "${lang.t("Reward", "Награда")}: ${c.rewardXp} XP (${lang.t("base", "база")})",
             style = MaterialTheme.typography.bodySmall
         )
-        AppButton(
-            onClick = onCheckIn,
-            enabled = !alreadyChecked,                   // отмечать можно раз в сутки
-            color = ChallengeColor,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(
-                if (alreadyChecked) lang.t("Checked today", "Отмечено сегодня")
-                else lang.t("Check-in day", "Отметить день")
-            )
+        if (alreadyChecked) {
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)
+            ) {
+                GlyphIcon(Glyph.CHECK, sizeDp = 16.dp, tint = AppColors.Success)
+                Text(
+                    lang.t("Checked in today", "Отмечено сегодня"),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = AppColors.Success
+                )
+            }
+        } else {
+            AppButton(
+                onClick = onCheckIn,
+                color = ChallengeColor,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(lang.t("Check-in day", "Отметить день")) }
         }
         TextButton(onClick = { confirm = true }) {
             Text(lang.t("Abort", "Отменить"), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1049,7 +1052,7 @@ fun ChallengeForm(minDays: Int, onCreate: (String, Branch, String) -> Unit) {
     var title by remember { mutableStateOf("") }
     var days by remember { mutableStateOf(minDays.toString()) }
     var branch by remember { mutableStateOf(Branch.SPORT) }
-    Panel(borderColor = ChallengeColor) {
+    Panel {
         Text(
             lang.t(
                 "No active challenge. Start one (min $minDays days)",

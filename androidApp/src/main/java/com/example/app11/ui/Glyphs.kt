@@ -39,7 +39,7 @@ fun GlyphIcon(
     else modifier.size(sizeDp).semantics { this.contentDescription = contentDescription }
     Canvas(iconModifier) {
         val u = size.minDimension / 24f
-        val sw = 1.7f * u
+        val sw = 1.75f * u
         val stroke = Stroke(width = sw, cap = StrokeCap.Round, join = StrokeJoin.Round)
 
         fun line(x1: Float, y1: Float, x2: Float, y2: Float) =

@@ -56,7 +56,7 @@ fun CharacterDetailScreen(state: GameUiState, vm: GameViewModel, onBack: () -> U
         ) {
             IconButton(onClick = onBack) {
                 GlyphIcon(
-                    Glyph.BACK, sizeDp = 22.dp,
+                    Glyph.BACK, sizeDp = 24.dp,
                     contentDescription = lang.t("back", "назад")
                 )
             }
@@ -66,7 +66,7 @@ fun CharacterDetailScreen(state: GameUiState, vm: GameViewModel, onBack: () -> U
             )
             IconButton(onClick = { showAvatarDialog = true }) {
                 GlyphIcon(
-                    Glyph.PENCIL, sizeDp = 20.dp,
+                    Glyph.PENCIL, sizeDp = 24.dp,
                     contentDescription = lang.t("edit appearance", "изменить внешность")
                 )
             }

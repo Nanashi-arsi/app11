@@ -84,14 +84,14 @@ fun CalendarDialog(logs: Map<String, DayLog>, today: LocalDate, onDismiss: () ->
             verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { month = month.minusMonths(1); selected = null }) {
                 GlyphIcon(
-                    Glyph.BACK, sizeDp = 20.dp,
+                    Glyph.BACK, sizeDp = 18.dp,
                     contentDescription = lang.t("previous month", "предыдущий месяц")
                 )
             }
             Text("$monthName ${month.year}", style = MaterialTheme.typography.labelLarge)
             TextButton(onClick = { month = month.plusMonths(1); selected = null }) {
                 GlyphIcon(
-                    Glyph.FORWARD, sizeDp = 20.dp,
+                    Glyph.FORWARD, sizeDp = 18.dp,
                     contentDescription = lang.t("next month", "следующий месяц")
                 )
             }
@@ -159,7 +159,7 @@ private fun DayCell(
             .border(
                 if (isToday || isSelected) 2.dp else 1.dp,
                 when {
-                    isToday -> MaterialTheme.colorScheme.primary
+                    isToday -> MaterialTheme.colorScheme.onSurface
                     isSelected -> MaterialTheme.colorScheme.onSurface
                     else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
                 },

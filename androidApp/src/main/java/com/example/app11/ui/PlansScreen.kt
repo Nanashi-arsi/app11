@@ -120,7 +120,7 @@ private fun DailyVault(state: GameUiState) {
         )
     }
 
-    Panel(borderColor = MaterialTheme.colorScheme.primary) {
+    Panel {
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -165,7 +165,7 @@ private fun DailyNoteRow(task: DailyTask, queued: Boolean, onClick: () -> Unit) 
         Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surfaceVariant, Sq)
-            .border(1.dp, if (queued) MaterialTheme.colorScheme.outline else color.copy(alpha = 0.7f), Sq)
+            .border(1.dp, MaterialTheme.colorScheme.outline, Sq)
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)
@@ -333,12 +333,11 @@ private fun UnfinishedDialog(
 @Composable
 private fun UnfinishedRow(u: UnfinishedTask, onDelete: () -> Unit) {
     val lang = LocalLang.current
-    val color = taskColor(u.type)
     Row(
         Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surfaceVariant, Sq)
-            .border(1.dp, color.copy(alpha = 0.6f), Sq)
+            .border(1.dp, MaterialTheme.colorScheme.outline, Sq)
             .padding(start = 10.dp, top = 8.dp, bottom = 8.dp, end = 2.dp),
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)
@@ -354,7 +353,7 @@ private fun UnfinishedRow(u: UnfinishedTask, onDelete: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                GlyphIcon(u.branch.glyph, sizeDp = 14.dp, tint = branchColor(u.branch))
+                GlyphIcon(u.branch.glyph, sizeDp = 16.dp, tint = branchColor(u.branch))
                 Text(
                     lang.t(
                         "${u.branch.localizedTitle(lang)} | ${u.type.localizedTitle(lang)} | " +
@@ -373,7 +372,7 @@ private fun UnfinishedRow(u: UnfinishedTask, onDelete: () -> Unit) {
         }
         IconButton(onClick = onDelete) {
             GlyphIcon(
-                Glyph.TRASH, sizeDp = 18.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                Glyph.TRASH, sizeDp = 20.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 contentDescription = lang.t("delete archived task", "удалить архивную задачу")
             )
         }

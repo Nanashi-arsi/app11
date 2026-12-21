@@ -138,7 +138,7 @@ private fun AlbumList(
                     ) {
                         Text("${a.title}", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                         IconButton(onClick = { toDelete = a }) {
-                            GlyphIcon(Glyph.TRASH, sizeDp = 18.dp,
+                            GlyphIcon(Glyph.TRASH, sizeDp = 20.dp,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 contentDescription = lang.t("delete board", "удалить доску"))
                         }
@@ -234,7 +234,7 @@ private fun AlbumField(album: Album, cards: List<AlbumCard>, links: List<CardLin
             TextButton(
                 onClick = { deleteCard = menuCard; menuCardId = null },
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-            ) { Text(lang.t("Delete", "Удалить")) }
+            ) { Text(lang.t("Delete", "Удалить"), color = ErrorRed) }
         }
     }
 
@@ -282,13 +282,13 @@ private fun AlbumField(album: Album, cards: List<AlbumCard>, links: List<CardLin
         // ---------- Верхняя панель ----------
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { vm.closeAlbum() }) {
-                GlyphIcon(Glyph.BACK, sizeDp = 18.dp)
+                GlyphIcon(Glyph.BACK, sizeDp = 24.dp)
                 Text(lang.t("Back", "Назад"))
             }
             Text(album.title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             TextButton(onClick = { showGrid = !showGrid }) {
-                GlyphIcon(Glyph.GRID, sizeDp = 18.dp)
+                GlyphIcon(Glyph.GRID, sizeDp = 24.dp)
                 Text(
                     if (showGrid) lang.t("Grid: on", "Сетка: вкл")
                     else lang.t("Grid: off", "Сетка: выкл")
@@ -512,7 +512,7 @@ private fun CardEditDialog(
                     Text("<-> ${other?.text ?: "?"}", Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     IconButton(onClick = { onDeleteLink(l) }) {
                         GlyphIcon(
-                            Glyph.TRASH, sizeDp = 16.dp,
+                            Glyph.TRASH, sizeDp = 20.dp,
                             contentDescription = lang.t("delete link", "удалить связь")
                         )
                     }
@@ -521,7 +521,7 @@ private fun CardEditDialog(
         }
         Row {
             TextButton(onClick = onStartLink) { Text(lang.t("Connect", "Связать")) }
-            TextButton(onClick = onDelete) { Text(lang.t("Delete", "Удалить")) }
+            TextButton(onClick = onDelete) { Text(lang.t("Delete", "Удалить"), color = ErrorRed) }
         }
     }
 }

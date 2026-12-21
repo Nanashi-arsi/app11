@@ -11,7 +11,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -126,7 +125,6 @@ private fun AchievementBanner(a: UiEvent.AchievementUnlocked) {
         Modifier
             .padding(16.dp)
             .background(MaterialTheme.colorScheme.surfaceVariant, Sq)
-            .border(1.dp, MaterialTheme.colorScheme.primary, Sq)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -165,7 +163,6 @@ private fun LevelUpPanel(level: Int, onDismiss: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
                 .background(MaterialTheme.colorScheme.surfaceVariant, Sq)
-                .border(1.dp, MaterialTheme.colorScheme.primary, Sq)
                 .padding(AppSpacing.gap28)
         ) {
             Text(

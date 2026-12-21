@@ -11,6 +11,17 @@ import com.example.app11.ui.ErrorRed
  * Семантические роли контента (текст, отключённые состояния, трек прогресса)
  * общие для всех тем: акцент темы окрашивает только интерактивные элементы.
  */
+/**
+ * Мягкая заливка поверх базы: доля [fraction] акцента [accent] в цвете [base].
+ * Сплошной цвет без прозрачности — для тонких подложек карточек.
+ */
+fun blend(base: Color, accent: Color, fraction: Float): Color = Color(
+    red = base.red + (accent.red - base.red) * fraction,
+    green = base.green + (accent.green - base.green) * fraction,
+    blue = base.blue + (accent.blue - base.blue) * fraction,
+    alpha = base.alpha
+)
+
 data class AppColors(
     val background: Color,
     val surface: Color,
@@ -32,6 +43,8 @@ data class AppColors(
         val DisabledSurface = Color(0xFF252A33)
         val DisabledContent = Color(0xFF8D96A5)
         val ProgressTrack = Color(0xFF2B323D)
+        val ProgressFillStart = Color(0xFF68BCEB)
+        val ProgressFillEnd = Color(0xFF94DBFF)
         val DialogSurface = Color(0xFF222630)
 
         // Общие для всех тёмных тем поверхности.
