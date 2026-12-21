@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.app11.data.Branch
+import com.example.app11.data.Glyph
 import com.example.app11.data.Mbti
 import com.example.app11.i18n.Lang
 import com.example.app11.i18n.LocalLang
