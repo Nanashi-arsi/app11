@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.sp
 import com.example.app11.data.Glyph
 import com.example.app11.data.toAppearance
 import com.example.app11.i18n.LocalLang
-import com.example.app11.ui.theme.AppColors
+import com.example.app11.ui.theme.LocalAppColors
 import com.example.app11.viewmodel.GameUiState
 import com.example.app11.viewmodel.GameViewModel
 
@@ -87,7 +87,7 @@ fun CharacterDetailScreen(state: GameUiState, vm: GameViewModel, onBack: () -> U
             Tab(
                 selected = section == 0, onClick = { section = 0 },
                 selectedContentColor = MaterialTheme.colorScheme.primary,
-                unselectedContentColor = AppColors.TextSecondary,
+                unselectedContentColor = LocalAppColors.current.textSecondary,
                 text = {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(lang.t("Progress", "Прогресс"))
@@ -107,7 +107,7 @@ fun CharacterDetailScreen(state: GameUiState, vm: GameViewModel, onBack: () -> U
             Tab(
                 selected = section == 1, onClick = { section = 1 },
                 selectedContentColor = MaterialTheme.colorScheme.primary,
-                unselectedContentColor = AppColors.TextSecondary,
+                unselectedContentColor = LocalAppColors.current.textSecondary,
                 text = {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(lang.t("Tree", "Дерево"))
@@ -127,7 +127,7 @@ fun CharacterDetailScreen(state: GameUiState, vm: GameViewModel, onBack: () -> U
             Tab(
                 selected = section == 2, onClick = { section = 2 },
                 selectedContentColor = MaterialTheme.colorScheme.primary,
-                unselectedContentColor = AppColors.TextSecondary,
+                unselectedContentColor = LocalAppColors.current.textSecondary,
                 text = {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(lang.t("Rebirth", "Перерождение"))

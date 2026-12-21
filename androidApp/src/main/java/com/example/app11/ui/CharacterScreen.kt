@@ -35,6 +35,7 @@ import com.example.app11.ui.theme.AppColors
 import com.example.app11.ui.theme.AppShapes
 import com.example.app11.ui.theme.AppSpacing
 import com.example.app11.ui.theme.FabShape
+import com.example.app11.ui.theme.LocalAppColors
 import com.example.app11.ui.theme.SpecialShape
 import com.example.app11.ui.theme.blend
 import com.example.app11.viewmodel.GameUiState
@@ -174,7 +175,7 @@ fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
                         GlyphIcon(
                             Glyph.CALENDAR, sizeDp = 24.dp,
                             tint = if (state.todayStr.isNotEmpty()) MaterialTheme.colorScheme.primary
-                            else AppColors.TextSecondary,
+                            else LocalAppColors.current.textSecondary,
                             contentDescription = lang.t("Calendar", "Календарь")
                         )
                     }

@@ -232,6 +232,7 @@ fun MainScaffold(
     Box(Modifier.fillMaxSize().background(appBackgroundBrush())) {
     Scaffold(
         containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         snackbarHost = {
             SnackbarHost(
                 hostState = snackbar,

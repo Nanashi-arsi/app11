@@ -16,6 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -34,9 +35,9 @@ import com.example.app11.i18n.avatarGlowLabel
 import com.example.app11.i18n.avatarStarColorLabel
 import com.example.app11.i18n.avatarTitleLabel
 import com.example.app11.i18n.avatarTitleRequirement
-import com.example.app11.ui.theme.AppColors
 import com.example.app11.ui.theme.AppShapes
 import com.example.app11.ui.theme.AppSpacing
+import com.example.app11.ui.theme.LocalAppColors
 
 private fun glowSwatch(id: String): Color = when (id) {
     "amber" -> Color(0xFFFFB000)
@@ -74,6 +75,7 @@ fun AvatarEditScreen(
     onDismiss: () -> Unit
 ) {
     val lang = LocalLang.current
+    val colors = LocalAppColors.current
     var gender by remember(initial) { mutableStateOf(initial.gender) }
     var skin by remember(initial) { mutableStateOf(initial.skinColor) }
     var hair by remember(initial) { mutableStateOf(initial.hairColor) }
@@ -113,6 +115,7 @@ fun AvatarEditScreen(
         )
     }
 
+    CompositionLocalProvider(LocalContentColor provides colors.onSurface) {
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
@@ -140,6 +143,7 @@ fun AvatarEditScreen(
                     IconButton(onClick = { requestClose() }) {
                         GlyphIcon(
                             Glyph.CLOSE, sizeDp = 24.dp,
+                            tint = colors.onSurface,
                             contentDescription = lang.t("Close", "Закрыть")
                         )
                     }
@@ -149,6 +153,7 @@ fun AvatarEditScreen(
                     else lang.t("Edit character", "Редактировать персонажа"),
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleLarge,
+                    color = colors.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -385,12 +390,14 @@ fun AvatarEditScreen(
             }
         }
     }
+    }
 }
 
 /** Строка вкладок редактора: подчёркивание активной, как на экране прокачки. */
 @Composable
 private fun EditorTabs(selected: Int, onSelect: (Int) -> Unit) {
     val lang = LocalLang.current
+    val colors = LocalAppColors.current
     val titles = listOf(
         lang.t("Appearance", "Оформление"),
         lang.t("Face", "Лицо"),
@@ -407,10 +414,16 @@ private fun EditorTabs(selected: Int, onSelect: (Int) -> Unit) {
                 selected = selected == i,
                 onClick = { onSelect(i) },
                 selectedContentColor = MaterialTheme.colorScheme.primary,
-                unselectedContentColor = AppColors.TextSecondary,
+                unselectedContentColor = colors.textSecondary,
                 text = {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            title,
+                            color = if (selected == i) MaterialTheme.colorScheme.primary
+                            else colors.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                         Spacer(Modifier.height(4.dp))
                         Box(
                             Modifier
@@ -432,8 +445,13 @@ private fun EditorTabs(selected: Int, onSelect: (Int) -> Unit) {
 /** Группа параметров: заголовок, 12dp и контент; между группами 24dp. */
 @Composable
 private fun EditorGroup(header: String, content: @Composable ColumnScope.() -> Unit) {
+    val colors = LocalAppColors.current
     Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
-        Text(header, style = MaterialTheme.typography.labelLarge)
+        Text(
+            header,
+            style = MaterialTheme.typography.labelLarge,
+            color = colors.textSecondary
+        )
         content()
     }
 }
@@ -499,7 +517,7 @@ private fun PreviewTile(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { thumbnail() }
+        Box(Modifier.size(44.dp).clipToBounds(), contentAlignment = Alignment.Center) { thumbnail() }
         Text(
             label,
             style = MaterialTheme.typography.labelMedium,
@@ -523,6 +541,7 @@ private fun OptionAvatar(
         gender = p.gender, skinColor = p.skinColor, hairColor = p.hairColor,
         hairStyle = hairStyle, eyeStyle = eyeStyle, mouthStyle = mouthStyle,
         accessory = accessory, outfitColor = p.outfitColor,
+        frameShape = p.avatarFrameShape, frameStyle = p.avatarFrameStyle,
         glowColor = "none", starColor = "white",
         modifier = Modifier.size(44.dp)
     )
@@ -566,7 +585,7 @@ private fun ColorRow(colors: List<Long>, selected: Long, onPick: (Long) -> Unit)
 /** Кружок образца 32dp: нейтральный контур для очень тёмных и светлых цветов, галочка у выбранного. */
 @Composable
 private fun Swatch(color: Color, selected: Boolean) {
-    val outline = swatchOutline(color)
+    val outline = swatchOutline(color, LocalAppColors.current.textTertiary)
     Box(
         Modifier
             .size(32.dp)
@@ -586,9 +605,9 @@ private fun Swatch(color: Color, selected: Boolean) {
 }
 
 /** Контур нужен, чтобы очень тёмный или очень светлый образец не сливался с фоном. */
-private fun swatchOutline(color: Color): Color? {
+private fun swatchOutline(color: Color, outlineColor: Color): Color? {
     val lum = swatchLuminance(color)
-    return if (lum < 0.25f || lum > 0.8f) AppColors.TextTertiary else null
+    return if (lum < 0.25f || lum > 0.8f) outlineColor else null
 }
 
 private fun swatchLuminance(color: Color): Float =
