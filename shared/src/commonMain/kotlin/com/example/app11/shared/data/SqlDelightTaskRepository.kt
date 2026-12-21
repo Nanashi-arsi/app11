@@ -54,7 +54,7 @@ class SqlDelightTaskRepository(private val db: App11Database) : TaskRepository {
         queries.lastInsertId().executeAsOne()
     }
 
-    override fun updateTask(t: DailyTask) {
+    override fun updateTask(t: DailyTask) = db.transaction {
         queries.updateById(
             title = t.title,
             note = t.note,
@@ -69,11 +69,11 @@ class SqlDelightTaskRepository(private val db: App11Database) : TaskRepository {
         )
     }
 
-    override fun deleteTask(t: DailyTask) {
+    override fun deleteTask(t: DailyTask) = db.transaction {
         queries.deleteById(t.id)
     }
 
-    override fun resetAllDone() {
+    override fun resetAllDone() = db.transaction {
         queries.resetAllDone()
     }
 

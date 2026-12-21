@@ -5,6 +5,7 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import android.util.Log
 import java.security.KeyStore
 import java.security.SecureRandom
 import javax.crypto.Cipher
@@ -24,25 +25,34 @@ object DbKeyProvider {
     private const val PREFS = "app11_secure"
     private const val PREF_KEY = "db_passphrase"
     private const val TRANSFORM = "AES/GCM/NoPadding"
+    private const val TAG = "App11Db"
 
     // commit(), а не apply(): пароль обязан оказаться на диске раньше, чем создастся база
+    @Synchronized
     @SuppressLint("ApplySharedPref")
     fun getPassphrase(context: Context): ByteArray {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val wrapKey = getOrCreateWrapKey()
-
-        val saved = prefs.getString(PREF_KEY, null)
-        if (saved != null) {
-            // Не первый запуск: расшифровываем сохранённый пароль
-            return decrypt(wrapKey, Base64.decode(saved, Base64.NO_WRAP))
+        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return try {
+            val wrapKey = getOrCreateWrapKey()
+            val saved = prefs.getString(PREF_KEY, null)
+            if (saved != null) {
+                // Не первый запуск: расшифровываем сохранённый пароль (не перезаписываем его).
+                decrypt(wrapKey, Base64.decode(saved, Base64.NO_WRAP))
+            } else {
+                // Первый запуск: создаём случайный пароль и сохраняем его в зашифрованном виде.
+                val raw = ByteArray(32).also { SecureRandom().nextBytes(it) }
+                val pass = Base64.encodeToString(raw, Base64.NO_WRAP).toByteArray()
+                val blob = Base64.encodeToString(encrypt(wrapKey, pass), Base64.NO_WRAP)
+                val committed = prefs.edit().putString(PREF_KEY, blob).commit()
+                if (!committed) {
+                    Log.e(TAG, "Failed to commit generated db passphrase preference")
+                }
+                pass
+            }
+        } catch (e: Throwable) {
+            Log.e(TAG, "DbKeyProvider failed: ${e.javaClass.simpleName}: ${e.message}", e)
+            throw e
         }
-
-        // Первый запуск: создаём случайный пароль и сохраняем его в зашифрованном виде
-        val raw = ByteArray(32).also { SecureRandom().nextBytes(it) }
-        val pass = Base64.encodeToString(raw, Base64.NO_WRAP).toByteArray()
-        val blob = Base64.encodeToString(encrypt(wrapKey, pass), Base64.NO_WRAP)
-        prefs.edit().putString(PREF_KEY, blob).commit()   // commit: записать до создания базы
-        return pass
     }
 
     private fun getOrCreateWrapKey(): SecretKey {

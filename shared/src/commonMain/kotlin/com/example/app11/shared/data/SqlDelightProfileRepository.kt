@@ -26,7 +26,7 @@ class SqlDelightProfileRepository(private val db: App11Database) : ProfileReposi
     override fun getProgress(): UserProgress? =
         queries.selectById().executeAsOneOrNull()?.toDomain()
 
-    override fun saveProgress(p: UserProgress) {
+    override fun saveProgress(p: UserProgress) = db.transaction {
         queries.upsert(
             id = p.id.toLong(),
             level = p.level.toLong(),

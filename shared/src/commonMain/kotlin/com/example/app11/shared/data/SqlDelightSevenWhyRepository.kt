@@ -17,7 +17,7 @@ class SqlDelightSevenWhyRepository(private val db: App11Database) : SevenWhyRepo
 
     private val queries = db.seven_why_sessionQueries
 
-    override fun create(session: SevenWhySession) {
+    override fun create(session: SevenWhySession) = db.transaction {
         queries.insert(
             id = session.id,
             question = session.question,
@@ -31,7 +31,7 @@ class SqlDelightSevenWhyRepository(private val db: App11Database) : SevenWhyRepo
 
     override fun list(): List<SevenWhySession> = queries.selectAll().executeAsList().map { it.toDomain() }
 
-    override fun delete(id: String) {
+    override fun delete(id: String) = db.transaction {
         queries.deleteById(id)
     }
 }

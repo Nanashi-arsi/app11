@@ -44,7 +44,7 @@ class SqlDelightChallengeRepository(private val db: App11Database) : ChallengeRe
         queries.lastInsertId().executeAsOne()
     }
 
-    override fun updateChallenge(c: Challenge) {
+    override fun updateChallenge(c: Challenge) = db.transaction {
         queries.updateById(
             title = c.title,
             branch = c.branch.name,
@@ -58,7 +58,7 @@ class SqlDelightChallengeRepository(private val db: App11Database) : ChallengeRe
         )
     }
 
-    override fun deleteChallenge(c: Challenge) {
+    override fun deleteChallenge(c: Challenge) = db.transaction {
         queries.deleteById(c.id)
     }
 }

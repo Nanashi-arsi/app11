@@ -1,6 +1,7 @@
 package com.example.app11.shared.db
 
 import android.content.Context
+import android.util.Log
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
@@ -10,17 +11,10 @@ import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 /**
  * Android-фабрика драйвера SQLDelight.
  *
- * Версия схемы SQLDelight — 5 (1.sqm..4.sqm повторяют Room MIGRATION_1_2..4_5),
- * ровно как у Room AppDatabase.VERSION = 5. Поэтому:
- *  - существующая зашифрованная app11.db (PRAGMA user_version = 5) открывается
- *    без onUpgrade/onDowngrade — таблицы и строки не трогаются;
- *  - старые Room-базы v1..v4 обновляются теми же SQL-миграциями;
- *  - новая база создаётся сразу по схеме v5.
- *
- * @param databaseName имя файла базы (по умолчанию app11.db).
- * @param factory открыватель SQLite-хелпера. На Android сюда передаётся
- *   SQLCipher `SupportOpenHelperFactory`, чтобы читать зашифрованную базу app11.db;
- *   по умолчанию используется стандартный FrameworkSQLiteOpenHelperFactory.
+ * Версия схемы SQLDelight — 9 (1.sqm..8.sqm).
+ *  - существующая зашифрованная app11.db открывается без потери данных;
+ *  - старые базы v1..v8 обновляются через 1.sqm..8.sqm;
+ *  - новая база создаётся сразу по схеме v9.
  */
 class AndroidSqlDelightDriverFactory(
     context: Context,
@@ -33,12 +27,44 @@ class AndroidSqlDelightDriverFactory(
     @Volatile
     private var openHelper: SupportSQLiteOpenHelper? = null
 
+    @Volatile
+    var lastOpenError: String? = null
+        private set
+
     override fun createDriver(): SqlDriver {
         val callback = object : AndroidSqliteDriver.Callback(App11Database.Schema) {
             override fun onConfigure(db: SupportSQLiteDatabase) {
                 super.onConfigure(db)
                 // Каскадное удаление карточек/связей альбома (ON DELETE CASCADE) работает только с включёнными FK
                 db.setForeignKeyConstraintsEnabled(true)
+            }
+
+            override fun onOpen(db: SupportSQLiteDatabase) {
+                super.onOpen(db)
+                applyRuntimePragmas(db)
+            }
+
+            override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {
+                try {
+                    super.onUpgrade(db, oldVersion, newVersion)
+                } catch (e: Throwable) {
+                    Log.e(
+                        TAG,
+                        "Migration $oldVersion -> $newVersion failed: ${e.javaClass.simpleName}: ${e.message}",
+                        e
+                    )
+                    val isDuplicateOutfit = e.message?.contains("duplicate column", ignoreCase = true) == true &&
+                        e.message?.contains("outfitType", ignoreCase = true) == true
+                    if (isDuplicateOutfit || (oldVersion == 8 && newVersion == 9)) {
+                        ensureOutfitTypeColumn(db)
+                        if (hasTable(db, "user_progress") && !hasColumn(db, "user_progress", "outfitType")) {
+                            throw e
+                        }
+                        Log.w(TAG, "Recovered 8 -> 9 migration safely via idempotent outfitType check")
+                    } else {
+                        throw e
+                    }
+                }
             }
         }
         val config = SupportSQLiteOpenHelper.Configuration.builder(appContext)
@@ -51,13 +77,25 @@ class AndroidSqlDelightDriverFactory(
     }
 
     /**
-     * Открывает базу (расшифровка/создание/миграции) и выполняет простой запрос,
-     * чтобы ошибки (неверный ключ, повреждённый файл) проявились сразу.
-     * Вызывать после [createDriver] (драйвер создаётся лениво при первом обращении из Koin).
+     * Открывает базу (расшифровка/создание/миграции) и проверяет ключевую таблицу.
+     * Не удаляет и не перезаписывает данные; логирует точную причину любой ошибки.
      */
     fun verifyOpen() {
-        val db = openHelper?.writableDatabase ?: error("Драйвер базы ещё не создан")
-        db.query("SELECT 1").use { it.moveToFirst() }
+        lastOpenError = null
+        try {
+            val db = openHelper?.writableDatabase ?: error("Database driver is not initialized")
+            db.query("SELECT 1").use { it.moveToFirst() }
+            if (hasTable(db, "user_progress")) {
+                // Безопасное восстановление, если колонка outfitType отсутствовала после сбоя.
+                ensureOutfitTypeColumn(db)
+                db.query("SELECT outfitType FROM user_progress LIMIT 1").use { it.moveToFirst() }
+            }
+        } catch (e: Throwable) {
+            val detail = "${e.javaClass.simpleName}: ${e.message ?: "unknown error"}"
+            lastOpenError = detail
+            Log.e(TAG, "verifyOpen failed: $detail", e)
+            throw e
+        }
     }
 
     /**
@@ -73,9 +111,62 @@ class AndroidSqlDelightDriverFactory(
         openHelper?.writableDatabase?.execSQL("VACUUM")
     }
 
-    /** Закрывает хелпер (нужно перед сбросом данных: удалить файл базы на Windows/Android). */
+    /** Закрывает хелпер (нужно перед сбросом или повторной попыткой открытия). */
     fun close() {
         openHelper?.close()
         openHelper = null
+    }
+
+    private fun applyRuntimePragmas(db: SupportSQLiteDatabase) {
+        runCatching {
+            db.query("PRAGMA busy_timeout = 5000").use { it.moveToFirst() }
+        }.onFailure { Log.w(TAG, "PRAGMA busy_timeout failed: ${it.message}") }
+
+        runCatching {
+            db.query("PRAGMA synchronous = FULL").use { it.moveToFirst() }
+        }.onFailure { Log.w(TAG, "PRAGMA synchronous failed: ${it.message}") }
+
+        runCatching {
+            val journalMode = db.query("PRAGMA journal_mode").use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
+            }
+            if (journalMode.equals("wal", ignoreCase = true)) {
+                db.query("PRAGMA wal_checkpoint(PASSIVE)").use { it.moveToFirst() }
+            }
+        }.onFailure { Log.w(TAG, "WAL check failed: ${it.message}") }
+    }
+
+    private fun hasTable(db: SupportSQLiteDatabase, table: String): Boolean =
+        db.query(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ? LIMIT 1",
+            arrayOf(table)
+        ).use { it.moveToFirst() }
+
+    private fun hasColumn(db: SupportSQLiteDatabase, table: String, column: String): Boolean =
+        db.query("PRAGMA table_info($table)").use { cursor ->
+            val nameIdx = cursor.getColumnIndex("name")
+            while (cursor.moveToNext()) {
+                if (nameIdx >= 0 && cursor.getString(nameIdx) == column) {
+                    return true
+                }
+            }
+            false
+        }
+
+    private fun ensureOutfitTypeColumn(db: SupportSQLiteDatabase) {
+        if (!hasTable(db, "user_progress")) return
+        if (hasColumn(db, "user_progress", "outfitType")) return
+        db.beginTransaction()
+        try {
+            db.execSQL("ALTER TABLE user_progress ADD COLUMN outfitType TEXT NOT NULL DEFAULT 'tshirt'")
+            db.setTransactionSuccessful()
+            Log.w(TAG, "Added missing user_progress.outfitType column safely")
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    private companion object {
+        const val TAG = "App11Db"
     }
 }

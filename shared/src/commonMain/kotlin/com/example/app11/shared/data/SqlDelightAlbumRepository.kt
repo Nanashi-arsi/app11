@@ -37,18 +37,18 @@ class SqlDelightAlbumRepository(private val db: App11Database) : AlbumRepository
             .mapToList(Dispatchers.Default)
             .map { rows -> rows.map { it.toDomain() } }
 
-    override fun createAlbum(title: String) {
+    override fun createAlbum(title: String) = db.transaction {
         albums.insert(
             title = title.trim().ifBlank { "NEW_ALBUM" },
             createdAt = nowMillis()
         )
     }
 
-    override fun deleteAlbum(a: Album) {
+    override fun deleteAlbum(a: Album) = db.transaction {
         albums.deleteById(a.id)          // карточки и связи удаляются каскадом (PRAGMA foreign_keys = ON)
     }
 
-    override fun addCard(albumId: Long, text: String, x: Float, y: Float) {
+    override fun addCard(albumId: Long, text: String, x: Float, y: Float) = db.transaction {
         cards.insert(
             albumId = albumId,
             text = text.trim().ifBlank { "idea" },
@@ -58,11 +58,11 @@ class SqlDelightAlbumRepository(private val db: App11Database) : AlbumRepository
         )
     }
 
-    override fun moveCard(id: Long, x: Float, y: Float) {
+    override fun moveCard(id: Long, x: Float, y: Float) = db.transaction {
         cards.moveCard(x = x.toDouble(), y = y.toDouble(), id = id)
     }
 
-    override fun saveCard(c: AlbumCard) {
+    override fun saveCard(c: AlbumCard) = db.transaction {
         cards.updateById(
             albumId = c.albumId,
             text = c.text,
@@ -73,21 +73,21 @@ class SqlDelightAlbumRepository(private val db: App11Database) : AlbumRepository
         )
     }
 
-    override fun deleteCard(c: AlbumCard) {
+    override fun deleteCard(c: AlbumCard) = db.transaction {
         cards.deleteById(c.id)
     }
 
-    override fun addLink(albumId: Long, a: Long, b: Long) {
-        if (a == b) return
-        if (links.countBetween(a, b, b, a).executeAsOne() > 0) return
+    override fun addLink(albumId: Long, a: Long, b: Long) = db.transaction {
+        if (a == b) return@transaction
+        if (links.countBetween(a, b, b, a).executeAsOne() > 0) return@transaction
         links.insert(albumId = albumId, fromId = a, toId = b, color = 0xFF888888)
     }
 
-    override fun deleteLink(l: CardLink) {
+    override fun deleteLink(l: CardLink) = db.transaction {
         links.deleteById(l.id)
     }
 
-    override fun setLinkColor(id: Long, color: Long) {
+    override fun setLinkColor(id: Long, color: Long) = db.transaction {
         links.setColor(color = color, id = id)
     }
 }

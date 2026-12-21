@@ -3,6 +3,7 @@ package com.example.app11
 import android.annotation.SuppressLint
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -68,8 +69,9 @@ class MainActivity : ComponentActivity() {
     private val albumVm: AlbumViewModel by viewModel()
     private val obsidianVm: ObsidianImportViewModel by viewModel()
 
-    // CHECKING → OK / ERROR. ERROR = базу не удалось открыть (например, потерян ключ шифрования)
+    // CHECKING → OK / ERROR. ERROR = базу не удалось открыть; точная причина пишется в logcat и dbErrorDetail
     private var dbState by mutableStateOf(DbState.CHECKING)
+    private var dbErrorDetail by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Системный сплэш (Android 12+) и postSplashScreenTheme — строго до super.onCreate
@@ -108,7 +110,11 @@ class MainActivity : ComponentActivity() {
                     }
                     DbState.ERROR -> CompositionLocalProvider(LocalLang provides fallbackLang) {
                         AppTheme(themeId = GameRules.THEME_DEFAULT) {
-                            DbErrorScreen(onReset = { resetData() })
+                            DbErrorScreen(
+                                errorDetail = dbErrorDetail,
+                                onRetry = { retryDatabaseOpen() },
+                                onReset = { resetData() }
+                            )
                         }
                     }
                     DbState.OK -> {
@@ -158,12 +164,33 @@ class MainActivity : ComponentActivity() {
      * реально открывает app11.db — здесь и проявится неверный ключ/повреждение.
      */
     private fun checkDatabase(): Boolean = try {
+        dbErrorDetail = null
         val koin = GlobalContext.get()
         koin.get<SqlDriver>()
         koin.get<AndroidSqlDelightDriverFactory>().verifyOpen()
         true
     } catch (e: Throwable) {
+        val detail = "${e.javaClass.simpleName}: ${e.message ?: "unknown error"}"
+        dbErrorDetail = detail
+        Log.e("App11Db", "Database open failed: $detail", e)
         false
+    }
+
+    /** Безопасная повторная попытка открытия базы без удаления файла и ключа. */
+    private fun retryDatabaseOpen() {
+        dbState = DbState.CHECKING
+        lifecycleScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                GlobalContext.getOrNull()?.let { koin ->
+                    runCatching { koin.getOrNull<SqlDriver>()?.close() }
+                    runCatching { koin.getOrNull<AndroidSqlDelightDriverFactory>()?.close() }
+                }
+                runCatching { (application as App11App).restartKoin() }
+                    .onFailure { Log.e("App11Db", "restartKoin during retry failed: ${it.message}", it) }
+                checkDatabase()
+            }
+            dbState = if (ok) DbState.OK else DbState.ERROR
+        }
     }
 
     /**
