@@ -84,6 +84,8 @@ import com.example.app11.GameRules
 import com.example.app11.data.Glyph
 import com.example.app11.i18n.Lang
 import com.example.app11.i18n.LocalLang
+import com.example.app11.reminder.SmartNotificationScheduler
+import com.example.app11.reminder.SmartNotificationSettings
 import com.example.app11.shared.db.APP11_DB_NAME
 import com.example.app11.shared.module.Module11
 import com.example.app11.shared.module.Module7
@@ -264,15 +266,56 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
         if (uri != null) obsidianVm.onFolderPicked(uri)
     }
 
+    var smartSettings by remember(ctx) { mutableStateOf(SmartNotificationSettings.load(ctx)) }
+    var pendingSmartKey by remember { mutableStateOf<String?>(null) }
+
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         permissionTick++
+        val smartKey = pendingSmartKey
+        pendingSmartKey = null
         if (granted) {
-            reminderWarning = vm.setModuleValue(Module11.number, Module11.dailyReminder, true).warningText(lang)
+            if (smartKey != null) {
+                SmartNotificationSettings.setFlag(ctx, smartKey, true)
+                smartSettings = SmartNotificationSettings.load(ctx)
+                SmartNotificationScheduler.sync(ctx)
+            } else {
+                reminderWarning = vm.setModuleValue(Module11.number, Module11.dailyReminder, true).warningText(lang)
+            }
         } else {
             reminderWarning = lang.t(
                 "Notification permission is required to enable reminders.",
                 "Чтобы включить напоминание, нужно разрешение на уведомления."
             )
+        }
+    }
+
+    fun requestSmartToggle(key: String, want: Boolean) {
+        reminderWarning = null
+        if (!want) {
+            SmartNotificationSettings.setFlag(ctx, key, false)
+            smartSettings = SmartNotificationSettings.load(ctx)
+            SmartNotificationScheduler.sync(ctx)
+            return
+        }
+        val sysOff = !NotificationManagerCompat.from(ctx).areNotificationsEnabled()
+        val needRuntime = needsRuntimeNotificationPermission(ctx)
+        when {
+            sysOff -> {
+                permissionTick++
+                reminderWarning = lang.t(
+                    "Notifications are turned off in system settings.",
+                    "Уведомления выключены в системных настройках."
+                )
+            }
+            needRuntime -> {
+                pendingSmartKey = key
+                notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            else -> {
+                SmartNotificationSettings.setFlag(ctx, key, true)
+                smartSettings = SmartNotificationSettings.load(ctx)
+                SmartNotificationScheduler.sync(ctx)
+            }
         }
     }
 
@@ -292,7 +335,10 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
                     "Уведомления выключены в системных настройках."
                 )
             }
-            needRuntime -> notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            needRuntime -> {
+                pendingSmartKey = null
+                notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
             else -> {
                 reminderWarning = vm.setModuleValue(Module11.number, Module11.dailyReminder, true).warningText(lang)
             }
@@ -362,6 +408,7 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
             onSave = { h, m ->
                 val hw = vm.setModuleValue(Module11.number, Module11.reminderHour, h).warningText(lang)
                 val mw = vm.setModuleValue(Module11.number, Module11.reminderMinute, m).warningText(lang)
+                SmartNotificationScheduler.sync(ctx)
                 reminderWarning = hw ?: mw
                 showTimePicker = false
             },
@@ -457,7 +504,37 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
                         )
                     }
                 }
-                val showPermissionNotice = !notifAllowed && (reminderEnabled || reminderWarning != null)
+                SettingsDivider()
+                SettingsSwitchRow(
+                    title = lang.t("Streak at risk", "Серия под угрозой"),
+                    checked = smartSettings.streakAtRisk,
+                    onCheckedChange = { requestSmartToggle(SmartNotificationSettings.KEY_STREAK_AT_RISK, it) },
+                    description = lang.t(
+                        "Remind when a 3+ day streak has no tasks done",
+                        "Напомнить, если при серии 3+ дн. ничего не сделано"
+                    )
+                )
+                SettingsDivider()
+                SettingsSwitchRow(
+                    title = lang.t("Perfect day almost done", "Почти идеальный день"),
+                    checked = smartSettings.perfectDayClose,
+                    onCheckedChange = { requestSmartToggle(SmartNotificationSettings.KEY_PERFECT_DAY_CLOSE, it) },
+                    description = lang.t(
+                        "Remind when only one task is left today",
+                        "Напомнить, когда на сегодня осталась одна задача"
+                    )
+                )
+                SettingsDivider()
+                SettingsSwitchRow(
+                    title = lang.t("Challenge check-in", "Отметка испытания"),
+                    checked = smartSettings.challengeCheckIn,
+                    onCheckedChange = { requestSmartToggle(SmartNotificationSettings.KEY_CHALLENGE_CHECK_IN, it) },
+                    description = lang.t(
+                        "Remind about an active challenge once a day",
+                        "Раз в день напоминать об активном испытании"
+                    )
+                )
+                val showPermissionNotice = !notifAllowed && (reminderEnabled || smartSettings.anyEnabled || reminderWarning != null)
                 AnimatedVisibility(
                     visible = showPermissionNotice,
                     enter = fadeIn(animationSpec = tween(150)),

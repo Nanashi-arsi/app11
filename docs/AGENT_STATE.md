@@ -1,12 +1,13 @@
 # Agent State
 
 - Branch: `arena/c33f2486-app11`
-- Current phase: Japanese-book-inspired 7 theme palettes applied (awaiting device/Gradle verification)
-- Previous commit: `3f51ae4` (`Slow splash animation; fix calendar circle offset`)
+- Current phase: Smart notifications and onboarding complete (awaiting device/Gradle verification)
+- Previous commit: `1de71a5` (`Apply Japanese-book-inspired 7 theme palettes`)
 - Last changes (uncommitted until commit below):
-  - `AppColors.kt`: Updated all 7 palettes (`Default`, `Ocean`, `Sunset`, `Mono`, `Forest`, `Matrix`, `Amber`) to exact spec hex values (`background`, `surfaceVariant`, `primary`, `onSurface`, `textSecondary`, `outlineSubtle`, `navigationSurface`, plus Default `snackbarSurface`, `progressTrack`, `progressFillStart/End`)
-  - Derived tokens (`surface`, `dialogSurface`, `snackbarSurface`, `progressTrack`, `progressFillStart/End`, `onPrimary`, `secondary`, `textTertiary`, `outline`, `disabledSurface/Content`) computed consistently per theme; all pass WCAG AA/AAA (13/13 checks across all 7 themes)
-  - Changed default `canvasBackground` / `canvasCard` formulas to blend from each theme's `navigationSurface` / `dialogSurface` instead of hardcoded Default hexes so Plans canvas matches every theme cleanly
-- Known facts: `AppTheme.kt` and `MainActivity.kt` propagate all Material3 and `LocalAppColors` tokens; game logic, DB, `ModuleRegistry`, unlock rules, icons/splash, and layout untouched
-- Known constraint: Java/Gradle/Android SDK unavailable in sandbox; static + WCAG verification only
-- Next step: Build with `./gradlew :androidApp:assembleDebug` and inspect all 7 themes across screens on device
+  - `Reminders.kt`: Added offline `SmartNotificationSettings` (`SharedPreferences("app11_smart_notifications")`, all 3 default off, per-type per-day anti-spam), `SmartNotificationScheduler` (unique `smart_reminders` work at configured reminder time), `SmartNotificationWorker` (streak-at-risk >=3 with 0 done, perfect-day-close with 1 left of 2+, challenge check-in when unchecked today), and `Notifier.showSmart` with permission/SecurityException guards
+  - `SettingsScreen.kt`: Added 3 smart notification toggles (default off), shared `PermissionNoticeRow` visibility for smart toggles, and `SmartNotificationScheduler.sync(ctx)` on toggle and reminder time save
+  - `OnboardingScreen.kt`: New 4-screen `HorizontalPager` onboarding (`Welcome to 11`, `Quiet progression`, `Make it yours`, `Offline and private`) with `Skip`/`Next`/`Start`, custom Canvas icons, theme tokens, `OnboardingPrefs` (`SharedPreferences("app11_onboarding")`)
+  - `MainActivity.kt`: Wired first-run flow (`splash -> onboarding -> main`; later runs `splash -> main`)
+- Known facts: No DB migration, no `ModuleRegistry`/gamification/palette/icon changes; existing daily reminder untouched
+- Known constraint: Java/Gradle/Android SDK unavailable in sandbox; static verification only
+- Next step: Build with `./gradlew :androidApp:assembleDebug` and test first-run onboarding and smart notification toggles on device

@@ -93,6 +93,7 @@ class MainActivity : ComponentActivity() {
             }
             // Пока идёт проверка базы или заполнение иконки сплэша, держим сплэш; затем мягкий fade.
             var splashFillDone by remember { mutableStateOf(false) }
+            var showOnboarding by remember { mutableStateOf(!OnboardingPrefs.isCompleted(this@MainActivity)) }
             val showSplash = dbState == DbState.CHECKING || !splashFillDone
             val okState = if (dbState == DbState.OK) gameVm.uiState.collectAsState().value else null
             val splashTheme = okState?.progress?.activeTheme ?: GameRules.THEME_DEFAULT
@@ -110,7 +111,16 @@ class MainActivity : ComponentActivity() {
                         val state = okState!!
                         CompositionLocalProvider(LocalLang provides state.lang) {
                             AppTheme(themeId = state.progress.activeTheme) {
-                                MainScaffold(state, gameVm, albumVm, obsidianVm)
+                                if (showOnboarding) {
+                                    OnboardingScreen(
+                                        onFinish = {
+                                            OnboardingPrefs.markCompleted(this@MainActivity)
+                                            showOnboarding = false
+                                        }
+                                    )
+                                } else {
+                                    MainScaffold(state, gameVm, albumVm, obsidianVm)
+                                }
                             }
                         }
                     }
