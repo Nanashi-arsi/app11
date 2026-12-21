@@ -45,6 +45,7 @@ import com.example.app11.ui.theme.AppColors
 import com.example.app11.ui.theme.AppShapes
 import com.example.app11.ui.theme.AppSpacing
 import com.example.app11.ui.theme.FabShape
+import com.example.app11.ui.theme.SpecialShape
 import com.example.app11.ui.theme.blend
 import com.example.app11.viewmodel.GameUiState
 import com.example.app11.viewmodel.GameViewModel
@@ -1216,7 +1217,7 @@ fun ChallengeCard(c: Challenge, todayStr: String, onCheckIn: () -> Unit, onAband
             }
         } else {
             GradientProgress(
-                value = c.daysDone.toFloat() / c.durationDays,
+                fraction = c.daysDone.toFloat() / c.durationDays,
                 modifier = Modifier.fillMaxWidth(),
                 height = 6.dp
             )
