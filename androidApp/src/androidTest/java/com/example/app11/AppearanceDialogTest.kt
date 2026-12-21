@@ -8,15 +8,15 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.app11.data.Appearance
 import com.example.app11.ui.App11Theme
-import com.example.app11.ui.AvatarEditDialog
+import com.example.app11.ui.AvatarEditScreen
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Проверяем окно внешности на настоящих Compose-нажатиях:
- * все категории кастомизации доступны, а [ OK ] возвращает выбранное.
+ * Проверяем полноэкранный редактор внешности на настоящих Compose-нажатиях:
+ * вкладки переключаются, каждая категория доступна, Save возвращает выбранное.
  */
 @RunWith(AndroidJUnit4::class)
 class AppearanceDialogTest {
@@ -35,7 +35,7 @@ class AppearanceDialogTest {
         var saved: Appearance? = null
         rule.setContent {
             App11Theme(themeId = GameRules.THEME_DEFAULT) {
-                AvatarEditDialog(
+                AvatarEditScreen(
                     initial = initial,
                     firstRun = false,
                     onSave = { saved = it },
@@ -44,21 +44,35 @@ class AppearanceDialogTest {
             }
         }
 
-        // Каждая секция должна быть в прокручиваемом содержимом
-        listOf("Skin", "Hair color", "Hair style", "Eyes", "Mouth", "Accessory", "Outfit",
-            "Frame shape", "Frame style", "Glow color", "Title").forEach {
+        // Вкладка «Appearance»: цвета, причёска, одежда
+        listOf("Gender", "Skin", "Hair color", "Hair style", "Outfit").forEach {
             rule.onNodeWithText(it).performScrollTo().assertIsDisplayed()
         }
-
         rule.onNodeWithText("Female").performScrollTo().performClick()
         rule.onNodeWithText("Buzz").performScrollTo().performClick()     // hairStyle = 4
+
+        // Вкладка «Face»: глаза и рот
+        rule.onNodeWithText("Face").performClick()
+        listOf("Eyes", "Mouth").forEach {
+            rule.onNodeWithText(it).performScrollTo().assertIsDisplayed()
+        }
         rule.onNodeWithText("Wink").performScrollTo().performClick()     // eyeStyle = 3
         rule.onNodeWithText("Open").performScrollTo().performClick()     // mouthStyle = 3
+
+        // Вкладка «Style»: аксессуар, рамка, свечение, звезда
+        rule.onNodeWithText("Style").performClick()
+        listOf("Accessory", "Frame shape", "Frame style", "Glow color", "Star color").forEach {
+            rule.onNodeWithText(it).performScrollTo().assertIsDisplayed()
+        }
         rule.onNodeWithText("Mask").performScrollTo().performClick()     // accessory = 5
         rule.onNodeWithText("Hexagon").performScrollTo().performClick()  // frameShape = hexagon
         rule.onNodeWithText("Amber").performScrollTo().performClick()    // glowColor = amber
+
+        // Вкладка «Titles»: условие закрытого титула
+        rule.onNodeWithText("Titles").performClick()
         rule.onNodeWithText("Reach level 5").performScrollTo().assertIsDisplayed()  // seeker закрыт
-        rule.onNodeWithText("OK").performClick()
+
+        rule.onNodeWithText("Save").performClick()
 
         assertEquals("female", saved?.gender)
         assertEquals(4, saved?.hairStyle)
@@ -69,7 +83,7 @@ class AppearanceDialogTest {
         assertEquals("thin", saved?.avatarFrameStyle)
         assertEquals("amber", saved?.avatarGlowColor)
         assertEquals("novice", saved?.avatarTitleId)
-        // Цвет звезды задаётся в настройках и не сбрасывается правкой внешности
+        // Цвет звезды задаётся в редакторе и не сбрасывается правкой внешности
         assertEquals("gold", saved?.avatarStarColor)
     }
 
@@ -78,7 +92,7 @@ class AppearanceDialogTest {
         var dismissed = false
         rule.setContent {
             App11Theme(themeId = GameRules.THEME_DEFAULT) {
-                AvatarEditDialog(
+                AvatarEditScreen(
                     initial = initial,
                     firstRun = true,
                     onSave = {},
@@ -86,7 +100,7 @@ class AppearanceDialogTest {
                 )
             }
         }
-        // На первом запуске окно закрывается только кнопкой OK
+        // На первом запуске редактор закрывается только кнопкой Save
         rule.onNodeWithText("Create character").assertIsDisplayed()
         assertEquals(false, dismissed)
     }

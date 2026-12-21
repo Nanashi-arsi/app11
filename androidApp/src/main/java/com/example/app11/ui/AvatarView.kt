@@ -16,6 +16,8 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import com.example.app11.i18n.LocalLang
 import com.example.app11.i18n.avatarTitleLabel
 import com.example.app11.shared.domain.rules.GameRules
@@ -37,7 +39,7 @@ fun AvatarView(
     outfitColor: Long = 0xFF3B6EA5,
     frameShape: String = "circle",
     frameStyle: String = "thin",
-    glowColor: String = "primary",
+    glowColor: String = "none",
     starColor: String = "white"
 ) {
     val skin = Color(skinColor)
@@ -63,7 +65,7 @@ fun AvatarView(
             val glow = avatarGlowColor(glowColor)
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(glow.copy(alpha = 0.32f), glow.copy(alpha = 0f)),
+                    colors = listOf(glow.copy(alpha = 0.22f), glow.copy(alpha = 0f)),
                     center = Offset(cx, h / 2f),
                     radius = w * 0.62f
                 ),
@@ -72,12 +74,20 @@ fun AvatarView(
             )
         }
 
-        // Слой 0: круглый фон
-        drawCircle(color = Color(0x33FFFFFF), radius = w / 2f)
+        // Слой 0: мягкий радиальный фон
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(Color(0x38FFFFFF), Color(0x14FFFFFF)),
+                center = Offset(cx, h / 2f),
+                radius = w / 2f
+            ),
+            radius = w / 2f,
+            center = Offset(cx, h / 2f)
+        )
 
         // Четырёхлучевая звезда на фоне: цвет берётся из настроек аватара, не из темы
         drawPath(
-            avatarStarPath(cx + w * 0.245f, h * 0.245f, w * 0.055f),
+            avatarStarPath(cx + w * 0.245f, h * 0.245f, w * 0.065f),
             Color(GameRules.starColorHex(starColor))
         )
 
@@ -414,7 +424,7 @@ private fun DrawScope.drawAvatarFrame(
 ) {
     val col = if (glowId == "none") Color(0x99FFFFFF) else avatarGlowColor(glowId)
     val r = w * 0.475f
-    val thin = w * 0.022f
+    val thin = (w * 0.015f).coerceAtLeast(2f)
 
     fun paint(
         color: Color = col, brush: Brush? = null, width: Float,
@@ -473,7 +483,10 @@ fun AvatarTitle(titleId: String, modifier: Modifier = Modifier) {
     Text(
         avatarTitleLabel(titleId, lang),
         modifier = modifier,
-        style = MaterialTheme.typography.labelLarge,
+        style = MaterialTheme.typography.titleMedium.copy(
+            fontSize = 20.sp,
+            fontWeight = FontWeight.SemiBold
+        ),
         color = MaterialTheme.colorScheme.primary
     )
 }
@@ -500,6 +513,33 @@ fun FrameShapePreview(shape: String, selected: Boolean, modifier: Modifier = Mod
                 )
             }
             "hexagon" -> drawPath(hexagonPath(c.x, c.y, r), color, style = Stroke(sw))
+            else -> drawCircle(color, center = c, radius = r, style = Stroke(sw))
+        }
+    }
+}
+
+/** Мини-превью стиля рамки для редактора внешности. */
+@Composable
+fun FrameStylePreview(style: String, selected: Boolean, modifier: Modifier = Modifier) {
+    val color = if (selected) MaterialTheme.colorScheme.primary
+    else MaterialTheme.colorScheme.onSurfaceVariant
+    Canvas(modifier) {
+        val r = size.minDimension / 2f * 0.82f
+        val c = center
+        val sw = size.minDimension * 0.07f
+        when (style) {
+            "double" -> {
+                drawCircle(color, center = c, radius = r, style = Stroke(sw))
+                drawCircle(color, center = c, radius = r * 0.68f, style = Stroke(sw * 0.6f))
+            }
+            "gradient" -> drawCircle(
+                Brush.sweepGradient(listOf(color, color.copy(alpha = 0.35f), color)),
+                center = c, radius = r, style = Stroke(sw * 1.2f)
+            )
+            "level" -> drawCircle(
+                color, center = c, radius = r,
+                style = Stroke(sw, pathEffect = PathEffect.dashPathEffect(floatArrayOf(sw * 2.5f, sw * 2f)))
+            )
             else -> drawCircle(color, center = c, radius = r, style = Stroke(sw))
         }
     }

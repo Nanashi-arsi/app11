@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.app11.data.Glyph
 import com.example.app11.data.toAppearance
 import com.example.app11.i18n.LocalLang
@@ -38,8 +39,9 @@ fun CharacterDetailScreen(state: GameUiState, vm: GameViewModel, onBack: () -> U
 
     BackHandler { onBack() }
 
+    // Полноэкранный редактор внешности
     if (showAvatarDialog) {
-        AvatarEditDialog(
+        AvatarEditScreen(
             initial = p.toAppearance(),
             firstRun = false,
             level = p.level,
@@ -50,6 +52,7 @@ fun CharacterDetailScreen(state: GameUiState, vm: GameViewModel, onBack: () -> U
             },
             onDismiss = { showAvatarDialog = false }
         )
+        return
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -173,24 +176,18 @@ private fun DetailBody(section: Int, state: GameUiState, vm: GameViewModel, onEd
                         outfitColor = p.outfitColor,
                         frameShape = p.avatarFrameShape, frameStyle = p.avatarFrameStyle,
                         glowColor = p.avatarGlowColor, starColor = p.avatarStarColor,
-                        modifier = Modifier.size(150.dp).clickable(onClick = onEditLook)
+                        modifier = Modifier.size(132.dp).clickable(onClick = onEditLook)
                     )
                     AvatarTitle(p.avatarTitleId)
                     Text(
-                        lang.t("Tap avatar to change look", "Нажми на аватара, чтобы изменить внешность"),
-                        style = MaterialTheme.typography.bodySmall,
+                        "${lang.t("Level", "Уровень")}: ${p.level}",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
             item { StatusPanel(state) }
             item { BoostsPanel(state) }
-            item {
-                AppOutlinedButton(
-                    onClick = onEditLook,
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text(lang.t("Customize character", "Настроить персонажа")) }
-            }
         }
 
         1 -> TreeScreen(state, vm)
