@@ -96,6 +96,7 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
     ) {
         item {
             Text("${lang.t("Settings", "Настройки")}",
+                modifier = Modifier.padding(horizontal = 4.dp),
                 style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         }
 

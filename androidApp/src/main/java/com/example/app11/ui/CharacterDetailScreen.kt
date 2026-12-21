@@ -6,19 +6,22 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.app11.data.Glyph
 import com.example.app11.data.toAppearance
 import com.example.app11.i18n.LocalLang
+import com.example.app11.ui.theme.AppColors
 import com.example.app11.viewmodel.GameUiState
 import com.example.app11.viewmodel.GameViewModel
 
@@ -62,7 +65,7 @@ fun CharacterDetailScreen(state: GameUiState, vm: GameViewModel, onBack: () -> U
             }
             Text(
                 lang.t("Character", "Персонаж"), modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.titleLarge
             )
             IconButton(onClick = { showAvatarDialog = true }) {
                 GlyphIcon(
@@ -72,18 +75,77 @@ fun CharacterDetailScreen(state: GameUiState, vm: GameViewModel, onBack: () -> U
             }
         }
 
-        PrimaryTabRow(selectedTabIndex = section) {
+        TabRow(
+            selectedTabIndex = section,
+            containerColor = MaterialTheme.colorScheme.background,
+            indicator = { },
+            divider = { }
+        ) {
             Tab(
                 selected = section == 0, onClick = { section = 0 },
-                text = { Text(lang.t("Progress", "Прогресс")) }
+                colors = TabRowDefaults.tabColors(
+                    selectedContentColor = MaterialTheme.colorScheme.primary,
+                    unselectedContentColor = AppColors.TextSecondary
+                ),
+                text = {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(lang.t("Progress", "Прогресс"))
+                        Spacer(Modifier.height(4.dp))
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(2.dp)
+                                .background(
+                                    if (section == 0) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                    CircleShape
+                                )
+                        )
+                    }
+                }
             )
             Tab(
                 selected = section == 1, onClick = { section = 1 },
-                text = { Text(lang.t("Tree", "Дерево")) }
+                colors = TabRowDefaults.tabColors(
+                    selectedContentColor = MaterialTheme.colorScheme.primary,
+                    unselectedContentColor = AppColors.TextSecondary
+                ),
+                text = {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(lang.t("Tree", "Дерево"))
+                        Spacer(Modifier.height(4.dp))
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(2.dp)
+                                .background(
+                                    if (section == 1) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                    CircleShape
+                                )
+                        )
+                    }
+                }
             )
             Tab(
                 selected = section == 2, onClick = { section = 2 },
-                text = { Text(lang.t("Rebirth", "Перерождение")) }
+                colors = TabRowDefaults.tabColors(
+                    selectedContentColor = MaterialTheme.colorScheme.primary,
+                    unselectedContentColor = AppColors.TextSecondary
+                ),
+                text = {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(lang.t("Rebirth", "Перерождение"))
+                        Spacer(Modifier.height(4.dp))
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(2.dp)
+                                .background(
+                                    if (section == 2) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                    CircleShape
+                                )
+                        )
+                    }
+                }
             )
         }
 

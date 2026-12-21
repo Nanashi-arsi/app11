@@ -701,41 +701,43 @@ fun <T> ChoiceGrid(
             Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                 rowItems.forEach { o ->
                     val sel = o == selected
-                    Button(
-                        onClick = { onPick(o) },
+                    Box(
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 48.dp)
-                            .background(
-                                if (sel) color(o) else MaterialTheme.colorScheme.surfaceVariant,
-                                ConsoleShape
-                            )
-                            .border(
-                                1.dp,
-                                if (sel) color(o) else MaterialTheme.colorScheme.outline,
-                                ConsoleShape
-                            ),
-                        shape = ConsoleShape,
-                        contentPadding = PaddingValues(4.dp),
-                        elevation = ButtonDefaults.buttonElevation(
-                            defaultElevation = 0.dp, pressedElevation = 0.dp
-                        ),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color.Transparent,
-                            contentColor = if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-                        )
+                            .clickable { onPick(o) },
+                        contentAlignment = Alignment.Center
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(40.dp)
+                                .background(
+                                    if (sel) blend(color(o), MaterialTheme.colorScheme.surfaceVariant, 0.14f)
+                                    else MaterialTheme.colorScheme.surfaceVariant,
+                                    ConsoleShape
+                                )
+                                .border(
+                                    1.dp,
+                                    if (sel) color(o) else MaterialTheme.colorScheme.outline,
+                                    ConsoleShape
+                                )
+                                .padding(horizontal = 12.dp),
+                            contentAlignment = Alignment.Center
                         ) {
-                            glyph(o)?.let {
-                                GlyphIcon(
-                                    it, sizeDp = 16.dp,
-                                    tint = if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                glyph(o)?.let {
+                                    GlyphIcon(it, sizeDp = 16.dp, tint = MaterialTheme.colorScheme.onSurface)
+                                }
+                                Text(
+                                    label(o), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
-                            Text(label(o), maxLines = 1, style = MaterialTheme.typography.labelMedium)
                         }
                     }
                 }

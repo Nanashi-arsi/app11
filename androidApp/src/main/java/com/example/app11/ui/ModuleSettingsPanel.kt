@@ -1,6 +1,7 @@
 package com.example.app11.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -71,7 +72,7 @@ fun ModuleSettingsPanel(
             style = MaterialTheme.typography.titleMedium
         )
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().clickable { onEnabledChange(!enabled) },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -88,7 +89,13 @@ fun ModuleSettingsPanel(
             }
             Switch(
                 checked = enabled,
-                onCheckedChange = onEnabledChange
+                onCheckedChange = onEnabledChange,
+                colors = SwitchDefaults.colors(
+                    checkedTrackColor = MaterialTheme.colorScheme.primary,
+                    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                    uncheckedTrackColor = MaterialTheme.colorScheme.surface,
+                    uncheckedThumbColor = MaterialTheme.colorScheme.secondary
+                )
             )
         }
         Text(
@@ -114,7 +121,7 @@ fun ModuleSettingsPanel(
                     is ToggleSetting -> {
                         val value = remember(revision) { vm.moduleValue(module.number, descriptor) }
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().clickable { onToggle(descriptor, !value) },
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
@@ -133,7 +140,13 @@ fun ModuleSettingsPanel(
                             }
                             Switch(
                                 checked = value,
-                                onCheckedChange = { onToggle(descriptor, it) }
+                                onCheckedChange = { onToggle(descriptor, it) },
+                                colors = SwitchDefaults.colors(
+                                    checkedTrackColor = MaterialTheme.colorScheme.primary,
+                                    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                                    uncheckedTrackColor = MaterialTheme.colorScheme.surface,
+                                    uncheckedThumbColor = MaterialTheme.colorScheme.secondary
+                                )
                             )
                         }
                     }

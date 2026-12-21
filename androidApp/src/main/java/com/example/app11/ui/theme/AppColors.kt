@@ -30,7 +30,8 @@ data class AppColors(
     val primary: Color,
     val secondary: Color,
     val error: Color,
-    val outline: Color
+    val outline: Color,
+    val navigationSurface: Color
 ) {
     companion object {
         // Семантические роли контента — общие для всех тем.
@@ -61,7 +62,8 @@ data class AppColors(
             primary = Color(0xFF82CFFF),
             secondary = Color(0xFF38BDF8),
             error = ErrorRed,
-            outline = TextTertiary
+            outline = TextTertiary,
+            navigationSurface = Color(0xFF15181E)
         )
 
         /** Тема MATRIX: зелёный акцент. */
@@ -73,7 +75,8 @@ data class AppColors(
             primary = Color(0xFF00FF00),
             secondary = Color(0xFF00CC00),
             error = ErrorRed,
-            outline = TextTertiary
+            outline = TextTertiary,
+            navigationSurface = Surface
         )
 
         /** Тема AMBER: янтарный акцент. */
@@ -85,7 +88,8 @@ data class AppColors(
             primary = Color(0xFFFFB000),
             secondary = Color(0xFFCC8F00),
             error = ErrorRed,
-            outline = TextTertiary
+            outline = TextTertiary,
+            navigationSurface = Surface
         )
 
         /** Тема OCEAN: глубокий сине-бирюзовый. */
@@ -97,7 +101,8 @@ data class AppColors(
             primary = Color(0xFF00E5FF),
             secondary = Color(0xFF00ACC1),
             error = ErrorRed,
-            outline = TextTertiary
+            outline = TextTertiary,
+            navigationSurface = Color(0xFF082530)
         )
 
         /** Тема SUNSET: тёплый оранжево-фиолетовый. */
@@ -109,7 +114,8 @@ data class AppColors(
             primary = Color(0xFFFF7043),
             secondary = Color(0xFFBA68C8),
             error = ErrorRed,
-            outline = TextTertiary
+            outline = TextTertiary,
+            navigationSurface = Color(0xFF25162B)
         )
 
         /** Тема MONO: чёрно-белая. */
@@ -121,7 +127,8 @@ data class AppColors(
             primary = Color(0xFFE0E0E0),
             secondary = Color(0xFF9E9E9E),
             error = ErrorRed,
-            outline = TextTertiary
+            outline = TextTertiary,
+            navigationSurface = Color(0xFF121212)
         )
 
         /** Тема FOREST: зелёная. */
@@ -133,7 +140,8 @@ data class AppColors(
             primary = Color(0xFF4CAF50),
             secondary = Color(0xFF2E7D32),
             error = ErrorRed,
-            outline = TextTertiary
+            outline = TextTertiary,
+            navigationSurface = Color(0xFF122015)
         )
     }
 }

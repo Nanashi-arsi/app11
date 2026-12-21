@@ -111,7 +111,7 @@ private fun AlbumList(
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             Text("${lang.t("Plans", "Планы")}", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(16.dp))
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp))
             LazyColumn(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -149,9 +149,12 @@ private fun AlbumList(
         FloatingActionButton(
             onClick = { showCreate = true },
             shape = FabShape,
-            containerColor = CtaOrange,
+            containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
+            elevation = FloatingActionButtonDefaults.elevation(
+                defaultElevation = 3.dp, pressedElevation = 4.dp
+            ),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 20.dp)
         ) { GlyphIcon(Glyph.PLUS, sizeDp = 24.dp, tint = MaterialTheme.colorScheme.onPrimary) }
     }
 }
@@ -280,12 +283,12 @@ private fun AlbumField(album: Album, cards: List<AlbumCard>, links: List<CardLin
 
     Column(Modifier.fillMaxSize()) {
         // ---------- Верхняя панель ----------
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { vm.closeAlbum() }) {
                 GlyphIcon(Glyph.BACK, sizeDp = 24.dp)
                 Text(lang.t("Back", "Назад"))
             }
-            Text(album.title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
+            Text(album.title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             TextButton(onClick = { showGrid = !showGrid }) {
                 GlyphIcon(Glyph.GRID, sizeDp = 24.dp)
@@ -403,9 +406,12 @@ private fun AlbumField(album: Album, cards: List<AlbumCard>, links: List<CardLin
             FloatingActionButton(
                 onClick = { showAdd = true },
                 shape = FabShape,
-                containerColor = CtaOrange,
+                containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
+                elevation = FloatingActionButtonDefaults.elevation(
+                    defaultElevation = 3.dp, pressedElevation = 4.dp
+                ),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 20.dp)
             ) { GlyphIcon(Glyph.PLUS, sizeDp = 24.dp, tint = MaterialTheme.colorScheme.onPrimary) }
         }
     }

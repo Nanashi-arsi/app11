@@ -35,7 +35,9 @@ import com.example.app11.shared.db.AndroidSqlDelightDriverFactory
 import com.example.app11.shared.module.Module11
 import com.example.app11.shared.module.ModuleRegistry
 import com.example.app11.ui.*
+import com.example.app11.ui.theme.AppColors
 import com.example.app11.ui.theme.AppTheme
+import com.example.app11.ui.theme.appColorsFor
 import com.example.app11.viewmodel.AlbumViewModel
 import com.example.app11.viewmodel.GameUiState
 import com.example.app11.viewmodel.GameViewModel
@@ -230,13 +232,27 @@ fun MainScaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             // Кнопки слева направо; выключенный модуль 11 показывает заглушку вместо своих экранов
-            NavigationBar {
+            NavigationBar(
+                containerColor = appColorsFor(state.progress.activeTheme).navigationSurface
+            ) {
                 tabs.forEach { t ->
                     NavigationBarItem(
                         selected = activeTab == t,
                         onClick = { tabName = t.name },
-                        icon = { GlyphIcon(t.glyph, sizeDp = 24.dp) },
-                        label = { Text(lang.t(t.labelEn, t.labelRu), maxLines = 1, style = MaterialTheme.typography.labelMedium) }
+                        icon = {
+                            GlyphIcon(
+                                t.glyph, sizeDp = 24.dp,
+                                tint = if (activeTab == t) MaterialTheme.colorScheme.primary else AppColors.TextSecondary
+                            )
+                        },
+                        label = { Text(lang.t(t.labelEn, t.labelRu), maxLines = 1, style = MaterialTheme.typography.labelMedium) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            unselectedIconColor = AppColors.TextSecondary,
+                            unselectedTextColor = AppColors.TextSecondary,
+                            indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                        )
                     )
                 }
             }
