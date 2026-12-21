@@ -37,10 +37,11 @@ import com.example.app11.ui.theme.AppSpacing
 import com.example.app11.ui.theme.LocalAppColors
 import kotlinx.coroutines.launch
 
-/** Хранение флага первого запуска без миграции базы данных. */
+/** Хранение флага первого запуска и выбора языка без миграции базы данных. */
 object OnboardingPrefs {
     private const val PREFS = "app11_onboarding"
     private const val KEY_COMPLETED = "onboarding_completed"
+    private const val KEY_LANGUAGE_CHOSEN = "language_chosen"
 
     fun isCompleted(ctx: Context): Boolean =
         ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -51,6 +52,81 @@ object OnboardingPrefs {
             .edit()
             .putBoolean(KEY_COMPLETED, true)
             .apply()
+    }
+
+    fun isLanguageChosen(ctx: Context): Boolean =
+        ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean(KEY_LANGUAGE_CHOSEN, false)
+
+    fun markLanguageChosen(ctx: Context) {
+        ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_LANGUAGE_CHOSEN, true)
+            .apply()
+    }
+}
+
+/**
+ * Экран выбора языка перед онбордингом на первом запуске.
+ * Две спокойные карточки (English / Русский) с использованием токенов темы.
+ */
+@Composable
+fun LanguagePickScreen(onPick: (com.example.app11.i18n.Lang) -> Unit) {
+    val colors = LocalAppColors.current
+    val primary = MaterialTheme.colorScheme.primary
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.background)
+            .safeDrawingPadding()
+            .padding(horizontal = AppSpacing.xl, vertical = AppSpacing.lg),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(88.dp)
+                .background(primary.copy(alpha = 0.10f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            BrandStar(sizeDp = 48.dp, color = primary)
+        }
+        Spacer(Modifier.height(AppSpacing.xl))
+        Text(
+            text = "Choose language",
+            style = MaterialTheme.typography.headlineSmall,
+            color = colors.onSurface,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(AppSpacing.xs))
+        Text(
+            text = "Выберите язык",
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.textSecondary,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(AppSpacing.xl))
+        AppButton(
+            onClick = { onPick(com.example.app11.i18n.Lang.EN) },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = "English",
+                style = MaterialTheme.typography.labelLarge
+            )
+        }
+        Spacer(Modifier.height(AppSpacing.md))
+        AppButton(
+            onClick = { onPick(com.example.app11.i18n.Lang.RU) },
+            color = colors.surfaceVariant,
+            contentColor = colors.onSurface,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = "Русский",
+                style = MaterialTheme.typography.labelLarge
+            )
+        }
     }
 }
 

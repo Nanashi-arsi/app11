@@ -399,6 +399,17 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
         )
     }
 
+    var helpDialog by remember { mutableStateOf<Pair<String, String>?>(null) }
+
+    helpDialog?.let { (title, body) ->
+        SettingsHelpDialog(
+            title = title,
+            body = body,
+            lang = lang,
+            onDismiss = { helpDialog = null }
+        )
+    }
+
     if (showTimePicker) {
         ReminderTimePickerDialog(
             initialHour = reminderHour,
@@ -478,7 +489,16 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
 
         // ---------- General ----------
         item {
-            SettingsGroup(title = lang.t("General", "Общие")) {
+            SettingsGroup(
+                title = lang.t("General", "Общие"),
+                helpDescription = lang.t("Reminders help", "Справка по напоминаниям"),
+                onHelpClick = {
+                    helpDialog = lang.t("Reminders and language", "Язык и напоминания") to lang.t(
+                        "Daily reminder works offline at your chosen time. Smart notifications are optional and send at most once a day per type when permission is granted.",
+                        "Ежедневное напоминание работает офлайн в выбранное время. Умные уведомления включаются отдельно и приходят не чаще раза в день на каждый тип."
+                    )
+                }
+            ) {
                 SettingsValueRow(
                     title = lang.t("Language", "Язык"),
                     value = activeLangLabel,
@@ -648,7 +668,16 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
 
         // ---------- Modules ----------
         item {
-            SettingsGroup(title = lang.t("Modules", "Модули")) {
+            SettingsGroup(
+                title = lang.t("Modules", "Модули"),
+                helpDescription = lang.t("Modules help", "Справка по модулям"),
+                onHelpClick = {
+                    helpDialog = lang.t("Modules", "Модули") to lang.t(
+                        "Modules group optional app capabilities and preferences. Changes apply safely without resetting your progress.",
+                        "Модули объединяют дополнительные возможности и настройки приложения. Изменения применяются безопасно без сброса прогресса."
+                    )
+                }
+            ) {
                 val module11Enabled = moduleState.isEnabled(Module11.number)
                 val module7Enabled = moduleState.isEnabled(Module7.number)
 
@@ -713,7 +742,16 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
 
         // ---------- Data & storage ----------
         item {
-            SettingsGroup(title = lang.t("Data & storage", "Данные и память")) {
+            SettingsGroup(
+                title = lang.t("Data & storage", "Данные и память"),
+                helpDescription = lang.t("Data and storage help", "Справка по данным и памяти"),
+                onHelpClick = {
+                    helpDialog = lang.t("Data and storage", "Данные и память") to lang.t(
+                        "Storage lets you compact local database space. Import from Obsidian reads notes from a folder you choose on device. Demo data fills an empty profile for preview.",
+                        "Память позволяет очистить и сжать локальную базу. Импорт из Obsidian читает заметки из выбранной папки на устройстве. Демо-данные заполняют пустой профиль для ознакомления."
+                    )
+                }
+            ) {
                 SettingsValueRow(
                     title = lang.t("Storage", "Память"),
                     value = "",
@@ -738,7 +776,16 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
 
         // ---------- Optional features ----------
         item {
-            SettingsGroup(title = lang.t("Optional features", "Дополнительные механики")) {
+            SettingsGroup(
+                title = lang.t("Optional features", "Дополнительные механики"),
+                helpDescription = lang.t("Optional features help", "Справка по дополнительным механикам"),
+                onHelpClick = {
+                    helpDialog = lang.t("Optional features", "Дополнительные механики") to lang.t(
+                        "Combo bonus and Prestige tree are turned off by default. While off, existing XP, level, and rebirth formulas do not change.",
+                        "Комбо дня и дерево престижа по умолчанию выключены. Пока они отключены, привычные формулы опыта, уровней и перерождений не меняются."
+                    )
+                }
+            ) {
                 SettingsSwitchRow(
                     title = lang.t("Combo bonus", "Комбо дня"),
                     checked = state.comboEnabled,
@@ -1588,19 +1635,58 @@ private fun TechnicalDetailsDialog(
 @Composable
 private fun SettingsGroup(
     title: String,
+    helpDescription: String? = null,
+    onHelpClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = LocalAppColors.current
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.bodySmall.copy(
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium
-            ),
-            color = colors.textSecondary,
-            modifier = Modifier.padding(horizontal = AppSpacing.xs)
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = AppSpacing.xs),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium
+                ),
+                color = colors.textSecondary,
+                modifier = Modifier.weight(1f)
+            )
+            if (onHelpClick != null) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .clickable(onClick = onHelpClick)
+                        .semantics {
+                            if (helpDescription != null) contentDescription = helpDescription
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(18.dp)
+                            .border(1.dp, colors.textSecondary.copy(alpha = 0.72f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "?",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
+                                lineHeight = 11.sp
+                            ),
+                            color = colors.textSecondary,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            }
+        }
         Surface(
             shape = GroupShape,
             color = MaterialTheme.colorScheme.surface,
@@ -1610,6 +1696,52 @@ private fun SettingsGroup(
                 modifier = Modifier.fillMaxWidth(),
                 content = content
             )
+        }
+    }
+}
+
+@Composable
+private fun SettingsHelpDialog(
+    title: String,
+    body: String,
+    lang: Lang,
+    onDismiss: () -> Unit
+) {
+    val colors = LocalAppColors.current
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth(0.9f)
+                .widthIn(max = 360.dp),
+            shape = DialogShape,
+            color = colors.dialogSurface
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(AppSpacing.xl),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.md)
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = colors.onSurface
+                )
+                Text(
+                    text = body,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.textSecondary
+                )
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.align(Alignment.End)
+                ) {
+                    Text(lang.t("Close", "Закрыть"), color = MaterialTheme.colorScheme.primary)
+                }
+            }
         }
     }
 }
