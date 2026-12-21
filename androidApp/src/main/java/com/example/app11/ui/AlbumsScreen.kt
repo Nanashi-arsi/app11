@@ -38,6 +38,7 @@ import com.example.app11.data.Glyph
 import com.example.app11.i18n.LocalLang
 import com.example.app11.ui.theme.AppColors
 import com.example.app11.ui.theme.AppShapes
+import com.example.app11.ui.theme.FabShape
 import com.example.app11.viewmodel.AlbumViewModel
 import kotlin.math.roundToInt
 
@@ -109,7 +110,7 @@ private fun AlbumList(
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            Text("${lang.t("Plans", "Планы")}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+            Text("${lang.t("Plans", "Планы")}", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(16.dp))
             LazyColumn(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
@@ -129,13 +130,13 @@ private fun AlbumList(
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .background(MaterialTheme.colorScheme.surface, Sq)
+                            .background(MaterialTheme.colorScheme.surfaceVariant, Sq)
                             .border(1.dp, MaterialTheme.colorScheme.outline, Sq)
                             .clickable { onOpen(a.id) }
                             .padding(start = 12.dp, top = 4.dp, bottom = 4.dp, end = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("${a.title}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        Text("${a.title}", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                         IconButton(onClick = { toDelete = a }) {
                             GlyphIcon(Glyph.TRASH, sizeDp = 18.dp,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -147,7 +148,7 @@ private fun AlbumList(
         }
         FloatingActionButton(
             onClick = { showCreate = true },
-            shape = Sq,
+            shape = FabShape,
             containerColor = CtaOrange,
             contentColor = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
@@ -284,7 +285,7 @@ private fun AlbumField(album: Album, cards: List<AlbumCard>, links: List<CardLin
                 GlyphIcon(Glyph.BACK, sizeDp = 18.dp)
                 Text(lang.t("Back", "Назад"))
             }
-            Text(album.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
+            Text(album.title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             TextButton(onClick = { showGrid = !showGrid }) {
                 GlyphIcon(Glyph.GRID, sizeDp = 18.dp)
@@ -401,7 +402,7 @@ private fun AlbumField(album: Album, cards: List<AlbumCard>, links: List<CardLin
 
             FloatingActionButton(
                 onClick = { showAdd = true },
-                shape = Sq,
+                shape = FabShape,
                 containerColor = CtaOrange,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
@@ -444,14 +445,14 @@ private fun CardBox(
                 )
             },
         shape = Sq,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         border = BorderStroke(
             if (highlighted) 3.dp else 2.dp,
             if (highlighted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
         )
     ) {
         Column(Modifier.padding(8.dp)) {
-            Text(card.text, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(card.text, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (card.description.isNotBlank()) {
                 Text(card.description, style = MaterialTheme.typography.bodySmall,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -485,6 +486,7 @@ private fun CardEditDialog(
         }
     ) {
         OutlinedTextField(
+            shape = AppShapes.medium,
             value = text, onValueChange = { text = it }, label = { Text(lang.t("title", "название")) },
             modifier = Modifier.fillMaxWidth(),
             isError = text.isNotEmpty() && text.isBlank(),
@@ -497,6 +499,7 @@ private fun CardEditDialog(
             )
         )
         OutlinedTextField(
+            shape = AppShapes.medium,
             value = desc, onValueChange = { desc = it }, label = { Text(lang.t("description", "описание")) },
             minLines = 3
         )
@@ -541,6 +544,7 @@ private fun TextInputDialog(
         }
     ) {
         OutlinedTextField(
+            shape = AppShapes.medium,
             value = text, onValueChange = { text = it }, singleLine = true,
             label = { Text(label) }, modifier = Modifier.fillMaxWidth(),
             isError = text.isNotEmpty() && text.isBlank(),

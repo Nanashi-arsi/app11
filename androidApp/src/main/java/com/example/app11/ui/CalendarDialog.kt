@@ -14,7 +14,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.app11.shared.domain.rules.GameRules
 import com.example.app11.shared.domain.rules.GameRules.DayStatus
 import com.example.app11.data.DayLog
@@ -22,6 +21,7 @@ import com.example.app11.data.Glyph
 import com.example.app11.i18n.Lang
 import com.example.app11.i18n.LocalLang
 import com.example.app11.ui.theme.AppColors
+import com.example.app11.ui.theme.AppSpacing
 import com.example.app11.ui.theme.AppShapes
 import java.time.LocalDate
 import java.time.YearMonth
@@ -70,7 +70,6 @@ fun CalendarDialog(logs: Map<String, DayLog>, today: LocalDate, onDismiss: () ->
     val monthLocale = if (lang == Lang.RU) Locale.forLanguageTag("ru") else Locale.ENGLISH
     val monthName = month.month
         .getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, monthLocale)
-        .uppercase(monthLocale)
     val weekdays = if (lang == Lang.RU)
         listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
     else listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
@@ -89,7 +88,7 @@ fun CalendarDialog(logs: Map<String, DayLog>, today: LocalDate, onDismiss: () ->
                     contentDescription = lang.t("previous month", "предыдущий месяц")
                 )
             }
-            Text("$monthName ${month.year}", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text("$monthName ${month.year}", style = MaterialTheme.typography.labelLarge)
             TextButton(onClick = { month = month.plusMonths(1); selected = null }) {
                 GlyphIcon(
                     Glyph.FORWARD, sizeDp = 20.dp,
@@ -107,7 +106,7 @@ fun CalendarDialog(logs: Map<String, DayLog>, today: LocalDate, onDismiss: () ->
         }
         // Сетка дней
         repeat(rows) { r ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                 repeat(7) { c ->
                     val day = r * 7 + c - shift + 1
                     if (day in 1..length) {
@@ -122,7 +121,7 @@ fun CalendarDialog(logs: Map<String, DayLog>, today: LocalDate, onDismiss: () ->
                     }
                 }
             }
-            Spacer(Modifier.height(3.dp))
+            Spacer(Modifier.height(AppSpacing.xs))
         }
 
         // Что выбрано
@@ -170,7 +169,7 @@ private fun DayCell(
         contentAlignment = Alignment.Center
     ) {
         Text(
-            "$day", fontSize = 13.sp,
+            "$day", style = MaterialTheme.typography.labelMedium,
             fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
             color = if (fill != null) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
         )

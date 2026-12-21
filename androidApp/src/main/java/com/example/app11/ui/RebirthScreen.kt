@@ -13,7 +13,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.app11.GameRules
@@ -83,7 +82,7 @@ fun RebirthScreen(state: GameUiState, vm: GameViewModel) {
                 GlyphIcon(a.glyph, sizeDp = 28.dp)
                 Text(
                     if (time != null) lang.t("Unlocked", "Получено") else lang.t("Locked", "Закрыто"),
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -106,7 +105,7 @@ fun RebirthScreen(state: GameUiState, vm: GameViewModel) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Panel(borderColor = MaterialTheme.colorScheme.primary) {
                 Text("${lang.t("System reboot", "Перезагрузка системы")}",
-                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    style = MaterialTheme.typography.titleMedium)
                 Text("${lang.t("Rebirths", "Перерождения")}: ${p.rebirths}",
                     style = MaterialTheme.typography.bodyMedium)
                 Text(
@@ -149,7 +148,7 @@ fun RebirthScreen(state: GameUiState, vm: GameViewModel) {
             Column {
                 Text(
                     "${lang.t("Achievements", "Ачивки")}: ${state.unlocked.size}/${AchievementCatalog.all.size}",
-                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.primary
                 )
                 Text(
@@ -170,7 +169,7 @@ fun RebirthScreen(state: GameUiState, vm: GameViewModel) {
                 Modifier
                     .aspectRatio(1f)
                     .alpha(if (got) 1f else 0.45f)            // закрытые полупрозрачные
-                    .background(MaterialTheme.colorScheme.surface, Sq)
+                    .background(MaterialTheme.colorScheme.surfaceVariant, Sq)
                     .border(1.dp, if (got) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, Sq)
                     .clickable { selected = a }
                     .padding(4.dp),

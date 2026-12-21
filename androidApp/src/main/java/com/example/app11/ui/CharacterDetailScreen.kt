@@ -62,7 +62,7 @@ fun CharacterDetailScreen(state: GameUiState, vm: GameViewModel, onBack: () -> U
             }
             Text(
                 lang.t("Character", "Персонаж"), modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold
             )
             IconButton(onClick = { showAvatarDialog = true }) {
                 GlyphIcon(

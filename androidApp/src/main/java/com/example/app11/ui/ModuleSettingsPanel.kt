@@ -6,10 +6,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.app11.i18n.LocalLang
 import com.example.app11.shared.domain.model.Lang
 import com.example.app11.shared.module.ChoiceSetting
@@ -20,6 +18,9 @@ import com.example.app11.shared.module.SettingDescriptor
 import com.example.app11.shared.module.TextSetting
 import com.example.app11.shared.module.ToggleSetting
 import com.example.app11.viewmodel.GameViewModel
+import com.example.app11.ui.theme.AppShapes
+import com.example.app11.ui.theme.AppSpacing
+import com.example.app11.ui.theme.GroupShape
 
 /** Текст предупреждения для результата изменения настройки или модуля; null — успех. */
 fun ModuleUpdateResult.warningText(lang: Lang): String? = when (this) {
@@ -64,11 +65,10 @@ fun ModuleSettingsPanel(
         writeWarning = vm.setModuleValue(module.number, descriptor, value).warningText(lang)
     }
 
-    Panel {
+    Panel(shape = GroupShape) {
         Text(
             "${lang.t("Modules", "Модули")}",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
+            style = MaterialTheme.typography.titleMedium
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -78,8 +78,7 @@ fun ModuleSettingsPanel(
             Column(Modifier.weight(1f)) {
                 Text(
                     module.title.resolve(lang),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleSmall
                 )
                 Text(
                     module.description.resolve(lang),
@@ -122,8 +121,7 @@ fun ModuleSettingsPanel(
                             Column(Modifier.weight(1f)) {
                                 Text(
                                     descriptor.title.resolve(lang),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.Bold
+                                    style = MaterialTheme.typography.titleSmall
                                 )
                                 descriptor.description?.let {
                                     Text(
@@ -150,8 +148,7 @@ fun ModuleSettingsPanel(
                             Column(Modifier.weight(1f)) {
                                 Text(
                                     descriptor.title.resolve(lang),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.Bold
+                                    style = MaterialTheme.typography.titleSmall
                                 )
                                 descriptor.description?.let {
                                     Text(
@@ -173,12 +170,11 @@ fun ModuleSettingsPanel(
                                     modifier = Modifier.size(48.dp),
                                     contentPadding = PaddingValues(0.dp)
                                 ) {
-                                    Text("-", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                    Text("-", style = MaterialTheme.typography.titleMedium)
                                 }
                                 Text(
                                     value.toString().padStart(2, '0'),
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 18.sp,
+                                    style = MaterialTheme.typography.titleMedium,
                                     textAlign = TextAlign.Center,
                                     modifier = Modifier.widthIn(min = 32.dp)
                                 )
@@ -190,7 +186,7 @@ fun ModuleSettingsPanel(
                                     modifier = Modifier.size(48.dp),
                                     contentPadding = PaddingValues(0.dp)
                                 ) {
-                                    Text("+", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                    Text("+", style = MaterialTheme.typography.titleMedium)
                                 }
                             }
                         }
@@ -199,11 +195,10 @@ fun ModuleSettingsPanel(
                     is ChoiceSetting -> {
                         val value = remember(revision) { vm.moduleValue(module.number, descriptor) }
                         val selectedColor = MaterialTheme.colorScheme.primary
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                             Text(
                                 descriptor.title.resolve(lang),
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.Bold
+                                style = MaterialTheme.typography.titleSmall
                             )
                             descriptor.description?.let {
                                 Text(
@@ -229,6 +224,7 @@ fun ModuleSettingsPanel(
                     is TextSetting -> {
                         val value = remember(revision) { vm.moduleValue(module.number, descriptor) }
                         OutlinedTextField(
+                            shape = AppShapes.medium,
                             value = value,
                             onValueChange = { next ->
                                 if (descriptor.validate(next) == null) {

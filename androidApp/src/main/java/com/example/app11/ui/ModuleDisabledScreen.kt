@@ -14,7 +14,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.app11.i18n.LocalLang
 
 /**
@@ -31,7 +30,7 @@ fun ModuleDisabledScreen(onEnable: () -> Unit) {
     ) {
         Text(
             lang.t("Module 11 is disabled", "Модуль 11 выключен"),
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold
         )
         Text(
@@ -48,7 +47,7 @@ fun ModuleDisabledScreen(onEnable: () -> Unit) {
             color = CtaOrange,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(lang.t("Enable", "Включить"), fontSize = 16.sp)
+            Text(lang.t("Enable", "Включить"))
         }
     }
 }

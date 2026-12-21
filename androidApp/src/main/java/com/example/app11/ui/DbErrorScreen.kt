@@ -25,7 +25,7 @@ fun DbErrorScreen(onReset: () -> Unit) {
         Text(
             lang.t("Fatal error", "Критическая ошибка"),
             color = ErrorRed, fontWeight = FontWeight.Bold,
-            style = MaterialTheme.typography.headlineSmall
+            style = MaterialTheme.typography.headlineMedium
         )
         Spacer(Modifier.height(12.dp))
         Text(

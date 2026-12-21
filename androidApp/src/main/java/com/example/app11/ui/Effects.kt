@@ -23,16 +23,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.app11.i18n.LocalLang
-import com.example.app11.ui.theme.AppShapes
+import com.example.app11.ui.theme.AppSpacing
+import com.example.app11.ui.theme.SpecialShape
 import com.example.app11.viewmodel.UiEvent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 
-private val Sq = AppShapes.small
+private val Sq = SpecialShape
 
 /**
  * Слой анимаций поверх экранов. Слушает события из ViewModel и показывает:
@@ -109,7 +108,7 @@ private fun FloatingXp(amount: Long, modifier: Modifier, onDone: () -> Unit) {
     Text(
         "+$amount XP",
         color = MaterialTheme.colorScheme.primary,
-        fontSize = 30.sp, fontWeight = FontWeight.Bold,
+        style = MaterialTheme.typography.headlineMedium,
         modifier = modifier.graphicsLayer {
             translationY = -140f * density * progress.value                    // вверх
             alpha = 1f - progress.value * progress.value                       // плавно исчезает
@@ -126,7 +125,7 @@ private fun AchievementBanner(a: UiEvent.AchievementUnlocked) {
     Row(
         Modifier
             .padding(16.dp)
-            .background(MaterialTheme.colorScheme.surface, Sq)
+            .background(MaterialTheme.colorScheme.surfaceVariant, Sq)
             .border(1.dp, MaterialTheme.colorScheme.primary, Sq)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -134,7 +133,11 @@ private fun AchievementBanner(a: UiEvent.AchievementUnlocked) {
     ) {
         GlyphIcon(a.glyph, sizeDp = 32.dp, tint = MaterialTheme.colorScheme.primary)
         Column {
-            Text(lang.t("Achievement", "Ачивка"), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            Text(
+                lang.t("Achievement", "Ачивка"),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary
+            )
             Text(a.title)
         }
     }
@@ -161,12 +164,16 @@ private fun LevelUpPanel(level: Int, onDismiss: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
-                .background(MaterialTheme.colorScheme.surface, Sq)
+                .background(MaterialTheme.colorScheme.surfaceVariant, Sq)
                 .border(1.dp, MaterialTheme.colorScheme.primary, Sq)
-                .padding(28.dp)
+                .padding(AppSpacing.gap28)
         ) {
-            Text(lang.t("Level up", "Новый уровень"), color = MaterialTheme.colorScheme.primary, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-            Text(full.take(shown) + if (shown < full.length) "_" else "", fontSize = 20.sp)
+            Text(
+                lang.t("Level up", "Новый уровень"),
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(full.take(shown) + if (shown < full.length) "_" else "", style = MaterialTheme.typography.bodyLarge)
             Text(lang.t("tap to continue", "нажми, чтобы продолжить"), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

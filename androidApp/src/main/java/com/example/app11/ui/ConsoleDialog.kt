@@ -17,14 +17,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.example.app11.ui.theme.AppShapes
+import com.example.app11.ui.theme.AppColors
 import com.example.app11.ui.theme.AppSpacing
+import com.example.app11.ui.theme.DialogShape
 
-private val Corner = AppShapes.small   // скруглённые углы из AppShapes
+private val Corner = DialogShape   // радиус диалога
 
 /**
  * Окно в стиле консоли: заголовок, прокручиваемое тело и закреплённая нижняя панель.
@@ -41,9 +41,9 @@ fun ConsoleDialog(
     title: String,
     onDismiss: () -> Unit,
     dismissible: Boolean = true,
-    borderColor: Color = MaterialTheme.colorScheme.outline,
+    borderColor: Color? = null,
     titleColor: Color = MaterialTheme.colorScheme.onSurface,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceVariant,
+    containerColor: Color = AppColors.DialogSurface,
     footer: @Composable RowScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -61,14 +61,13 @@ fun ConsoleDialog(
             Surface(
                 modifier = Modifier.fillMaxWidth(0.95f).heightIn(max = maxHeight),
                 shape = Corner,
-                border = BorderStroke(1.dp, borderColor),
+                border = borderColor?.let { BorderStroke(1.dp, it) },
                 color = containerColor
             ) {
                 Column(Modifier.padding(AppSpacing.lg)) {
                     Text(
                         title,
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
                         color = titleColor
                     )
                     Spacer(Modifier.height(AppSpacing.md))
@@ -76,7 +75,7 @@ fun ConsoleDialog(
                     // длинное упирается в доступную высоту и прокручивается.
                     Column(
                         Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
                         content = content
                     )
                     Row(

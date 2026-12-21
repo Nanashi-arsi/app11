@@ -12,9 +12,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.app11.GameRules
 import java.util.Locale
 import com.example.app11.data.Branch
@@ -22,6 +20,7 @@ import com.example.app11.data.Mbti
 import com.example.app11.i18n.Lang
 import com.example.app11.i18n.LocalLang
 import com.example.app11.i18n.localizedTitle
+import com.example.app11.ui.theme.AppSpacing
 import com.example.app11.viewmodel.GameUiState
 import com.example.app11.viewmodel.GameViewModel
 import kotlin.math.cos
@@ -68,13 +67,13 @@ fun TreeScreen(state: GameUiState, vm: GameViewModel) {
         // ---------- Цифры по ветвям ----------
         item {
             Panel {
-                Text("${lang.t("Branch stats", "Статистика ветвей")}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("${lang.t("Branch stats", "Статистика ветвей")}", style = MaterialTheme.typography.titleMedium)
                 Branch.entries.forEach { b ->
                     val n = state.branches[b] ?: 0
                     // Ширину и яркость показываем те же, что рисует Canvas (формулы в GameRules)
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)
                     ) {
                         GlyphIcon(b.glyph, sizeDp = 16.dp, tint = branchColor(b))
                         Text(
@@ -96,7 +95,7 @@ fun TreeScreen(state: GameUiState, vm: GameViewModel) {
             Panel {
                 Text(
                     "${lang.t("MBTI type", "Тип MBTI")}: ${p.mbtiType}",
-                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleMedium
                 )
                 Text(
                     lang.t(
@@ -147,7 +146,7 @@ private fun TreeCanvas(mbti: String, branches: Map<Branch, Int>) {
         // Тип личности в центре
         Text(
             mbti, modifier = Modifier.align(Alignment.Center),
-            fontWeight = FontWeight.Bold, fontSize = 18.sp, color = textColor
+            style = MaterialTheme.typography.titleMedium, color = textColor
         )
 
         // Подписи у концов веток (на расстоянии 0.38 ширины от центра по тому же углу)
@@ -169,8 +168,8 @@ private fun BranchLabel(b: Branch, branches: Map<Branch, Int>, modifier: Modifie
         Row(verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             GlyphIcon(b.glyph, sizeDp = 12.dp, tint = branchColor(b))
-            Text(b.localizedTitle(lang), fontSize = 12.sp, color = branchColor(b), fontWeight = FontWeight.Bold)
+            Text(b.localizedTitle(lang), style = MaterialTheme.typography.labelMedium, color = branchColor(b))
         }
-        Text("${branches[b] ?: 0}", fontSize = 12.sp, color = branchColor(b))
+        Text("${branches[b] ?: 0}", style = MaterialTheme.typography.labelMedium, color = branchColor(b))
     }
 }

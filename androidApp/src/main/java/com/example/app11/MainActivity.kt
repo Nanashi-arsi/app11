@@ -23,7 +23,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
@@ -237,7 +236,7 @@ fun MainScaffold(
                         selected = activeTab == t,
                         onClick = { tabName = t.name },
                         icon = { GlyphIcon(t.glyph, sizeDp = 22.dp) },
-                        label = { Text(lang.t(t.labelEn, t.labelRu), maxLines = 1) }
+                        label = { Text(lang.t(t.labelEn, t.labelRu), maxLines = 1, style = MaterialTheme.typography.labelMedium) }
                     )
                 }
             }
@@ -287,7 +286,7 @@ private fun SystemErrorDialog(canReboot: Boolean, onReboot: () -> Unit, onIgnore
                 TextButton(onClick = onIgnore) { Text(lang.t("Ignore", "Игнорировать"), color = red) }
             }
             TextButton(onClick = if (canReboot) onReboot else onIgnore) {
-                Text(if (canReboot) lang.t("Reboot", "Перезагрузка") else lang.t("OK", "ОК"), color = red, fontWeight = FontWeight.Bold)
+                Text(if (canReboot) lang.t("Reboot", "Перезагрузка") else lang.t("OK", "ОК"), color = red)
             }
         }
     ) {

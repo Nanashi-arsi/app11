@@ -22,12 +22,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.app11.GameRules
 import com.example.app11.data.*
 import com.example.app11.i18n.LocalLang
@@ -46,7 +46,7 @@ import java.time.LocalDate
 import java.util.Locale
 import kotlin.math.roundToInt
 
-private val ConsoleShape = AppShapes.medium  // скруглённые углы панелей и карточек (AppShapes)
+private val ConsoleShape = AppShapes.small   // скруглённые углы компактного выбора
 
 /** Красивая запись множителя: 1.23 → "x1.23" (только оформление, не математика). */
 fun fmtMult(x: Double): String = "x" + String.format(Locale.US, "%.2f", x)
@@ -55,17 +55,18 @@ fun fmtMult(x: Double): String = "x" + String.format(Locale.US, "%.2f", x)
 @Composable
 fun Panel(
     modifier: Modifier = Modifier,
-    borderColor: Color = MaterialTheme.colorScheme.outline,
+    borderColor: Color? = null,
+    shape: Shape = AppShapes.large,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Column(
         modifier
             .fillMaxWidth()
             .animateContentSize()
-            .background(MaterialTheme.colorScheme.surfaceVariant, ConsoleShape)
-            .border(1.dp, borderColor, ConsoleShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant, shape)
+            .then(if (borderColor != null) Modifier.border(1.dp, borderColor, shape) else Modifier)
             .padding(AppSpacing.md),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         content = content
     )
 }
@@ -73,7 +74,7 @@ fun Panel(
 /** Заголовок секции экрана. */
 @Composable
 fun SectionTitle(text: String) {
-    Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    Text(text, style = MaterialTheme.typography.titleMedium)
 }
 
 /** Общее окно подтверждения («точно удалить?»). */
@@ -157,7 +158,7 @@ fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
         appearItem {
             Row(
                 Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.md),
                 verticalAlignment = Alignment.Top
             ) {
                 // Левая колонка: персонаж и календарь
@@ -178,19 +179,18 @@ fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
                     Text(
                         lang.t("Tap: leveling, look, tree", "Нажми: прокачка, вид, дерево"),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 10.sp, lineHeight = 12.sp
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(Modifier.height(4.dp))
                     AppOutlinedButton(
                         onClick = { showCalendar = true },
                         enabled = state.todayStr.isNotEmpty(),
-                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
+                        contentPadding = PaddingValues(horizontal = AppSpacing.sm, vertical = 4.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
                             lang.t("Calendar", "Календарь"),
-                            fontSize = 11.sp, maxLines = 1
+                            maxLines = 1
                         )
                     }
                 }
@@ -240,7 +240,7 @@ fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
 
         // --- «Невозможный дейлик»: живёт вместе с дейликами, но со своей настройкой ---
         appearItem {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                 SectionTitle(lang.t("Impossible task", "Невозможная задача"))
                 Text(
                     lang.t(
@@ -305,7 +305,7 @@ private fun CompactStatus(state: GameUiState) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "${lang.t("Level", "Уровень")} ${p.level}",
-                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
             Spacer(Modifier.weight(1f))
@@ -318,7 +318,6 @@ private fun CompactStatus(state: GameUiState) {
         Text(
             "XP ${p.currentXp}/${state.requiredXp}  |  ${lang.t("Rebirths", "Перерождения")}: ${p.rebirths}  |  ${fmtMult(state.totalMultiplier)}",
             style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         if (state.clockTampered) {
@@ -345,7 +344,7 @@ private fun TaskSummary(state: GameUiState) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "${lang.t("Tasks", "Задачи")}: $done / $total",
-                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.titleMedium
             )
             Spacer(Modifier.weight(1f))
             Text(
@@ -375,7 +374,7 @@ fun StatusPanel(state: GameUiState) {
     Panel {
         Text(
             "${lang.t("Level", "Уровень")}: ${p.level}", style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary
+            color = MaterialTheme.colorScheme.primary
         )
         Text("${lang.t("Rebirths", "Перерождения")}: ${p.rebirths}", style = MaterialTheme.typography.titleMedium)
         Text(
@@ -422,7 +421,7 @@ fun StatusPanel(state: GameUiState) {
 fun BoostsPanel(state: GameUiState) {
     val lang = LocalLang.current
     Panel(borderColor = MaterialTheme.colorScheme.primary) {
-        Text(lang.t("Active boosts", "Активные баффы"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(lang.t("Active boosts", "Активные баффы"), style = MaterialTheme.typography.titleMedium)
         state.boosts.forEach { b ->
             Text("${lang.t("Boost active", "Бафф активен")}: ${b.name} ${b.bonusText}", style = MaterialTheme.typography.bodyMedium)
             if (b.timer != null) {
@@ -472,7 +471,7 @@ fun DailyCard(task: DailyTask, xp: Long, onComplete: () -> Unit, onEdit: () -> U
         )
         Column(Modifier.weight(1f)) {
             Text(
-                task.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                task.title, style = MaterialTheme.typography.titleSmall,
                 textDecoration = if (task.isDone) TextDecoration.LineThrough else TextDecoration.None
             )
             Text(
@@ -528,7 +527,7 @@ fun UpcomingCard(task: DailyTask, onEdit: () -> Unit, onDelete: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f).padding(start = 8.dp)) {
-            Text(task.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(task.title, style = MaterialTheme.typography.titleSmall)
             Text(
                 "${task.type.localizedTitle(lang)} | ${task.branch.localizedTitle(lang)} | ${task.minutes} ${lang.t("min", "мин")}",
                 style = MaterialTheme.typography.bodySmall,
@@ -590,6 +589,7 @@ fun EditDailyDialog(
         }
     ) {
         OutlinedTextField(
+            shape = AppShapes.medium,
             value = title, onValueChange = { title = it }, singleLine = true,
             label = { Text(lang.t("task name", "название задачи")) },
             isError = title.isNotEmpty() && title.isBlank(),
@@ -602,6 +602,7 @@ fun EditDailyDialog(
             )
         )
         OutlinedTextField(
+            shape = AppShapes.medium,
             value = note, onValueChange = { note = it },
             label = { Text(lang.t("description (optional)", "описание (необязательно)")) },
             modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 4
@@ -638,6 +639,7 @@ fun NewDailyForm(
 
     Panel {
         OutlinedTextField(
+            shape = AppShapes.medium,
             value = title, onValueChange = { title = it }, singleLine = true,
             label = { Text(lang.t("task name", "название задачи")) }, modifier = Modifier.fillMaxWidth(),
             isError = title.isNotEmpty() && title.isBlank(),
@@ -650,6 +652,7 @@ fun NewDailyForm(
             )
         )
         OutlinedTextField(
+            shape = AppShapes.medium,
             value = note, onValueChange = { note = it },
             label = { Text(lang.t("description (optional)", "описание (необязательно)")) },
             modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 4
@@ -695,9 +698,9 @@ fun <T> ChoiceGrid(
     glyph: (T) -> Glyph? = { null },
     onPick: (T) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
         options.chunked(columns).forEach { rowItems ->
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                 rowItems.forEach { o ->
                     val sel = o == selected
                     Button(
@@ -734,7 +737,7 @@ fun <T> ChoiceGrid(
                                     tint = if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                                 )
                             }
-                            Text(label(o), maxLines = 1, fontSize = 13.sp)
+                            Text(label(o), maxLines = 1, style = MaterialTheme.typography.labelMedium)
                         }
                     }
                 }
@@ -868,7 +871,7 @@ fun AvatarEditDialog(
         ColorRow(OutfitPalette, outfit) { outfit = it }
 
         Text(lang.t("Frame shape", "Форма рамки"), style = MaterialTheme.typography.labelLarge)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
             GameRules.FRAME_SHAPES.forEach { s ->
                 val sel = s == frameShape
                 Column(
@@ -891,7 +894,7 @@ fun AvatarEditDialog(
                     FrameShapePreview(s, selected = sel, modifier = Modifier.size(30.dp))
                     Text(
                         avatarFrameShapeLabel(s, lang),
-                        fontSize = 10.sp, maxLines = 1,
+                        style = MaterialTheme.typography.labelMedium, maxLines = 1,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -911,7 +914,7 @@ fun AvatarEditDialog(
         ) { glowColor = it }
 
         Text(lang.t("Title", "Титул"), style = MaterialTheme.typography.labelLarge)
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
             GameRules.AVATAR_TITLES.forEach { id ->
                 val unlocked = GameRules.avatarTitleUnlocked(id, level, rebirths)
                 val sel = id == titleId
@@ -947,7 +950,6 @@ fun AvatarEditDialog(
                             Text(
                                 avatarTitleRequirement(id, lang),
                                 style = MaterialTheme.typography.bodySmall,
-                                fontSize = 11.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -960,7 +962,7 @@ fun AvatarEditDialog(
 
 @Composable
 private fun ColorRow(colors: List<Long>, selected: Long, onPick: (Long) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
         colors.forEach { c ->
             val isSel = c == selected
             Box(
@@ -1008,7 +1010,7 @@ fun ChallengeCard(c: Challenge, todayStr: String, onCheckIn: () -> Unit, onAband
     val alreadyChecked = lastCheck != null && todayStr <= lastCheck
 
     Panel(borderColor = ChallengeColor) {
-        Text(c.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(c.title, style = MaterialTheme.typography.titleSmall)
         Text(
             "${lang.t("Branch", "Ветвь")}: ${c.branch.localizedTitle(lang)}",
             style = MaterialTheme.typography.bodySmall,
@@ -1056,11 +1058,13 @@ fun ChallengeForm(minDays: Int, onCreate: (String, Branch, String) -> Unit) {
             style = MaterialTheme.typography.bodyMedium
         )
         OutlinedTextField(
+            shape = AppShapes.medium,
             value = title, onValueChange = { title = it }, singleLine = true,
             label = { Text(lang.t("30 days without social media", "30 дней без соцсетей")) },
             modifier = Modifier.fillMaxWidth()
         )
         OutlinedTextField(
+            shape = AppShapes.medium,
             value = days, onValueChange = { days = it.filter(Char::isDigit) }, singleLine = true,
             label = { Text(lang.t("days (min $minDays)", "дней (минимум $minDays)")) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),

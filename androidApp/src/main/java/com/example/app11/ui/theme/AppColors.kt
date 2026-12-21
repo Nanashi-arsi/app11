@@ -32,6 +32,7 @@ data class AppColors(
         val DisabledSurface = Color(0xFF252A33)
         val DisabledContent = Color(0xFF8D96A5)
         val ProgressTrack = Color(0xFF2B323D)
+        val DialogSurface = Color(0xFF222630)
 
         // Общие для всех тёмных тем поверхности.
         private val Background = Color(0xFF0A0A0A)
@@ -41,8 +42,8 @@ data class AppColors(
         /** Базовая тема (DEFAULT): нейтральный текст, голубой акцент, глубокие тёмные поверхности. */
         val Default = AppColors(
             background = Color(0xFF0F1115),
-            surface = Color(0xFF141A22),
-            surfaceVariant = Color(0xFF1A2028),
+            surface = Color(0xFF12161C),
+            surfaceVariant = Color(0xFF1B1F27),
             onSurface = TextPrimary,
             primary = Color(0xFF82CFFF),
             secondary = Color(0xFF38BDF8),

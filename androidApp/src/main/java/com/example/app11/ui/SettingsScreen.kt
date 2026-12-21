@@ -31,6 +31,8 @@ import com.example.app11.i18n.Lang
 import com.example.app11.i18n.LocalLang
 import com.example.app11.i18n.avatarStarColorLabel
 import com.example.app11.shared.module.Module11
+import com.example.app11.ui.theme.GroupShape
+import com.example.app11.ui.theme.AppSpacing
 import com.example.app11.ui.theme.appColorsFor
 import com.example.app11.viewmodel.ObsidianUiState
 import com.example.app11.viewmodel.GameUiState
@@ -94,7 +96,7 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
     ) {
         item {
             Text("${lang.t("Settings", "Настройки")}",
-                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         }
 
         // ---------- Модуль 11 (schema-driven) ----------
@@ -128,8 +130,8 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
 
         // ---------- Оформление ----------
         item {
-            Panel {
-                Text("${lang.t("Appearance", "Оформление")}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Panel(shape = GroupShape) {
+                Text("${lang.t("Appearance", "Оформление")}", style = MaterialTheme.typography.titleMedium)
                 Text("${lang.t("Perfect days", "Идеальных дней")}: ${p.perfectDays}", style = MaterialTheme.typography.bodySmall)
                 val active = state.themes.firstOrNull { it.id == p.activeTheme } ?: state.themes.first()
                 ChoiceGrid(
@@ -163,8 +165,8 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
 
         // ---------- Цвет звезды аватара ----------
         item {
-            Panel {
-                Text("${lang.t("Star color", "Цвет звезды")}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Panel(shape = GroupShape) {
+                Text("${lang.t("Star color", "Цвет звезды")}", style = MaterialTheme.typography.titleMedium)
                 Text(
                     lang.t("Accent of the star on the avatar background", "Акцент звезды на фоне аватара"),
                     style = MaterialTheme.typography.bodySmall,
@@ -177,8 +179,8 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
 
         // ---------- Данные ----------
         item {
-            Panel {
-                Text("${lang.t("Data", "Данные")}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Panel(shape = GroupShape) {
+                Text("${lang.t("Data", "Данные")}", style = MaterialTheme.typography.titleMedium)
                 Text(
                     lang.t(
                         "Vacuum, compress the database and clean the cache",
@@ -205,8 +207,8 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
 
         // ---------- Obsidian ----------
         item {
-            Panel {
-                Text("${lang.t("Obsidian", "Obsidian")}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Panel(shape = GroupShape) {
+                Text("${lang.t("Obsidian", "Obsidian")}", style = MaterialTheme.typography.titleMedium)
                 Text(
                     lang.t(
                         "Import notes (.md) from your vault folder via the system folder picker",
@@ -221,8 +223,8 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
 
         // ---------- О приложении ----------
         item {
-            Panel {
-                Text("${lang.t("About", "О приложении")}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Panel(shape = GroupShape) {
+                Text("${lang.t("About", "О приложении")}", style = MaterialTheme.typography.titleMedium)
                 Text(
                     lang.t(
                         "11 — offline daily-task tracker with a game layer.",
@@ -325,10 +327,10 @@ fun StarColorSection(current: String, onPick: (String) -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.md)
     ) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             modifier = Modifier.weight(1f)
         ) {
             GameRules.STAR_COLORS.forEach { id ->

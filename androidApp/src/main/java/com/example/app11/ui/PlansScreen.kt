@@ -12,7 +12,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.app11.data.Branch
 import com.example.app11.data.DailyTask
 import com.example.app11.data.Glyph
@@ -20,11 +19,12 @@ import com.example.app11.data.UnfinishedTask
 import com.example.app11.i18n.LocalLang
 import com.example.app11.i18n.localizedTitle
 import com.example.app11.ui.theme.AppShapes
+import com.example.app11.ui.theme.AppSpacing
 import com.example.app11.viewmodel.AlbumViewModel
 import com.example.app11.viewmodel.GameUiState
 import com.example.app11.viewmodel.GameViewModel
 
-private val Sq = AppShapes.small
+private val Sq = AppShapes.large
 
 /**
  * Первая вкладка: «Планы».
@@ -55,7 +55,7 @@ private fun PlanHeader(state: GameUiState, vm: GameViewModel) {
         )
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
         // ---------- Obsidian-хранилище дейликов ----------
         SectionTitle(lang.t("Daily vault", "Хранилище дейликов"))
         Text(
@@ -133,8 +133,7 @@ private fun DailyVault(state: GameUiState) {
                     "Заметок синхронизировано: ${notes.size}  |  Выполнено и удалено: ${state.todayTasks.count { it.isDone }}"
                 ),
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold
+                color = MaterialTheme.colorScheme.primary
             )
         }
         if (notes.isEmpty()) {
@@ -169,7 +168,7 @@ private fun DailyNoteRow(task: DailyTask, queued: Boolean, onClick: () -> Unit) 
             .border(1.dp, if (queued) MaterialTheme.colorScheme.outline else color.copy(alpha = 0.7f), Sq)
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp)
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)
     ) {
         Row(
             Modifier.fillMaxWidth(),
@@ -180,8 +179,7 @@ private fun DailyNoteRow(task: DailyTask, queued: Boolean, onClick: () -> Unit) 
             Text(
                 task.title,
                 modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleSmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -190,7 +188,6 @@ private fun DailyNoteRow(task: DailyTask, queued: Boolean, onClick: () -> Unit) 
                 else task.branch.localizedTitle(lang),
                 style = MaterialTheme.typography.labelSmall,
                 color = if (queued) MaterialTheme.colorScheme.onSurfaceVariant else branchColor(task.branch),
-                fontWeight = FontWeight.Bold,
                 maxLines = 1
             )
         }
@@ -240,8 +237,7 @@ private fun DailyNoteDialog(task: DailyTask, queued: Boolean, onDismiss: () -> U
                 "${task.type.localizedTitle(lang)} | difficulty ${task.difficulty}/10 | ${task.minutes} min",
                 "${task.type.localizedTitle(lang)} | сложность ${task.difficulty}/10 | ${task.minutes} мин"
             ),
-            color = color,
-            fontWeight = FontWeight.Bold
+            color = color
         )
         Text(
             if (queued) lang.t(
@@ -345,16 +341,15 @@ private fun UnfinishedRow(u: UnfinishedTask, onDelete: () -> Unit) {
             .border(1.dp, color.copy(alpha = 0.6f), Sq)
             .padding(start = 10.dp, top = 8.dp, bottom = 8.dp, end = 2.dp),
         verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
             Text(
                 lang.t("Missed: ${u.missedDate}", "Пропущено: ${u.missedDate}"),
                 style = MaterialTheme.typography.labelSmall,
-                color = ErrorRed,
-                fontWeight = FontWeight.Bold
+                color = ErrorRed
             )
-            Text(u.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(u.title, style = MaterialTheme.typography.titleSmall)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
