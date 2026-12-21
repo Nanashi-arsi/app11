@@ -26,10 +26,10 @@ val ErrorRed = Color(0xFFFF3B30)          // красный для «систе�
 
 /** Цвет ветви дерева. */
 fun branchColor(b: Branch): Color = when (b) {
-    Branch.SPORT -> Color(0xFFFF9F43)
-    Branch.STUDY -> Color(0xFF54A0FF)
-    Branch.HOBBY -> Color(0xFFFF6B9D)
-    Branch.BOOKS -> Color(0xFF1DD1A1)
+    Branch.SPORT -> Color(0xFFEBA36C)
+    Branch.STUDY -> Color(0xFF78ABF5)
+    Branch.HOBBY -> Color(0xFFDC86B1)
+    Branch.BOOKS -> Color(0xFF59C5A8)
 }
 
 // ===================== Моноширинная типографика =====================
