@@ -1,12 +1,12 @@
 # Agent State
 
 - Branch: `arena/c33f2486-app11`
-- Current phase: Splash timing and calendar ring alignment fixes complete (awaiting device/Gradle verification)
-- Previous commit: `ffee86d` (`Add themed MBTI type symbol in Tree center`)
+- Current phase: Japanese-book-inspired 7 theme palettes applied (awaiting device/Gradle verification)
+- Previous commit: `3f51ae4` (`Slow splash animation; fix calendar circle offset`)
 - Last changes (uncommitted until commit below):
-  - `SplashScreen.kt`: Slowed center-outward fill animation from `520ms` to `1100ms` (`FastOutSlowInEasing`), no rotation/tagline/progress
-  - `MainActivity.kt`: Updated splash exit fade from `200ms` to `280ms`, still waiting for `splashFillDone` so fill completes before fade-out
-  - `CalendarDialog.kt`: Fixed `DayCell` selected/today ring offset & clipping — placed ring and `"$day"` text inside the same `Box(Modifier.size(ringSize), contentAlignment = Alignment.Center)` where `ringSize = minOf(maxWidth, 34.dp)` via `BoxWithConstraints`, keeping the `6.dp` status dot cleanly beneath inside the `48.dp` row (`34 + 2 + 6 = 42dp`); matched weekday header spacing (`spacedBy(2.dp)`) with date rows
-- Known facts: Calendar data/logic unchanged; theme colors unchanged across all 7 themes
-- Known constraint: Java/Gradle/Android SDK unavailable in sandbox; static verification only
-- Next step: Build and verify splash timing and calendar ring centering on Android device/CI (`:androidApp:assembleDebug`)
+  - `AppColors.kt`: Updated all 7 palettes (`Default`, `Ocean`, `Sunset`, `Mono`, `Forest`, `Matrix`, `Amber`) to exact spec hex values (`background`, `surfaceVariant`, `primary`, `onSurface`, `textSecondary`, `outlineSubtle`, `navigationSurface`, plus Default `snackbarSurface`, `progressTrack`, `progressFillStart/End`)
+  - Derived tokens (`surface`, `dialogSurface`, `snackbarSurface`, `progressTrack`, `progressFillStart/End`, `onPrimary`, `secondary`, `textTertiary`, `outline`, `disabledSurface/Content`) computed consistently per theme; all pass WCAG AA/AAA (13/13 checks across all 7 themes)
+  - Changed default `canvasBackground` / `canvasCard` formulas to blend from each theme's `navigationSurface` / `dialogSurface` instead of hardcoded Default hexes so Plans canvas matches every theme cleanly
+- Known facts: `AppTheme.kt` and `MainActivity.kt` propagate all Material3 and `LocalAppColors` tokens; game logic, DB, `ModuleRegistry`, unlock rules, icons/splash, and layout untouched
+- Known constraint: Java/Gradle/Android SDK unavailable in sandbox; static + WCAG verification only
+- Next step: Build with `./gradlew :androidApp:assembleDebug` and inspect all 7 themes across screens on device
