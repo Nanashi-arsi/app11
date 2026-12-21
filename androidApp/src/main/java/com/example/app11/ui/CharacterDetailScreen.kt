@@ -83,10 +83,8 @@ fun CharacterDetailScreen(state: GameUiState, vm: GameViewModel, onBack: () -> U
         ) {
             Tab(
                 selected = section == 0, onClick = { section = 0 },
-                colors = TabRowDefaults.tabColors(
-                    selectedContentColor = MaterialTheme.colorScheme.primary,
-                    unselectedContentColor = AppColors.TextSecondary
-                ),
+                selectedContentColor = MaterialTheme.colorScheme.primary,
+                unselectedContentColor = AppColors.TextSecondary,
                 text = {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(lang.t("Progress", "Прогресс"))
@@ -105,10 +103,8 @@ fun CharacterDetailScreen(state: GameUiState, vm: GameViewModel, onBack: () -> U
             )
             Tab(
                 selected = section == 1, onClick = { section = 1 },
-                colors = TabRowDefaults.tabColors(
-                    selectedContentColor = MaterialTheme.colorScheme.primary,
-                    unselectedContentColor = AppColors.TextSecondary
-                ),
+                selectedContentColor = MaterialTheme.colorScheme.primary,
+                unselectedContentColor = AppColors.TextSecondary,
                 text = {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(lang.t("Tree", "Дерево"))
@@ -127,10 +123,8 @@ fun CharacterDetailScreen(state: GameUiState, vm: GameViewModel, onBack: () -> U
             )
             Tab(
                 selected = section == 2, onClick = { section = 2 },
-                colors = TabRowDefaults.tabColors(
-                    selectedContentColor = MaterialTheme.colorScheme.primary,
-                    unselectedContentColor = AppColors.TextSecondary
-                ),
+                selectedContentColor = MaterialTheme.colorScheme.primary,
+                unselectedContentColor = AppColors.TextSecondary,
                 text = {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(lang.t("Rebirth", "Перерождение"))
