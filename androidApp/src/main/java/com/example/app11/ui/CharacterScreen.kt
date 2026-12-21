@@ -58,13 +58,14 @@ fun Panel(
     modifier: Modifier = Modifier,
     borderColor: Color? = null,
     shape: Shape = AppShapes.large,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceVariant,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Column(
         modifier
             .fillMaxWidth()
             .animateContentSize()
-            .background(MaterialTheme.colorScheme.surfaceVariant, shape)
+            .background(containerColor, shape)
             .then(if (borderColor != null) Modifier.border(1.dp, borderColor, shape) else Modifier)
             .padding(AppSpacing.md),
         verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
