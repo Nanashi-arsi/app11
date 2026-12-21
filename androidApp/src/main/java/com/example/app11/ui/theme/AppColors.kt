@@ -39,7 +39,14 @@ data class AppColors(
     val progressFillEnd: Color = blend(primary, Color.White, 0.22f),
     val disabledSurface: Color = DisabledSurface,
     val disabledContent: Color = DisabledContent,
-    val snackbarSurface: Color = SnackbarSurface
+    val snackbarSurface: Color = SnackbarSurface,
+    val canvasBackground: Color = blend(background, Color(0xFF101318), 0.35f),
+    val canvasDot: Color = blend(surfaceVariant, outline, 0.24f),
+    val canvasLine: Color = blend(background, outline, 0.12f),
+    val canvasLineMajor: Color = blend(background, outline, 0.24f),
+    val canvasCard: Color = blend(surfaceVariant, Color(0xFF1C212A), 0.25f),
+    val canvasCardBorder: Color = blend(outlineSubtle, outline, 0.22f),
+    val canvasLink: Color = blend(outline, textSecondary, 0.35f)
 ) {
     companion object {
         // Значения по умолчанию для совместимости со старыми вызовами.
@@ -56,6 +63,13 @@ data class AppColors(
         val ProgressFillEnd = Color(0xFF94DBFF)
         val DialogSurface = Color(0xFF20252E)
         val SnackbarSurface = Color(0xFF2B313B)
+        val CanvasBackground = Color(0xFF101318)
+        val CanvasDot = Color(0xFF29303A)
+        val CanvasLine = Color(0xFF1B2029)
+        val CanvasLineMajor = Color(0xFF262D38)
+        val CanvasCard = Color(0xFF1C212A)
+        val CanvasCardBorder = Color(0xFF303845)
+        val CanvasLink = Color(0xFF657181)
 
         /** Default: спокойный графитовый фон и голубой акцент. */
         val Default = AppColors(
@@ -77,7 +91,14 @@ data class AppColors(
             progressFillStart = ProgressFillStart,
             progressFillEnd = ProgressFillEnd,
             disabledSurface = DisabledSurface,
-            disabledContent = DisabledContent
+            disabledContent = DisabledContent,
+            canvasBackground = CanvasBackground,
+            canvasDot = CanvasDot,
+            canvasLine = CanvasLine,
+            canvasLineMajor = CanvasLineMajor,
+            canvasCard = CanvasCard,
+            canvasCardBorder = CanvasCardBorder,
+            canvasLink = CanvasLink
         )
 
         /** Ocean: глубокий морской фон и бирюзовый акцент. */

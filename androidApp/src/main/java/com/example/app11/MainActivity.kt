@@ -226,6 +226,9 @@ fun MainScaffold(
         )
     }
 
+    val openAlbumId by albumVm.openAlbumId.collectAsState()
+    val hideBottomBar = activeTab == MainTab.PLANS && module11Enabled && openAlbumId != null
+
     Box(Modifier.fillMaxSize().background(appBackgroundBrush())) {
     Scaffold(
         containerColor = Color.Transparent,
@@ -240,30 +243,32 @@ fun MainScaffold(
             }
         },
         bottomBar = {
-            // Кнопки слева направо; выключенный модуль 11 показывает заглушку вместо своих экранов
-            NavigationBar(
-                containerColor = LocalAppColors.current.navigationSurface
-            ) {
-                tabs.forEach { t ->
-                    NavigationBarItem(
-                        selected = activeTab == t,
-                        onClick = { tabName = t.name },
-                        icon = {
-                            GlyphIcon(
-                                t.glyph, sizeDp = 24.dp,
-                                tint = if (activeTab == t) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.onSurfaceVariant
+            if (!hideBottomBar) {
+                // Кнопки слева направо; выключенный модуль 11 показывает заглушку вместо своих экранов
+                NavigationBar(
+                    containerColor = LocalAppColors.current.navigationSurface
+                ) {
+                    tabs.forEach { t ->
+                        NavigationBarItem(
+                            selected = activeTab == t,
+                            onClick = { tabName = t.name },
+                            icon = {
+                                GlyphIcon(
+                                    t.glyph, sizeDp = 24.dp,
+                                    tint = if (activeTab == t) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            },
+                            label = { Text(lang.t(t.labelEn, t.labelRu), maxLines = 1, style = MaterialTheme.typography.labelMedium) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                             )
-                        },
-                        label = { Text(lang.t(t.labelEn, t.labelRu), maxLines = 1, style = MaterialTheme.typography.labelMedium) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                         )
-                    )
+                    }
                 }
             }
         }
