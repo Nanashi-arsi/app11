@@ -85,7 +85,7 @@ fun CalendarDialog(logs: Map<String, DayLog>, today: LocalDate, onDismiss: () ->
             }
         }
         // Дни недели
-        Row(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             weekdays.forEach {
                 Text(it, Modifier.weight(1f), textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.labelMedium,
@@ -137,26 +137,36 @@ private fun DayCell(
     day: Int, dotColor: Color?, isToday: Boolean, isSelected: Boolean,
     modifier: Modifier, onClick: () -> Unit
 ) {
-    Box(
+    BoxWithConstraints(
         modifier
             .height(48.dp)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        when {
-            isSelected -> Box(Modifier.size(36.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
-            isToday -> Box(Modifier.size(36.dp).border(1.5.dp, MaterialTheme.colorScheme.onSurface, CircleShape))
-        }
+        val ringSize = minOf(maxWidth, 34.dp)
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
         ) {
-            Text(
-                "$day",
-                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                color = if (isSelected) MaterialTheme.colorScheme.onPrimary
-                else MaterialTheme.colorScheme.onSurface
-            )
+            val ringMod = when {
+                isSelected -> Modifier.background(MaterialTheme.colorScheme.primary, CircleShape)
+                isToday -> Modifier.border(1.5.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                else -> Modifier
+            }
+            Box(
+                Modifier
+                    .size(ringSize)
+                    .then(ringMod),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    "$day",
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary
+                    else MaterialTheme.colorScheme.onSurface
+                )
+            }
             Box(Modifier.size(6.dp).background(dotColor ?: Color.Transparent, CircleShape))
         }
     }

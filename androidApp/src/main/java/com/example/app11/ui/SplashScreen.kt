@@ -35,7 +35,7 @@ fun SplashScreen(
     LaunchedEffect(Unit) {
         fillProgress.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 520, easing = FastOutSlowInEasing)
+            animationSpec = tween(durationMillis = 1100, easing = FastOutSlowInEasing)
         )
         onFillComplete()
     }

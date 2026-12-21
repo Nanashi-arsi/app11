@@ -118,7 +118,7 @@ class MainActivity : ComponentActivity() {
                 AnimatedVisibility(
                     visible = showSplash,
                     enter = EnterTransition.None,
-                    exit = fadeOut(tween(200)),
+                    exit = fadeOut(tween(280)),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     AppTheme(themeId = splashTheme) {
