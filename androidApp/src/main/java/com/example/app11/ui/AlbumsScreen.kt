@@ -36,6 +36,7 @@ import com.example.app11.data.AlbumCard
 import com.example.app11.data.CardLink
 import com.example.app11.data.Glyph
 import com.example.app11.i18n.LocalLang
+import com.example.app11.ui.theme.AppColors
 import com.example.app11.ui.theme.AppShapes
 import com.example.app11.viewmodel.AlbumViewModel
 import kotlin.math.roundToInt
@@ -148,9 +149,9 @@ private fun AlbumList(
             onClick = { showCreate = true },
             shape = Sq,
             containerColor = CtaOrange,
-            contentColor = Color.Black,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
-        ) { GlyphIcon(Glyph.PLUS, sizeDp = 24.dp, tint = Color.Black) }
+        ) { GlyphIcon(Glyph.PLUS, sizeDp = 24.dp, tint = MaterialTheme.colorScheme.onPrimary) }
     }
 }
 
@@ -267,7 +268,7 @@ private fun AlbumField(album: Album, cards: List<AlbumCard>, links: List<CardLin
                     Box(
                         Modifier.size(36.dp).clip(CircleShape).background(Color(c))
                             .border(if (c == menuLink.color) 3.dp else 1.dp,
-                                if (c == menuLink.color) MaterialTheme.colorScheme.primary else Color.Gray,
+                                if (c == menuLink.color) MaterialTheme.colorScheme.primary else AppColors.TextTertiary,
                                 CircleShape)
                             .clickable { vm.setLinkColor(menuLink.id, c) }
                     )
@@ -402,9 +403,9 @@ private fun AlbumField(album: Album, cards: List<AlbumCard>, links: List<CardLin
                 onClick = { showAdd = true },
                 shape = Sq,
                 containerColor = CtaOrange,
-                contentColor = Color.Black,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
-            ) { GlyphIcon(Glyph.PLUS, sizeDp = 24.dp, tint = Color.Black) }
+            ) { GlyphIcon(Glyph.PLUS, sizeDp = 24.dp, tint = MaterialTheme.colorScheme.onPrimary) }
         }
     }
 }

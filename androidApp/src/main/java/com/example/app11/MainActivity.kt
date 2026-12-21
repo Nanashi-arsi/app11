@@ -284,7 +284,7 @@ private fun SystemErrorDialog(canReboot: Boolean, onReboot: () -> Unit, onIgnore
         containerColor = Color(0xFF2A0000),
         footer = {
             if (canReboot) {
-                TextButton(onClick = onIgnore) { Text(lang.t("Ignore", "Игнорировать"), color = red.copy(alpha = 0.7f)) }
+                TextButton(onClick = onIgnore) { Text(lang.t("Ignore", "Игнорировать"), color = red) }
             }
             TextButton(onClick = if (canReboot) onReboot else onIgnore) {
                 Text(if (canReboot) lang.t("Reboot", "Перезагрузка") else lang.t("OK", "ОК"), color = red, fontWeight = FontWeight.Bold)

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import com.example.app11.data.Branch
 import com.example.app11.data.TaskType
+import com.example.app11.ui.theme.AppColors
 import com.example.app11.ui.theme.AppTheme
 
 // ===================== Цвета оформления =====================
@@ -11,13 +12,13 @@ import com.example.app11.ui.theme.AppTheme
 
 /** Цвет рамки дейлика по типу. */
 fun taskColor(type: TaskType): Color = when (type) {
-    TaskType.EASY -> Color(0xFF2EAD5B)    // зелёный
-    TaskType.MEDIUM -> Color(0xFFE8B100)  // жёлтый
-    TaskType.HARD -> Color(0xFFE5484D)    // красный
+    TaskType.EASY -> AppColors.Success      // мятный
+    TaskType.MEDIUM -> AppColors.Warning    // янтарный
+    TaskType.HARD -> ErrorRed               // светло-красный
 }
 
 val ChallengeColor = Color(0xFFB46BFF)    // фиолетовый: «невозможный дейлик»
-val ErrorRed = Color(0xFFFF3B30)          // красный для «системной ошибки»
+val ErrorRed = Color(0xFFFF8585)          // светло-красный для «системной ошибки»
 val CtaOrange = Color(0xFFFF9F43)         // оранжевый для главных действий
 
 /** Цвет ветви дерева. */

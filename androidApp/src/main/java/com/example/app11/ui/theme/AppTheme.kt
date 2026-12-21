@@ -30,14 +30,14 @@ fun AppTheme(themeId: String, content: @Composable () -> Unit) {
     val colors = appColorsFor(themeId)
     val scheme = darkColorScheme(
         primary = colors.primary,
-        onPrimary = colors.background,
+        onPrimary = AppColors.OnPrimary,
         secondary = colors.secondary,
         background = colors.background,
         onBackground = colors.onSurface,
         surface = colors.surface,
         onSurface = colors.onSurface,
         surfaceVariant = colors.surfaceVariant,
-        onSurfaceVariant = colors.onSurface.copy(alpha = 0.7f),
+        onSurfaceVariant = AppColors.TextSecondary,
         outline = colors.outline,
         primaryContainer = colors.surfaceVariant,
         onPrimaryContainer = colors.onSurface,

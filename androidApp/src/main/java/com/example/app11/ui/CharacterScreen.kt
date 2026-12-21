@@ -37,6 +37,7 @@ import com.example.app11.i18n.avatarGlowLabel
 import com.example.app11.i18n.avatarTitleLabel
 import com.example.app11.i18n.avatarTitleRequirement
 import com.example.app11.i18n.localizedTitle
+import com.example.app11.ui.theme.AppColors
 import com.example.app11.ui.theme.AppShapes
 import com.example.app11.ui.theme.AppSpacing
 import com.example.app11.viewmodel.GameUiState
@@ -467,7 +468,7 @@ fun DailyCard(task: DailyTask, xp: Long, onComplete: () -> Unit, onEdit: () -> U
         Checkbox(
             checked = task.isDone,
             onCheckedChange = { if (!task.isDone) onComplete() },   // повторно нажать нельзя
-            colors = CheckboxDefaults.colors(checkedColor = color, uncheckedColor = color, checkmarkColor = Color.Black)
+            colors = CheckboxDefaults.colors(checkedColor = color, uncheckedColor = color, checkmarkColor = MaterialTheme.colorScheme.onPrimary)
         )
         Column(Modifier.weight(1f)) {
             Text(
@@ -969,7 +970,7 @@ private fun ColorRow(colors: List<Long>, selected: Long, onPick: (Long) -> Unit)
                     .background(Color(c))
                     .border(
                         if (isSel) 3.dp else 1.dp,
-                        if (isSel) MaterialTheme.colorScheme.primary else Color.Gray,
+                        if (isSel) MaterialTheme.colorScheme.primary else AppColors.TextTertiary,
                         CircleShape
                     )
                     .clickable { onPick(c) }

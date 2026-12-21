@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.app11.ui.theme.AppColors
 import com.example.app11.ui.theme.AppShapes
 
 /**
@@ -51,7 +52,7 @@ fun GradientProgress(
     modifier: Modifier = Modifier,
     height: Dp = 8.dp,
     colors: List<Color> = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary),
-    trackColor: Color = MaterialTheme.colorScheme.surfaceVariant
+    trackColor: Color = AppColors.ProgressTrack
 ) {
     val progress by animateFloatAsState(
         targetValue = fraction.coerceIn(0f, 1f), animationSpec = tween(700), label = "progress"
@@ -107,7 +108,7 @@ fun AppButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     color: Color = MaterialTheme.colorScheme.primary,
-    contentColor: Color = Color.Black,
+    contentColor: Color = MaterialTheme.colorScheme.onPrimary,
     shape: Shape = AppShapes.medium,
     content: @Composable RowScope.() -> Unit
 ) {
@@ -127,8 +128,8 @@ fun AppButton(
         colors = ButtonDefaults.buttonColors(
             containerColor = color,
             contentColor = contentColor,
-            disabledContainerColor = color.copy(alpha = 0.38f),
-            disabledContentColor = contentColor.copy(alpha = 0.38f)
+            disabledContainerColor = AppColors.DisabledSurface,
+            disabledContentColor = AppColors.DisabledContent
         ),
         elevation = ButtonDefaults.buttonElevation(
             defaultElevation = 2.dp, pressedElevation = 2.dp, disabledElevation = 0.dp
@@ -160,11 +161,11 @@ fun AppOutlinedButton(
         border = border ?: BorderStroke(
             1.dp,
             if (enabled) MaterialTheme.colorScheme.primary
-            else MaterialTheme.colorScheme.primary.copy(alpha = 0.38f)
+            else AppColors.DisabledContent
         ),
         colors = ButtonDefaults.outlinedButtonColors(
-            contentColor = if (enabled) contentColor else contentColor.copy(alpha = 0.38f),
-            disabledContentColor = contentColor.copy(alpha = 0.38f)
+            contentColor = if (enabled) contentColor else AppColors.DisabledContent,
+            disabledContentColor = AppColors.DisabledContent
         ),
         contentPadding = contentPadding,
         content = content

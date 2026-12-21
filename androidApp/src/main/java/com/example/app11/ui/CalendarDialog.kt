@@ -21,15 +21,16 @@ import com.example.app11.data.DayLog
 import com.example.app11.data.Glyph
 import com.example.app11.i18n.Lang
 import com.example.app11.i18n.LocalLang
+import com.example.app11.ui.theme.AppColors
 import com.example.app11.ui.theme.AppShapes
 import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Locale
 
 private val Sq = AppShapes.small
-private val GreenDay = Color(0xFF2EAD5B)
-private val YellowDay = Color(0xFFE8B100)
-private val RedDay = Color(0xFFE5484D)
+private val GreenDay = AppColors.Success
+private val YellowDay = AppColors.Warning
+private val RedDay = ErrorRed
 
 /** Цвет клетки по состоянию дня (null: клетка без заливки). */
 private fun statusColor(s: DayStatus): Color? = when (s) {
@@ -171,7 +172,7 @@ private fun DayCell(
         Text(
             "$day", fontSize = 13.sp,
             fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
-            color = if (fill != null) Color.Black else MaterialTheme.colorScheme.onSurface
+            color = if (fill != null) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
         )
     }
 }
