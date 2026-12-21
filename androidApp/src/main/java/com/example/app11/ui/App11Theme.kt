@@ -17,7 +17,8 @@ fun taskColor(type: TaskType): Color = when (type) {
     TaskType.HARD -> ErrorRed               // светло-красный
 }
 
-val ChallengeColor = Color(0xFFB46BFF)    // фиолетовый: «невозможный дейлик»
+val ChallengeColor = Color(0xFFB99AF5)    // лавандовый: акцент испытаний
+val ChallengeBg = Color(0xFF1D1C27)       // фон карточки испытания
 val ErrorRed = Color(0xFFFF8585)          // светло-красный для «системной ошибки»
 val CtaOrange = Color(0xFFFF9F43)         // оранжевый для главных действий
 

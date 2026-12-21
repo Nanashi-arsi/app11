@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -21,16 +22,13 @@ import com.example.app11.data.Glyph
 import com.example.app11.i18n.Lang
 import com.example.app11.i18n.LocalLang
 import com.example.app11.ui.theme.AppColors
-import com.example.app11.ui.theme.AppSpacing
-import com.example.app11.ui.theme.AppShapes
 import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Locale
 
-private val Sq = AppShapes.small
 private val GreenDay = AppColors.Success
 private val YellowDay = AppColors.Warning
-private val RedDay = ErrorRed
+private val RedDay = Color(0xFFF28181)   // не выполнено
 
 /** Цвет клетки по состоянию дня (null: клетка без заливки). */
 private fun statusColor(s: DayStatus): Color? = when (s) {
@@ -56,17 +54,6 @@ fun CalendarDialog(logs: Map<String, DayLog>, today: LocalDate, onDismiss: () ->
         return GameRules.dayStatus(l?.total ?: 0, l?.done ?: 0, date == today)
     }
 
-    // Статистика месяца
-    var full = 0; var partial = 0; var missed = 0
-    for (d in 1..length) {
-        when (statusOf(month.atDay(d))) {
-            DayStatus.FULL -> full++
-            DayStatus.PARTIAL -> partial++
-            DayStatus.MISSED -> missed++
-            else -> {}
-        }
-    }
-
     val monthLocale = if (lang == Lang.RU) Locale.forLanguageTag("ru") else Locale.ENGLISH
     val monthName = month.month
         .getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, monthLocale)
@@ -77,6 +64,7 @@ fun CalendarDialog(logs: Map<String, DayLog>, today: LocalDate, onDismiss: () ->
     ConsoleDialog(
         title = lang.t("Calendar", "Календарь"),
         onDismiss = onDismiss,
+        padding = 20.dp,
         footer = { TextButton(onClick = onDismiss) { Text(lang.t("Close", "Закрыть")) } }
     ) {
         // Переключение месяцев
@@ -88,7 +76,7 @@ fun CalendarDialog(logs: Map<String, DayLog>, today: LocalDate, onDismiss: () ->
                     contentDescription = lang.t("previous month", "предыдущий месяц")
                 )
             }
-            Text("$monthName ${month.year}", style = MaterialTheme.typography.labelLarge)
+            Text("$monthName ${month.year}", style = MaterialTheme.typography.titleSmall)
             TextButton(onClick = { month = month.plusMonths(1); selected = null }) {
                 GlyphIcon(
                     Glyph.FORWARD, sizeDp = 18.dp,
@@ -100,19 +88,21 @@ fun CalendarDialog(logs: Map<String, DayLog>, today: LocalDate, onDismiss: () ->
         Row(Modifier.fillMaxWidth()) {
             weekdays.forEach {
                 Text(it, Modifier.weight(1f), textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         // Сетка дней
         repeat(rows) { r ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 repeat(7) { c ->
                     val day = r * 7 + c - shift + 1
                     if (day in 1..length) {
                         val date = month.atDay(day)
                         DayCell(
-                            day = day, status = statusOf(date),
+                            day = day,
+                            dotColor = if ((logs[date.toString()]?.total ?: 0) > 0)
+                                statusColor(statusOf(date)) else null,
                             isToday = date == today, isSelected = date == selected,
                             modifier = Modifier.weight(1f)
                         ) { selected = date }
@@ -121,7 +111,7 @@ fun CalendarDialog(logs: Map<String, DayLog>, today: LocalDate, onDismiss: () ->
                     }
                 }
             }
-            Spacer(Modifier.height(AppSpacing.xs))
+            Spacer(Modifier.height(2.dp))
         }
 
         // Что выбрано
@@ -139,47 +129,37 @@ fun CalendarDialog(logs: Map<String, DayLog>, today: LocalDate, onDismiss: () ->
             )
         }
 
-        // Легенда и статистика месяца
-        Legend(GreenDay, lang.t("all done: $full", "все выполнено: $full"))
-        Legend(YellowDay, lang.t("partial: $partial", "частично: $partial"))
-        Legend(RedDay, lang.t("none done: $missed", "ничего не выполнено: $missed"))
     }
 }
 
 @Composable
 private fun DayCell(
-    day: Int, status: DayStatus, isToday: Boolean, isSelected: Boolean,
+    day: Int, dotColor: Color?, isToday: Boolean, isSelected: Boolean,
     modifier: Modifier, onClick: () -> Unit
 ) {
-    val fill = statusColor(status)
     Box(
         modifier
-            .aspectRatio(1f)
-            .background(fill ?: Color.Transparent, Sq)
-            .border(
-                if (isToday || isSelected) 2.dp else 1.dp,
-                when {
-                    isToday -> MaterialTheme.colorScheme.onSurface
-                    isSelected -> MaterialTheme.colorScheme.onSurface
-                    else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
-                },
-                Sq
-            )
+            .height(48.dp)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            "$day", style = MaterialTheme.typography.labelMedium,
-            fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
-            color = if (fill != null) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-        )
+        when {
+            isSelected -> Box(Modifier.size(36.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
+            isToday -> Box(Modifier.size(36.dp).border(1.5.dp, MaterialTheme.colorScheme.onSurface, CircleShape))
+        }
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                "$day",
+                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                color = if (isSelected) MaterialTheme.colorScheme.onPrimary
+                else MaterialTheme.colorScheme.onSurface
+            )
+            Box(Modifier.size(6.dp).background(dotColor ?: Color.Transparent, CircleShape))
+        }
     }
 }
 
-@Composable
-private fun Legend(color: Color, text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.size(12.dp).background(color, Sq))
-        Text(text, style = MaterialTheme.typography.bodySmall)
-    }
-}
+

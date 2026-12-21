@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -44,6 +45,7 @@ fun ConsoleDialog(
     borderColor: Color? = null,
     titleColor: Color = MaterialTheme.colorScheme.onSurface,
     containerColor: Color = AppColors.DialogSurface,
+    padding: Dp = AppSpacing.lg,
     footer: @Composable RowScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -64,7 +66,7 @@ fun ConsoleDialog(
                 border = borderColor?.let { BorderStroke(1.dp, it) },
                 color = containerColor
             ) {
-                Column(Modifier.padding(AppSpacing.lg)) {
+                Column(Modifier.padding(padding)) {
                     Text(
                         title,
                         style = MaterialTheme.typography.titleLarge,

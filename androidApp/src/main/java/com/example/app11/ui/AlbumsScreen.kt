@@ -85,7 +85,7 @@ fun AlbumsScreen(vm: AlbumViewModel, header: (@Composable () -> Unit)? = null) {
 
 /** Три точки: контекстное меню доски (20dp). */
 @Composable
-private fun MenuDotsIcon(
+fun MenuDotsIcon(
     tint: Color,
     sizeDp: Dp = 20.dp,
     contentDescription: String? = null
