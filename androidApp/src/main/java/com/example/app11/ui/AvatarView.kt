@@ -627,3 +627,31 @@ fun FrameShapePreview(shape: String, selected: Boolean, modifier: Modifier = Mod
         drawPath(avatarFramePath(shape, center.x, center.y, r), color, style = Stroke(sw))
     }
 }
+
+/** Мини-превью стиля рамки для редактора внешности. */
+@Composable
+fun FrameStylePreview(style: String, selected: Boolean, modifier: Modifier = Modifier) {
+    val color = if (selected) MaterialTheme.colorScheme.primary
+    else MaterialTheme.colorScheme.onSurfaceVariant
+    Canvas(modifier.clipToBounds()) {
+        val sw = size.minDimension * 0.07f
+        val maxSw = if (style == "gradient") sw * 1.2f else sw
+        val r = (size.minDimension / 2f * 0.82f - maxSw / 2f).coerceAtLeast(1f)
+        val c = center
+        when (style) {
+            "double" -> {
+                drawCircle(color, center = c, radius = r, style = Stroke(sw))
+                drawCircle(color, center = c, radius = r * 0.68f, style = Stroke(sw * 0.6f))
+            }
+            "gradient" -> drawCircle(
+                Brush.sweepGradient(listOf(color, color.copy(alpha = 0.35f), color)),
+                center = c, radius = r, style = Stroke(maxSw)
+            )
+            "level" -> drawCircle(
+                color, center = c, radius = r,
+                style = Stroke(sw, pathEffect = PathEffect.dashPathEffect(floatArrayOf(sw * 2.5f, sw * 2f)))
+            )
+            else -> drawCircle(color, center = c, radius = r, style = Stroke(sw))
+        }
+    }
+}
