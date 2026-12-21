@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import com.example.app11.i18n.LocalLang
 import com.example.app11.i18n.avatarTitleLabel
+import com.example.app11.shared.domain.rules.GameRules
 
 /**
  * Аватар рисуется слоями, один поверх другого (как в графическом редакторе).
@@ -36,7 +37,8 @@ fun AvatarView(
     outfitColor: Long = 0xFF3B6EA5,
     frameShape: String = "circle",
     frameStyle: String = "thin",
-    glowColor: String = "primary"
+    glowColor: String = "primary",
+    starColor: String = "white"
 ) {
     val skin = Color(skinColor)
     val hair = Color(hairColor)
@@ -72,6 +74,12 @@ fun AvatarView(
 
         // Слой 0: круглый фон
         drawCircle(color = Color(0x33FFFFFF), radius = w / 2f)
+
+        // Четырёхлучевая звезда на фоне: цвет берётся из настроек аватара, не из темы
+        drawPath(
+            avatarStarPath(cx + w * 0.245f, h * 0.245f, w * 0.055f),
+            Color(GameRules.starColorHex(starColor))
+        )
 
         // Тонкое кольцо по краю: акцентный градиент «акцент -> прозрачный»
         val ringAccent = if (glowColor == "none") Color(0x66FFFFFF) else avatarGlowColor(glowColor)
@@ -376,6 +384,17 @@ private fun avatarGlowColor(id: String): Color = when (id) {
     "green" -> Color(0xFF4CAF50)
     "purple" -> Color(0xFFB46BFF)
     else -> Color(0xFF7DD3FC)
+}
+
+/** Путь четырёхлучевой звезды: общий для фона аватара и превью в настройках. */
+fun avatarStarPath(cx: Float, cy: Float, r: Float): Path = Path().apply {
+    val q = r * 0.22f
+    moveTo(cx, cy - r)
+    quadraticTo(cx + q, cy - q, cx + r, cy)
+    quadraticTo(cx + q, cy + q, cx, cy + r)
+    quadraticTo(cx - q, cy + q, cx - r, cy)
+    quadraticTo(cx - q, cy - q, cx, cy - r)
+    close()
 }
 
 /** Контур шестиугольника (общий для рамки и мини-превью). */

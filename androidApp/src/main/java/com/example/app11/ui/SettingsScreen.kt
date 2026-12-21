@@ -6,13 +6,21 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
@@ -20,6 +28,7 @@ import androidx.core.content.ContextCompat
 import com.example.app11.GameRules
 import com.example.app11.i18n.Lang
 import com.example.app11.i18n.LocalLang
+import com.example.app11.i18n.avatarStarColorLabel
 import com.example.app11.shared.module.Module11
 import com.example.app11.viewmodel.ObsidianUiState
 import com.example.app11.viewmodel.GameUiState
@@ -155,6 +164,20 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+        }
+
+        // ---------- Цвет звезды аватара ----------
+        item {
+            Panel {
+                Text("${lang.t("Star color", "Цвет звезды")}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(
+                    lang.t("Accent of the star on the avatar background", "Акцент звезды на фоне аватара"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(8.dp))
+                StarColorSection(current = p.avatarStarColor, onPick = { vm.setStarColor(it) })
             }
         }
 
@@ -294,6 +317,54 @@ private fun ObsidianImportActions(
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * Выбор цвета звезды аватара: образцы цвета и живое превью в выбранном цвете.
+ * Не зависит от выбора темы интерфейса — это акцент внешности, а не оформления.
+ */
+@Composable
+fun StarColorSection(current: String, onPick: (String) -> Unit) {
+    val lang = LocalLang.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.weight(1f)
+        ) {
+            GameRules.STAR_COLORS.forEach { id ->
+                val sel = id == current
+                Box(
+                    Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(Color(GameRules.starColorHex(id)))
+                        .border(
+                            if (sel) 3.dp else 1.dp,
+                            if (sel) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.outline,
+                            CircleShape
+                        )
+                        .clickable { onPick(id) }
+                        .semantics { contentDescription = avatarStarColorLabel(id, lang) }
+                )
+            }
+        }
+        // Живое превью звезды в сохранённом цвете
+        Canvas(
+            Modifier
+                .size(40.dp)
+                .semantics { contentDescription = lang.t("Star preview", "Превью звезды") }
+        ) {
+            drawPath(
+                avatarStarPath(size.width / 2f, size.height / 2f, size.minDimension * 0.42f),
+                Color(GameRules.starColorHex(current))
+            )
         }
     }
 }

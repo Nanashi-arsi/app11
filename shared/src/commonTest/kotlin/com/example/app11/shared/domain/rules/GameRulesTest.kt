@@ -71,18 +71,20 @@ class GameRulesTest {
         }
     }
 
-    // ===== Аватар: рамка, свечение, титул =====
+    // ===== Аватар: рамка, свечение, титул, звезда =====
     @Test fun avatarDefaults_onNewProgressAndAppearance() {
         val p = UserProgress()
         assertEquals("circle", p.avatarFrameShape)
         assertEquals("thin", p.avatarFrameStyle)
         assertEquals("primary", p.avatarGlowColor)
         assertEquals("novice", p.avatarTitleId)
+        assertEquals("white", p.avatarStarColor)
         val a = Appearance()
         assertEquals("circle", a.avatarFrameShape)
         assertEquals("thin", a.avatarFrameStyle)
         assertEquals("primary", a.avatarGlowColor)
         assertEquals("novice", a.avatarTitleId)
+        assertEquals("white", a.avatarStarColor)
     }
 
     @Test fun avatarIds_validPassThroughAndUnknownFallBackToDefaults() {
@@ -94,6 +96,19 @@ class GameRulesTest {
         assertEquals("primary", GameRules.normalizeGlowColor("neon"))
         assertEquals("legend", GameRules.normalizeAvatarTitle("legend"))
         assertEquals("novice", GameRules.normalizeAvatarTitle("vip"))
+        assertEquals("gold", GameRules.normalizeStarColor("gold"))
+        assertEquals("white", GameRules.normalizeStarColor("neon"))
+    }
+
+    @Test fun starColorHex_paletteCoversListAndUnknownFallsBackToDefault() {
+        assertEquals(7, GameRules.STAR_COLORS.size)
+        GameRules.STAR_COLORS.forEach { id ->
+            assertEquals(GameRules.STAR_COLOR_HEX[id], GameRules.starColorHex(id))
+        }
+        assertEquals(0xFFF5F5F0L, GameRules.starColorHex("white"))
+        assertEquals(0xFFF5F5F0L, GameRules.starColorHex("neon"))
+        assertEquals(0xFFF5F5F0L, GameRules.starColorHex(GameRules.STAR_COLOR_DEFAULT))
+        assertTrue(GameRules.starColorHex("gold") != GameRules.starColorHex("white"))
     }
 
     @Test fun avatarTitleUnlocked_byLevelOrRebirths() {

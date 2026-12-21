@@ -30,7 +30,7 @@ import kotlinx.coroutines.launch
 
 // Те же цвета, что у иконки приложения (Phase 12b)
 private val SplashBackground = Color(0xFF0F1115)
-private val SplashAccent = Color(0xFF00E5FF)
+private val SplashAccent = Color(0xFFF5F5F0)
 private val SplashTagline = Color(0xFF9AA4B2)
 
 /**

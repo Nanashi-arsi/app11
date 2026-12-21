@@ -170,7 +170,7 @@ fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
                         mouthStyle = p.mouthStyle, accessory = p.accessory,
                         outfitColor = p.outfitColor,
                         frameShape = p.avatarFrameShape, frameStyle = p.avatarFrameStyle,
-                        glowColor = p.avatarGlowColor,
+                        glowColor = p.avatarGlowColor, starColor = p.avatarStarColor,
                         modifier = Modifier.size(138.dp).clickable { detailOpen = true }
                     )
                     AvatarTitle(p.avatarTitleId)
@@ -790,12 +790,14 @@ fun AvatarEditDialog(
     var frameStyle by remember(initial) { mutableStateOf(initial.avatarFrameStyle) }
     var glowColor by remember(initial) { mutableStateOf(initial.avatarGlowColor) }
     var titleId by remember(initial) { mutableStateOf(initial.avatarTitleId) }
+    var starColor by remember(initial) { mutableStateOf(initial.avatarStarColor) }
 
     val preview = Appearance(
         gender = gender, skinColor = skin, hairColor = hair, hairStyle = hairStyle,
         eyeStyle = eyeStyle, mouthStyle = mouthStyle, accessory = accessory, outfitColor = outfit,
         avatarFrameShape = frameShape, avatarFrameStyle = frameStyle,
-        avatarGlowColor = glowColor, avatarTitleId = titleId
+        avatarGlowColor = glowColor, avatarTitleId = titleId,
+        avatarStarColor = starColor
     )
     val accent = MaterialTheme.colorScheme.primary
     val hairNames = if (lang == com.example.app11.i18n.Lang.RU) HairStylesRu else HairStylesEn
@@ -822,6 +824,7 @@ fun AvatarEditDialog(
                     accessory = preview.accessory, outfitColor = preview.outfitColor,
                     frameShape = preview.avatarFrameShape, frameStyle = preview.avatarFrameStyle,
                     glowColor = preview.avatarGlowColor,
+                    starColor = preview.avatarStarColor,
                     modifier = Modifier.size(124.dp)                // предпросмотр
                 )
                 AvatarTitle(preview.avatarTitleId)

@@ -1,0 +1,3 @@
+-- 7 -> 8: цвет звезды аватара — отдельный от темы интерфейса акцент.
+-- Существующие строки получают дефолтное значение, старые данные не меняются.
+ALTER TABLE user_progress ADD COLUMN avatarStarColor TEXT NOT NULL DEFAULT 'white';

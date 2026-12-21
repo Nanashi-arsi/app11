@@ -58,7 +58,8 @@ class SqlDelightProfileRepository(private val db: App11Database) : ProfileReposi
             avatarFrameShape = p.avatarFrameShape,
             avatarFrameStyle = p.avatarFrameStyle,
             avatarGlowColor = p.avatarGlowColor,
-            avatarTitleId = p.avatarTitleId
+            avatarTitleId = p.avatarTitleId,
+            avatarStarColor = p.avatarStarColor
         )
     }
 
@@ -78,9 +79,15 @@ class SqlDelightProfileRepository(private val db: App11Database) : ProfileReposi
                 avatarFrameStyle = GameRules.normalizeFrameStyle(a.avatarFrameStyle),
                 avatarGlowColor = GameRules.normalizeGlowColor(a.avatarGlowColor),
                 avatarTitleId = titleId,
+                avatarStarColor = GameRules.normalizeStarColor(a.avatarStarColor),
                 avatarChosen = true
             )
         )
+    }
+
+    override fun setAvatarStarColor(id: String) {
+        val p = getProgress() ?: return
+        saveProgress(p.copy(avatarStarColor = GameRules.normalizeStarColor(id)))
     }
 
     override fun setTheme(themeId: String): Boolean {
@@ -141,5 +148,6 @@ private fun UserProgressRow.toDomain(): UserProgress = UserProgress(
     avatarFrameShape = GameRules.normalizeFrameShape(avatarFrameShape),
     avatarFrameStyle = GameRules.normalizeFrameStyle(avatarFrameStyle),
     avatarGlowColor = GameRules.normalizeGlowColor(avatarGlowColor),
-    avatarTitleId = GameRules.normalizeAvatarTitle(avatarTitleId)
+    avatarTitleId = GameRules.normalizeAvatarTitle(avatarTitleId),
+    avatarStarColor = GameRules.normalizeStarColor(avatarStarColor)
 )

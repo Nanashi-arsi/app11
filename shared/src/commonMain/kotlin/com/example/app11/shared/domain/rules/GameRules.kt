@@ -236,6 +236,18 @@ object GameRules {
     const val GLOW_COLOR_DEFAULT = "primary"
     val AVATAR_TITLES = listOf("novice", "seeker", "master", "legend")
     const val AVATAR_TITLE_DEFAULT = "novice"
+    // Цвет звезды аватара — отдельный от темы интерфейса акцент (id -> ARGB-хекс)
+    val STAR_COLORS = listOf("white", "gold", "cyan", "orange", "purple", "green", "red")
+    const val STAR_COLOR_DEFAULT = "white"
+    val STAR_COLOR_HEX = mapOf(
+        "white" to 0xFFF5F5F0L,
+        "gold" to 0xFFFFD166L,
+        "cyan" to 0xFF67E8F9L,
+        "orange" to 0xFFFF9F43L,
+        "purple" to 0xFFB46BFFL,
+        "green" to 0xFF4CAF50L,
+        "red" to 0xFFE5484DL
+    )
 
     fun normalizeFrameShape(id: String): String =
         id.takeIf { it in FRAME_SHAPES } ?: FRAME_SHAPE_DEFAULT
@@ -248,6 +260,13 @@ object GameRules {
 
     fun normalizeAvatarTitle(id: String): String =
         id.takeIf { it in AVATAR_TITLES } ?: AVATAR_TITLE_DEFAULT
+
+    fun normalizeStarColor(id: String): String =
+        id.takeIf { it in STAR_COLORS } ?: STAR_COLOR_DEFAULT
+
+    /** ARGB-хекс цвета звезды: неизвестный id всегда превращается в дефолтный. */
+    fun starColorHex(id: String): Long =
+        STAR_COLOR_HEX[normalizeStarColor(id)] ?: STAR_COLOR_HEX.getValue(STAR_COLOR_DEFAULT)
 
     /**
      * Открытие титулов (правило намеренно простое): novice — всегда;

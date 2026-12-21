@@ -172,6 +172,28 @@ class SqlDelightRepositoriesTest {
     }
 
     @Test
+    fun avatarStarColorRoundTripAndFallback() = runTest {
+        profile.saveProgress(UserProgress(avatarStarColor = "gold"))
+        assertEquals("gold", profile.getProgress()!!.avatarStarColor)
+
+        profile.setAvatarStarColor("cyan")
+        assertEquals("cyan", profile.getProgress()!!.avatarStarColor)
+
+        // Неизвестный id заменяется дефолтным при сохранении
+        profile.setAvatarStarColor("neon")
+        assertEquals("white", profile.getProgress()!!.avatarStarColor)
+
+        // Внешность приходит со своим цветом звезды и сохраняется
+        profile.setAppearance(Appearance(avatarStarColor = "purple"))
+        assertEquals("purple", profile.getProgress()!!.avatarStarColor)
+
+        // Обычная запись строки (upsert) тоже не теряет поле
+        profile.saveProgress(profile.getProgress()!!.copy(avatarStarColor = "red"))
+        assertEquals("red", profile.getProgress()!!.avatarStarColor)
+        assertEquals(profile.getProgress(), profile.observeProgress().first())
+    }
+
+    @Test
     fun themeUnlockRulesInProfileRepository() {
         profile.saveProgress(UserProgress(perfectDays = 0))
         assertFalse(profile.setTheme(GameRules.THEME_MATRIX))

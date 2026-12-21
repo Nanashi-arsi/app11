@@ -27,7 +27,7 @@ class AppearanceDialogTest {
     private val initial = Appearance(
         gender = "male", skinColor = 0xFFF1C27D, hairColor = 0xFF6B4423,
         hairStyle = 0, eyeStyle = 0, mouthStyle = 0, accessory = 0,
-        outfitColor = 0xFF3B6EA5
+        outfitColor = 0xFF3B6EA5, avatarStarColor = "gold"
     )
 
     @Test
@@ -69,6 +69,8 @@ class AppearanceDialogTest {
         assertEquals("thin", saved?.avatarFrameStyle)
         assertEquals("amber", saved?.avatarGlowColor)
         assertEquals("novice", saved?.avatarTitleId)
+        // Цвет звезды задаётся в настройках и не сбрасывается правкой внешности
+        assertEquals("gold", saved?.avatarStarColor)
     }
 
     @Test

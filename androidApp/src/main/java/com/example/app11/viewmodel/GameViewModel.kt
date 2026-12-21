@@ -538,6 +538,10 @@ class GameViewModel(
         viewModelScope.launch { profileRepo.setMbti(type) }
     }
 
+    fun setStarColor(id: String) {
+        viewModelScope.launch { profileRepo.setAvatarStarColor(id) }
+    }
+
     /** Игрок закрыл красный диалог. */
     fun dismissError() {
         viewModelScope.launch { profileRepo.dismissError() }

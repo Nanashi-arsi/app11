@@ -116,7 +116,7 @@ private fun DetailBody(section: Int, state: GameUiState, vm: GameViewModel, onEd
                         mouthStyle = p.mouthStyle, accessory = p.accessory,
                         outfitColor = p.outfitColor,
                         frameShape = p.avatarFrameShape, frameStyle = p.avatarFrameStyle,
-                        glowColor = p.avatarGlowColor,
+                        glowColor = p.avatarGlowColor, starColor = p.avatarStarColor,
                         modifier = Modifier.size(150.dp).clickable(onClick = onEditLook)
                     )
                     AvatarTitle(p.avatarTitleId)

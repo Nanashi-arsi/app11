@@ -24,6 +24,9 @@ interface ProfileRepository {
     /** Сменить тип MBTI (только из списка Mbti.ALL). */
     fun setMbti(type: String)
 
+    /** Сменить цвет звезды аватара (id из GameRules.STAR_COLORS, неизвестные → дефолт). */
+    fun setAvatarStarColor(id: String)
+
     /** Игрок закрыл красный диалог «системная ошибка». */
     fun dismissError()
 
