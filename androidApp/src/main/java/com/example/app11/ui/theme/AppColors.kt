@@ -38,7 +38,8 @@ data class AppColors(
     val progressFillStart: Color = primary,
     val progressFillEnd: Color = blend(primary, Color.White, 0.22f),
     val disabledSurface: Color = DisabledSurface,
-    val disabledContent: Color = DisabledContent
+    val disabledContent: Color = DisabledContent,
+    val snackbarSurface: Color = SnackbarSurface
 ) {
     companion object {
         // Значения по умолчанию для совместимости со старыми вызовами.
@@ -54,6 +55,7 @@ data class AppColors(
         val ProgressFillStart = Color(0xFF68BCEB)
         val ProgressFillEnd = Color(0xFF94DBFF)
         val DialogSurface = Color(0xFF20252E)
+        val SnackbarSurface = Color(0xFF2B313B)
 
         /** Default: спокойный графитовый фон и голубой акцент. */
         val Default = AppColors(
@@ -98,7 +100,8 @@ data class AppColors(
             progressFillStart = Color(0xFF3FB8CC),
             progressFillEnd = Color(0xFF80DCE9),
             disabledSurface = Color(0xFF152933),
-            disabledContent = Color(0xFF6B8A96)
+            disabledContent = Color(0xFF6B8A96),
+            snackbarSurface = Color(0xFF183645)
         )
 
         /** Sunset: тёплый сливовый фон и кораллово-персиковый акцент. */
@@ -121,7 +124,8 @@ data class AppColors(
             progressFillStart = Color(0xFFE88660),
             progressFillEnd = Color(0xFFFFB796),
             disabledSurface = Color(0xFF2E2233),
-            disabledContent = Color(0xFF8E7A88)
+            disabledContent = Color(0xFF8E7A88),
+            snackbarSurface = Color(0xFF38273E)
         )
 
         /** Mono: сдержанный нейтральный монохром. */
@@ -144,7 +148,8 @@ data class AppColors(
             progressFillStart = Color(0xFFB8B8BE),
             progressFillEnd = Color(0xFFECECF0),
             disabledSurface = Color(0xFF242428),
-            disabledContent = Color(0xFF76767E)
+            disabledContent = Color(0xFF76767E),
+            snackbarSurface = Color(0xFF2B2B30)
         )
 
         /** Forest: хвойный фон и мягкий мятно-лесной акцент. */
@@ -167,7 +172,8 @@ data class AppColors(
             progressFillStart = Color(0xFF5BB47D),
             progressFillEnd = Color(0xFF9BD9B0),
             disabledSurface = Color(0xFF1B2920),
-            disabledContent = Color(0xFF6F8A78)
+            disabledContent = Color(0xFF6F8A78),
+            snackbarSurface = Color(0xFF22372A)
         )
 
         /** Matrix: тёмно-изумрудный фон и спокойный зелёный акцент. */
@@ -190,7 +196,8 @@ data class AppColors(
             progressFillStart = Color(0xFF34C76A),
             progressFillEnd = Color(0xFF7BEBA3),
             disabledSurface = Color(0xFF18281D),
-            disabledContent = Color(0xFF638770)
+            disabledContent = Color(0xFF638770),
+            snackbarSurface = Color(0xFF1D3324)
         )
 
         /** Amber: тёплый угольный фон и янтарный акцент. */
@@ -213,7 +220,8 @@ data class AppColors(
             progressFillStart = Color(0xFFDF9E43),
             progressFillEnd = Color(0xFFFAD08A),
             disabledSurface = Color(0xFF2A2318),
-            disabledContent = Color(0xFF8C7E66)
+            disabledContent = Color(0xFF8C7E66),
+            snackbarSurface = Color(0xFF362A19)
         )
     }
 }

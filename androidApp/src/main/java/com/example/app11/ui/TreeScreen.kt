@@ -83,7 +83,7 @@ import kotlin.math.sin
 
 private val TreeAreaHeight = 320.dp
 private val CoreDiameter = 64.dp
-private val CoreStarSize = 40.dp
+private val CoreStarSize = BrandStarSizes.SpiritTree
 private val MinBranchDp = 1.5f
 private val MaxBranchDp = 5.0f
 private val MinNodeDp = 12.0f
@@ -285,7 +285,7 @@ fun TreeScreen(state: GameUiState, vm: GameViewModel) {
     LaunchedEffect(Unit) { appeared = true }
     val revealAlpha by animateFloatAsState(
         targetValue = if (appeared) 1f else 0f,
-        animationSpec = tween(durationMillis = 520, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
         label = "spiritTreeReveal"
     )
 
@@ -406,7 +406,7 @@ private fun SpiritTreeVisualization(
         val target = (visuals[branch]?.offshootCount ?: 0).toFloat()
         val animated by animateFloatAsState(
             targetValue = target,
-            animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
+            animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
             label = "offshoot_${branch.name}"
         )
         animated
@@ -415,7 +415,7 @@ private fun SpiritTreeVisualization(
         val target = (visuals[branch]?.leafCount ?: 0).toFloat()
         val animated by animateFloatAsState(
             targetValue = target,
-            animationSpec = tween(durationMillis = 480, easing = FastOutSlowInEasing),
+            animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
             label = "leaf_${branch.name}"
         )
         animated
@@ -585,10 +585,10 @@ private fun SpiritTreeVisualization(
                 center = centerPx,
                 style = Stroke(width = 1f * d)
             )
-            drawBrandFourPetalStar(
+            drawBrandStar(
+                fill = primaryColor,
                 center = centerPx,
-                outerRadius = starRadiusPx,
-                fill = primaryColor
+                diameterPx = starRadiusPx * 2f
             )
         }
 
@@ -760,40 +760,6 @@ private fun DrawScope.drawLeaf(
         close()
     }
     drawPath(path = leafPath, color = color)
-}
-
-/**
- * Brand four-petal star mark matching ic_launcher_foreground and SplashScreen
- * (108-unit viewport centered at 54, vertical span 23..85 = 62 units).
- */
-private fun DrawScope.drawBrandFourPetalStar(
-    center: Offset,
-    outerRadius: Float,
-    fill: Color
-) {
-    val s = (outerRadius * 2f) / 62f
-    fun x(v: Float) = center.x + (v - 54f) * s
-    fun y(v: Float) = center.y + (v - 54f) * s
-
-    val petals = Path().apply {
-        moveTo(x(54f), y(23f))
-        cubicTo(x(58f), y(30f), x(63f), y(42f), x(54f), y(48f))
-        cubicTo(x(45f), y(42f), x(50f), y(30f), x(54f), y(23f))
-        close()
-        moveTo(x(54f), y(85f))
-        cubicTo(x(58f), y(78f), x(63f), y(66f), x(54f), y(60f))
-        cubicTo(x(45f), y(66f), x(50f), y(78f), x(54f), y(85f))
-        close()
-        moveTo(x(80f), y(54f))
-        cubicTo(x(75f), y(51f), x(66f), y(49f), x(60f), y(54f))
-        cubicTo(x(66f), y(59f), x(75f), y(57f), x(80f), y(54f))
-        close()
-        moveTo(x(28f), y(54f))
-        cubicTo(x(33f), y(51f), x(42f), y(49f), x(48f), y(54f))
-        cubicTo(x(42f), y(59f), x(33f), y(57f), x(28f), y(54f))
-        close()
-    }
-    drawPath(path = petals, color = fill)
 }
 
 @Composable

@@ -86,7 +86,7 @@ fun GradientProgress(
 fun AppearSection(content: @Composable AnimatedVisibilityScope.() -> Unit) {
     AnimatedVisibility(
         visible = true,
-        enter = fadeIn(tween(200)),
+        enter = fadeIn(tween(180)),
         content = content
     )
 }

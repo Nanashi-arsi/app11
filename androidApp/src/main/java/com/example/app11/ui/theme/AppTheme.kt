@@ -55,7 +55,7 @@ fun AppTheme(themeId: String, content: @Composable () -> Unit) {
         surfaceContainerHighest = colors.dialogSurface,
         outline = colors.outline,
         outlineVariant = colors.outlineSubtle,
-        inverseSurface = colors.dialogSurface,
+        inverseSurface = colors.snackbarSurface,
         inverseOnSurface = colors.onSurface,
         inversePrimary = colors.primary,
         error = colors.error,

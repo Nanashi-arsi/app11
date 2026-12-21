@@ -64,9 +64,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
@@ -671,9 +669,7 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)
                 ) {
-                    Canvas(Modifier.size(52.dp)) {
-                        drawSettingsBrandStar(themeColors.primary)
-                    }
+                    BrandStar(sizeDp = BrandStarSizes.About, color = themeColors.primary)
                     Text(
                         text = "11",
                         style = MaterialTheme.typography.displaySmall.copy(
@@ -900,9 +896,7 @@ private fun ThemePreviewMockup(
                         .clip(CircleShape)
                         .background(primaryText.copy(alpha = 0.85f))
                 )
-                Canvas(Modifier.size(11.dp)) {
-                    drawSettingsBrandStar(accent)
-                }
+                BrandStar(sizeDp = 11.dp, color = accent)
             }
 
             // Miniature card with text lines + progress bar
@@ -1779,32 +1773,4 @@ private fun ReminderTimePickerDialog(
             }
         }
     }
-}
-
-private fun DrawScope.drawSettingsBrandStar(fill: Color) {
-    val s = size.minDimension / 62f
-    val cx = size.width / 2f
-    val cy = size.height / 2f
-    fun x(v: Float) = cx + (v - 54f) * s
-    fun y(v: Float) = cy + (v - 54f) * s
-
-    val petals = Path().apply {
-        moveTo(x(54f), y(23f))
-        cubicTo(x(58f), y(30f), x(63f), y(42f), x(54f), y(48f))
-        cubicTo(x(45f), y(42f), x(50f), y(30f), x(54f), y(23f))
-        close()
-        moveTo(x(54f), y(85f))
-        cubicTo(x(58f), y(78f), x(63f), y(66f), x(54f), y(60f))
-        cubicTo(x(45f), y(66f), x(50f), y(78f), x(54f), y(85f))
-        close()
-        moveTo(x(80f), y(54f))
-        cubicTo(x(75f), y(51f), x(66f), y(49f), x(60f), y(54f))
-        cubicTo(x(66f), y(59f), x(75f), y(57f), x(80f), y(54f))
-        close()
-        moveTo(x(28f), y(54f))
-        cubicTo(x(33f), y(51f), x(42f), y(49f), x(48f), y(54f))
-        cubicTo(x(42f), y(59f), x(33f), y(57f), x(28f), y(54f))
-        close()
-    }
-    drawPath(petals, fill)
 }

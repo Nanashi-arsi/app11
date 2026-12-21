@@ -1,11 +1,6 @@
 package com.example.app11.ui
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -276,11 +271,44 @@ fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
             }
             if (state.todayTasks.isEmpty()) {
                 appearItem {
-                    Text(
-                        lang.t("No tasks for today. Create one below", "На сегодня задач нет. Создай ниже"),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    EmptyStateBlock(
+                        kind = EmptyStateKind.NO_TASKS,
+                        title = lang.t("No tasks for today", "На сегодня задач нет"),
+                        subtitle = lang.t("Create one below.", "Создайте задачу ниже.")
                     )
+                }
+            } else if (done == total) {
+                appearItem {
+                    val todayXp = state.todayTasks.sumOf { vm.displayXp(it) }
+                    val taskWord = if (done == 1) lang.t("task", "задача") else lang.t("tasks", "задач")
+                    Panel {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.md)
+                        ) {
+                            BrandStar(sizeDp = BrandStarSizes.EmptyState, color = MaterialTheme.colorScheme.primary)
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = lang.t("All done", "Всё выполнено"),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = lang.t(
+                                        "$done $taskWord completed today",
+                                        "Выполнено сегодня: $done $taskWord"
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = "+$todayXp XP",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                    }
                 }
             } else {
                 appearItem {
@@ -380,11 +408,6 @@ fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
 fun StatusPanel(state: GameUiState) {
     val lang = LocalLang.current
     val p = state.progress
-    // «Дыхание» строки серии: заметно с 3 дней подряд
-    val pulse by rememberInfiniteTransition(label = "streak").animateFloat(
-        initialValue = 0.55f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "pulse"
-    )
     Panel {
         Text(
             "XP: ${p.currentXp}/${state.requiredXp}", style = MaterialTheme.typography.titleMedium,
@@ -399,7 +422,6 @@ fun StatusPanel(state: GameUiState) {
         ) {
             StatColumn(
                 label = lang.t("Streak", "Серия"), value = "${state.streak}",
-                valueAlpha = if (state.streak >= 3) pulse else 1f,
                 modifier = Modifier.weight(1f)
             )
             StatColumn(
@@ -479,10 +501,10 @@ fun BoostsPanel(state: GameUiState) {
         // Постоянный множитель и так виден строкой выше — сырой ключ в интерфейс не показываем
         val temporary = state.boosts.filter { it.name != "PASSIVE_MULTIPLIER" }
         if (temporary.isEmpty()) {
-            Text(
-                lang.t("No active boosts", "Активных баффов нет"),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            EmptyStateBlock(
+                kind = EmptyStateKind.NO_BOOSTS,
+                title = lang.t("No active boosts", "Активных баффов нет"),
+                illustrationSize = 56.dp
             )
         }
         temporary.forEach { b ->
@@ -1099,12 +1121,14 @@ fun ChallengeForm(minDays: Int, onCreate: (String, Branch, String) -> Unit) {
     var days by remember { mutableStateOf(minDays.toString()) }
     var branch by remember { mutableStateOf(Branch.SPORT) }
     Panel {
-        Text(
-            lang.t(
-                "No active challenge. Start one (min $minDays days)",
-                "Активного испытания нет. Запусти одно (минимум $minDays дней)"
+        EmptyStateBlock(
+            kind = EmptyStateKind.FIRST_CHALLENGE,
+            title = lang.t("No active challenge", "Активного испытания нет"),
+            subtitle = lang.t(
+                "Start one with at least $minDays days.",
+                "Запустите испытание от $minDays дней."
             ),
-            style = MaterialTheme.typography.bodyMedium
+            illustrationSize = 56.dp
         )
         OutlinedTextField(
             shape = AppShapes.medium,

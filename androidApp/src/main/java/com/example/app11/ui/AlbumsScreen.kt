@@ -19,14 +19,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -101,31 +96,6 @@ fun MenuDotsIcon(
     }
 }
 
-/** Пустое состояние списка досок: маленькая нарисованная доска с карточками. */
-@Composable
-private fun BoardIllustration(modifier: Modifier = Modifier) {
-    val frame = MaterialTheme.colorScheme.onSurfaceVariant
-    val card = MaterialTheme.colorScheme.outline
-    Canvas(modifier) {
-        val u = size.minDimension / 24f
-        val stroke = Stroke(width = 1.6f * u, cap = StrokeCap.Round, join = StrokeJoin.Round)
-        drawRoundRect(
-            frame, Offset(3f * u, 4.5f * u), Size(18f * u, 15f * u),
-            CornerRadius(2.5f * u), style = stroke
-        )
-        drawRoundRect(
-            card, Offset(6f * u, 8f * u), Size(5.5f * u, 4f * u), CornerRadius(1f * u)
-        )
-        drawRoundRect(
-            card, Offset(13f * u, 8f * u), Size(5f * u, 4f * u), CornerRadius(1f * u)
-        )
-        drawLine(
-            card, Offset(6.5f * u, 15.5f * u), Offset(17.5f * u, 15.5f * u),
-            1.5f * u, StrokeCap.Round
-        )
-    }
-}
-
 // ======================= СПИСОК ДОСОК =======================
 @Composable
 private fun AlbumList(
@@ -175,7 +145,7 @@ private fun AlbumList(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            BoardIllustration(Modifier.size(64.dp))
+                            EmptyStateIllustration(EmptyStateKind.NO_BOARDS, sizeDp = 68.dp)
                             Text(
                                 lang.t("No boards yet", "Досок пока нет"),
                                 style = MaterialTheme.typography.titleMedium

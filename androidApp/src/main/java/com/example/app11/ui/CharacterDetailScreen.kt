@@ -149,7 +149,7 @@ fun CharacterDetailScreen(state: GameUiState, vm: GameViewModel, onBack: () -> U
         Box(Modifier.weight(1f)) {
             AnimatedContent(
                 targetState = section,
-                transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(120)) },
+                transitionSpec = { fadeIn(tween(140)) togetherWith fadeOut(tween(120)) },
                 label = "detailSections"
             ) { s -> DetailBody(s, state, vm, onEditLook = { showAvatarDialog = true }) }
         }

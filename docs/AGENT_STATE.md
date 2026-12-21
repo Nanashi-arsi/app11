@@ -1,15 +1,14 @@
 # Agent state
 
-Phase: 21.5–21.9 complete (Appearance gallery, 7 palettes, unlocking, Data & storage, About).
-Last commit before this task: 52dab4a (Phase 21.1–21.4: Settings General, Language, Reminder, Modules).
+Phase: 22 complete (signature star, splash, empty/positive states, Snackbar, animations).
+Last commit before this task: 382a405 (Phase 21.5–21.9: Appearance gallery, palettes, theme unlocking, Data, About).
 
 Known facts:
-- `AppColors.kt` gives all 7 themes (Default/Ocean/Sunset/Mono/Forest/Matrix/Amber) distinct full palettes (bg, surface, raised, primary, onPrimary, textPrimary/Secondary/Tertiary, outlineSubtle, nav, dialog, progressTrack/Fill, disabled). Exact external spec hex table was not in repo/prompt, so cohesive dark palettes were derived from Phase 15–18 themes.
-- `AppTheme.kt` exposes `LocalAppColors` and maps all M3 darkColorScheme roles (`surfaceContainer*`, `outlineVariant`, `inverse*`, etc.); `Depth.kt`, `ConsoleDialog.kt`, `MainActivity.kt`, `TreeScreen.kt`, `RebirthScreen.kt`, and `SettingsScreen.kt` read active theme tokens (`LocalAppColors` / `MaterialTheme.colorScheme`).
-- `SettingsScreen.kt` adds visual theme preview gallery (3/2-col, 96dp mockup tiles with mini brand star, 2dp selected border + 3dp gap + 16dp check), separate Unlockable themes (dimmed, 16dp lock, `x / N`, info dialog, tap-to-preview without applying), Storage dialog (real DB/cache sizes, no "Vacuum"), Obsidian import dialog, empty-profile-only Demo data, and About hero (52dp star, "11" 36sp, actual version, SQLCipher in Technical details).
-- `GameRules`, DB/SQLDelight, gamification, `ModuleRegistry`, theme unlock rules, avatar logic, and icon/splash are untouched.
-- No Java, Gradle, or Android SDK installed in this sandbox; verification is static only.
+- Branch `arena/c33f2486-app11` contains Phase 13–18 (from `5076104`), Phase 19.1–19.6 (Tree, Branch stats, MBTI, Rebirth, Achievements), Phase 21.1–21.9 (Settings, 7 palettes, `LocalAppColors`, Data & storage, About), and Phase 22 (single `BrandStar`, splash, empty/positive states, Snackbar, animation timings).
+- `BrandStar.kt` is the single source of the four-petal mark geometry (`BrandStarSizes`), reused by `SplashScreen`, `TreeScreen`, `RebirthScreen`, `SettingsScreen`, `Effects`, `CharacterScreen`, `MainActivity`, and `EmptyStateIllustration`.
+- `EmptyStateIllustration.kt` provides 7 unified line-art vector states (`NO_TASKS`, `NO_BOARDS`, `NO_BOOSTS`, `ALL_DONE`, `FIRST_CHALLENGE`, `NEW_LEVEL`, `FIRST_THEME`), wired into `CharacterScreen` and `AlbumsScreen`.
+- `SplashScreen` removes tagline and `MainActivity` removes `delay(1000)`; `rememberInfiniteTransition` streak pulse removed from `CharacterScreen`; `AppSnackbar` matches spec (Default `#2B313B`/`#F1F3F7`, 14dp radius, 52dp min height, 12dp above nav bar, 18dp icon); fade durations aligned to 120–240ms.
+- `GameRules`, DB/SQLDelight, gamification, `ModuleRegistry`, theme unlock rules, avatar logic, and launcher icon/splash XML resources are untouched.
 
 Open questions / next steps:
-- Run `:androidApp:compileDebugKotlin` and test theme switching across all 7 themes + dialogs/sheets/bars/inputs on device or emulator.
-- Replace palette hex values in `AppColors.kt` if an exact external spec hex table is supplied later.
+- Run `:androidApp:compileDebugKotlin` and complete device/emulator QA (all 7 themes, 320–600dp, 100–200% font scale, EN/RU, TalkBack, reduce animations).

@@ -59,7 +59,7 @@ fun ConsoleDialog(
         val maxHeight = LocalConfiguration.current.screenHeightDp.dp * 0.9f
         // Плавное появление содержимого окна: лёгкий fade без физики и тяжёлых переходов.
         val visible = remember { MutableTransitionState<Boolean>(false) }.apply { targetState = true }
-        AnimatedVisibility(visibleState = visible, enter = fadeIn(animationSpec = tween(150))) {
+        AnimatedVisibility(visibleState = visible, enter = fadeIn(animationSpec = tween(200))) {
             Surface(
                 modifier = Modifier.fillMaxWidth(0.95f).heightIn(max = maxHeight),
                 shape = Corner,

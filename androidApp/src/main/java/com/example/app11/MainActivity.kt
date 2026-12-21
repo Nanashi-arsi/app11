@@ -15,14 +15,20 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
@@ -35,6 +41,8 @@ import com.example.app11.shared.db.AndroidSqlDelightDriverFactory
 import com.example.app11.shared.module.Module11
 import com.example.app11.shared.module.ModuleRegistry
 import com.example.app11.ui.*
+import com.example.app11.ui.theme.AppShapes
+import com.example.app11.ui.theme.AppSpacing
 import com.example.app11.ui.theme.LocalAppColors
 import com.example.app11.ui.theme.AppTheme
 import com.example.app11.viewmodel.AlbumViewModel
@@ -42,7 +50,6 @@ import com.example.app11.viewmodel.GameUiState
 import com.example.app11.viewmodel.GameViewModel
 import com.example.app11.viewmodel.ObsidianImportViewModel
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -84,27 +91,22 @@ class MainActivity : ComponentActivity() {
             val fallbackLang = remember {
                 GlobalContext.get().get<ModuleRegistry>().language()
             }
-            // Сплэш показывается один раз (~1 с) и плавно уходит, открывая основной экран
-            var showSplash by rememberSaveable { mutableStateOf(true) }
-            LaunchedEffect(Unit) {
-                delay(1000)
-                showSplash = false
-            }
+            // Пока идёт проверка базы, показывается встроенный сплэш; уходит сразу после загрузки.
+            val showSplash = dbState == DbState.CHECKING
+            val okState = if (dbState == DbState.OK) gameVm.uiState.collectAsState().value else null
+            val splashTheme = okState?.progress?.activeTheme ?: GameRules.THEME_DEFAULT
             Box(Modifier.fillMaxSize()) {
                 when (dbState) {
-                    // Пока идёт проверка — пустой тёмный экран (без белой вспышки)
                     DbState.CHECKING -> AppTheme(themeId = GameRules.THEME_DEFAULT) {
                         Box(Modifier.fillMaxSize().background(appBackgroundBrush()))
                     }
-                    // Вместо вылета показываем понятный экран с кнопкой сброса данных
                     DbState.ERROR -> CompositionLocalProvider(LocalLang provides fallbackLang) {
                         AppTheme(themeId = GameRules.THEME_DEFAULT) {
                             DbErrorScreen(onReset = { resetData() })
                         }
                     }
                     DbState.OK -> {
-                        val state by gameVm.uiState.collectAsState()
-                        // Тема и язык берутся из состояния: переключил — всё перекрасилось/перевелось
+                        val state = okState!!
                         CompositionLocalProvider(LocalLang provides state.lang) {
                             AppTheme(themeId = state.progress.activeTheme) {
                                 MainScaffold(state, gameVm, albumVm, obsidianVm)
@@ -112,14 +114,13 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
-                // Поверх всех состояний: тёмный фон, знак «11» и слоган; уходит fade-out'ом
                 AnimatedVisibility(
                     visible = showSplash,
                     enter = EnterTransition.None,
-                    exit = fadeOut(tween(350)),
+                    exit = fadeOut(tween(200)),
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    CompositionLocalProvider(LocalLang provides fallbackLang) {
+                    AppTheme(themeId = splashTheme) {
                         SplashScreen(Modifier.fillMaxSize())
                     }
                 }
@@ -229,13 +230,13 @@ fun MainScaffold(
     Scaffold(
         containerColor = Color.Transparent,
         snackbarHost = {
-            SnackbarHost(snackbar) { data ->
-                Snackbar(
-                    snackbarData = data,
-                    containerColor = MaterialTheme.colorScheme.inverseSurface,
-                    contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-                    actionColor = MaterialTheme.colorScheme.inversePrimary
-                )
+            SnackbarHost(
+                hostState = snackbar,
+                modifier = Modifier
+                    .padding(horizontal = AppSpacing.lg)
+                    .padding(bottom = AppSpacing.md)
+            ) { data ->
+                AppSnackbar(data)
             }
         },
         bottomBar = {
@@ -271,7 +272,7 @@ fun MainScaffold(
             // Плавная смена вкладок
             AnimatedContent(
                 targetState = activeTab,
-                transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) },
+                transitionSpec = { fadeIn(tween(140)) togetherWith fadeOut(tween(120)) },
                 label = "tabs"
             ) { t ->
                 when (t) {
@@ -292,6 +293,61 @@ fun MainScaffold(
             EffectsOverlay(gameVm.events)
         }
     }
+    }
+}
+
+/** Единый Snackbar в стиле Quiet progression (default #2B313B, радиус 14dp, мин. 52dp). */
+@Composable
+private fun AppSnackbar(data: SnackbarData) {
+    val msg = data.visuals.message
+    val lower = msg.lowercase()
+    val colors = LocalAppColors.current
+    val isError = lower.contains("fail") || lower.contains("error") ||
+        lower.contains("ошиб") || lower.contains("не удал")
+    val isStar = lower.contains("unlocked") || lower.contains("открыт") ||
+        lower.contains("level") || lower.contains("уров") || lower.contains("achievement")
+    val statusTint = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+
+    Surface(
+        shape = AppShapes.medium,
+        color = colors.snackbarSurface,
+        contentColor = colors.onSurface,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = AppSpacing.lg, vertical = AppSpacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.md)
+        ) {
+            if (isStar) {
+                BrandStar(sizeDp = 18.dp, color = statusTint)
+            } else {
+                GlyphIcon(
+                    glyph = if (isError) Glyph.CLOSE else Glyph.CHECK,
+                    sizeDp = 18.dp,
+                    tint = statusTint
+                )
+            }
+            Text(
+                text = msg,
+                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                color = colors.onSurface,
+                modifier = Modifier.weight(1f)
+            )
+            data.visuals.actionLabel?.let { label ->
+                TextButton(onClick = { data.performAction() }) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+        }
     }
 }
 
