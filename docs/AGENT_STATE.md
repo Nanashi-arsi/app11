@@ -1,15 +1,14 @@
 # Agent state
 
-Phase: 19.1–19.3 reconciled onto Phase 13–18 (Spirit tree, Branch stats, MBTI).
-Last commits merged: 5076104 (arena/30514012-app11, Phase 13–18) + fe9a405 (Phase 19.1–19.3).
+Phase: 19.4–19.6 complete (Rebirth, Achievements, Achievement dialog).
+Last commit before this task: f3a75dd (Fix Glyph import in TreeScreen).
 
 Known facts:
-- Branch `arena/c33f2486-app11` now merges `5076104` (Phase 13–18: Manrope, AppTypography, AppColors, AppShapes, AppSpacing, Depth, SplashScreen, Today/Plans/Character rewrites, Star color, Titles) with Phase 19.1–19.3.
-- `App11Theme.kt` auto-merged: keeps `AppTheme`, `AppColors.Success/Warning`, `ChallengeColor`, `ChallengeBg`, `ErrorRed`, `CtaOrange`, and Phase 19.1 `branchColor()` (`#EBA36C`, `#78ABF5`, `#DC86B1`, `#59C5A8`).
-- `TreeScreen.kt` conflict resolved: keeps Phase 19 organic Spirit tree (4-petal brand star matching `SplashScreen`/`ic_launcher_foreground`), tap-to-view stats sheet using `GradientProgress`, and MBTI row + bottom sheet, all styled with `AppColors`, `AppTypography` (Manrope), `AppShapes`, and `AppSpacing`.
-- `GameRules`, DB/SQLDelight, gamification, `ModuleRegistry`, theme unlocking, and avatar logic are untouched beyond what `5076104` already contained.
+- Branch `arena/c33f2486-app11` contains Phase 13–18 (merged from `5076104`), Phase 19.1–19.3 (Tree, Branch stats, MBTI, Glyph import fix), and Phase 19.4–19.6 (Rebirth, Achievements, Achievement dialog).
+- `RebirthScreen.kt` rewritten with tonal Rebirth section (`#B8A0F2` / `#211E2C` / `#30303C`), 56dp brand 4-petal symbol, real rewards block, confirmation dialog (what resets / what stays / rewards), "Within reach" top 2 goals, responsive 3/2-col Collection grid with 16 distinct vector icons, and 24dp custom Achievement dialog with real progress and +1% XP bonus.
+- `GameRules`, DB/SQLDelight, gamification, `AchievementCatalog`, `Glyph`, `ModuleRegistry`, theme unlocking, and avatar logic are untouched.
 - No Java, Gradle, or Android SDK installed in this sandbox; verification is static only.
 
 Open questions / next steps:
-- Fast-forward or merge `arena/c33f2486-app11` into `arena/30514012-app11` (this session is bound to `arena/c33f2486-app11` and cannot push to another branch).
-- Build and visually inspect `TreeScreen` in Android Studio / on device (stages 0..60+, stats & MBTI sheets, EN/RU, all themes).
+- Run `:androidApp:compileDebugKotlin` and visually inspect `TreeScreen` and `RebirthScreen` (EN/RU, locked/unlocked states, narrow 2-col width, confirm & achievement dialogs).
+- Merge/fast-forward `arena/c33f2486-app11` into `arena/30514012-app11` when ready.
