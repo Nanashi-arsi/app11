@@ -80,6 +80,11 @@ class InMemoryGameStore :
         if (type in Mbti.ALL) progressFlow.value = p.copy(mbtiType = type)
     }
 
+    override fun setAvatarStarColor(id: String) {
+        val p = progressFlow.value ?: return
+        progressFlow.value = p.copy(avatarStarColor = GameRules.normalizeStarColor(id))
+    }
+
     override fun dismissError() {
         val p = progressFlow.value ?: return
         if (p.errorPending) progressFlow.value = p.copy(errorPending = false)
