@@ -275,7 +275,11 @@ fun AvatarEditScreen(
                             }
                         }
                         EditorGroup(lang.t("Skin", "Кожа")) {
-                            ColorRow(SkinPalette, skin) { skin = it }
+                            ColorRow(
+                                colors = SkinPalette,
+                                selected = skin,
+                                onPick = { skin = it }
+                            )
                         }
                         EditorGroup(lang.t("Hair color", "Цвет волос")) {
                             ColorRow(

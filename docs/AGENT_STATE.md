@@ -1,15 +1,14 @@
 # Agent state
 
-Phase: Free color picking and outfit types complete (migration `8.sqm`, v8 -> v9).
-Last commit before this task: fedabca (Fix About subtitle lines and Challenge day dot visibility).
+Phase: Post-2f73b67 compile & migration test fixes complete (schema v9).
+Last commit before this task: 2f73b67 (Add free color picking and outfit types).
 
 Known facts:
-- Branch `arena/c33f2486-app11` contains Phases 13–22, post-22 fixes (`add1e73`, `9dc0171`, `04827b8`, `fedabca`), and free hair/outfit color picking + 5 outfit types.
-- `hairColor` and `outfitColor` are already `Long` ARGB integers in SQLDelight — no column type migration needed; `GameRules` adds `normalizeAvatarColor`, `parseHexColor`, and `formatHexColor`.
-- `8.sqm` migrates `user_progress` v8 -> v9 by adding `outfitType TEXT NOT NULL DEFAULT 'tshirt'`; `user_progress.sq`, `Entities.kt`, `SharedModelCompat.kt`, `SqlDelightProfileRepository.kt`, `InMemoryGameStore.kt`, and `GameRules.kt` (`OUTFIT_TYPES`, `normalizeOutfitType`) are updated.
-- `AvatarView.kt` renders `tshirt`, `hoodie`, `tank`, `shirt`, and `sweater` for both genders; `CharacterScreen`, `CharacterDetailScreen`, and `AvatarEditScreen` pass `outfitType`.
-- `AvatarEditScreen.kt` adds `Outfit type` preview tiles and a custom color swatch opening `ColorPickerDialog` (24-swatch grid, RGB sliders, `#RRGGBB` input, optional non-blocking contrast warning).
-- Theme palettes, game logic, XP, `ModuleRegistry`, theme unlocking, and icon/splash XML resources are untouched.
+- Branch `arena/c33f2486-app11` contains Phases 13–22, avatar/UI fixes, version `1.19`, free hair/outfit colors + 5 outfit types (`2f73b67`), and this fix commit.
+- `AvatarEditScreen.kt` passes `onPick = { skin = it }` explicitly to `ColorRow` (fixing trailing-lambda binding to optional `onPickCustom`).
+- `MigrationFromRoomTest.kt` and `SqlCipherMigrationOnDeviceTest.kt` assert schema v9 (`9L` / `9`) and `outfitType == "tshirt"` default across v1/v5/v6/v7 → v9 migrations and fresh DB creation (`1.sqm..8.sqm`).
+- `hairColor` and `outfitColor` stay `Long` ARGB integers; `8.sqm` adds `outfitType TEXT NOT NULL DEFAULT 'tshirt'`.
+- Game logic, DB schema, gamification, `ModuleRegistry`, theme palettes, and icon/splash XML resources are untouched.
 
 Open questions / next steps:
-- Run `:shared:testDebugUnitTest`, `:androidApp:compileDebugKotlin`, and device QA (migration 8 -> 9, custom colors, all 5 outfits × both genders × 7 themes).
+- Run `:shared:testDebugUnitTest` and `:androidApp:compileDebugKotlin`, then device QA across all 7 themes, 5 outfit types, custom colors, and migration v8 → v9.

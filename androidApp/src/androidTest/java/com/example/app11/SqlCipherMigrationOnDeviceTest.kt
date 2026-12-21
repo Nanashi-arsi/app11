@@ -46,9 +46,9 @@ import java.io.File
  *
  * Проверяется:
  *  - файл действительно зашифрован (нет заголовка plaintext SQLite);
- *  - существующая база v5 открывается миграцией 5→8 (5.sqm, 6.sqm и 7.sqm), все данные целы;
+ *  - существующая база v5 открывается миграцией 5→9 (5.sqm..8.sqm), все данные целы;
  *  - старая база v1 мигрирует 1→8 через .sqm, данные целы, новые колонки/таблица архива есть;
- *  - свежая база создаётся сразу как v8.
+ *  - свежая база создаётся сразу как v9.
  *
  * Запуск: .\gradlew.bat :androidApp:connectedDebugAndroidTest --console=plain
  * (или на устройстве: adb shell am instrument -w -e class com.example.app11.SqlCipherMigrationOnDeviceTest \
@@ -92,7 +92,7 @@ class SqlCipherMigrationOnDeviceTest {
         driver = factory.createDriver()
         val db = createApp11Database(driver!!)
 
-        assertEquals(8L, userVersion())
+        assertEquals(9L, userVersion())
         assertAllRoomV5DataIntact(db)
     }
 
@@ -104,7 +104,7 @@ class SqlCipherMigrationOnDeviceTest {
         driver = factory.createDriver()
         val db = createApp11Database(driver!!)
 
-        assertEquals(8L, userVersion())
+        assertEquals(9L, userVersion())
         val profile = SqlDelightProfileRepository(db)
         val tasks = SqlDelightTaskRepository(db)
 
@@ -173,7 +173,7 @@ class SqlCipherMigrationOnDeviceTest {
         driver = factory.createDriver()
         val db = createApp11Database(driver!!)
 
-        assertEquals(8L, userVersion())
+        assertEquals(9L, userVersion())
         listOf(
             "user_progress", "daily_task", "challenge", "achievement", "tree_branch",
             "day_log", "album", "album_card", "card_link", "unfinished_task", "seven_why_session"
