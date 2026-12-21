@@ -105,9 +105,10 @@ class GameRulesTest {
         GameRules.STAR_COLORS.forEach { id ->
             assertEquals(GameRules.STAR_COLOR_HEX[id], GameRules.starColorHex(id))
         }
-        assertEquals(0xFFF5F5F0L, GameRules.starColorHex("white"))
-        assertEquals(0xFFF5F5F0L, GameRules.starColorHex("neon"))
-        assertEquals(0xFFF5F5F0L, GameRules.starColorHex(GameRules.STAR_COLOR_DEFAULT))
+        assertEquals(0xFFF2F1E9L, GameRules.starColorHex("white"))
+        assertEquals(0xFFF2F1E9L, GameRules.starColorHex("neon"))
+        assertEquals(0xFFF2F1E9L, GameRules.starColorHex(GameRules.STAR_COLOR_DEFAULT))
+        assertEquals(0xFFF1CA78L, GameRules.starColorHex("gold"))
         assertTrue(GameRules.starColorHex("gold") != GameRules.starColorHex("white"))
     }
 

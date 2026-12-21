@@ -1,9 +1,11 @@
 package com.example.app11.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -15,9 +17,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.app11.GameRules
 import com.example.app11.data.Appearance
 import com.example.app11.data.Glyph
@@ -26,6 +31,7 @@ import com.example.app11.i18n.LocalLang
 import com.example.app11.i18n.avatarFrameShapeLabel
 import com.example.app11.i18n.avatarFrameStyleLabel
 import com.example.app11.i18n.avatarGlowLabel
+import com.example.app11.i18n.avatarStarColorLabel
 import com.example.app11.i18n.avatarTitleLabel
 import com.example.app11.i18n.avatarTitleRequirement
 import com.example.app11.ui.theme.AppColors
@@ -299,15 +305,16 @@ fun AvatarEditScreen(
                             }
                         }
                         EditorGroup(lang.t("Star color", "Цвет звезды")) {
-                            val starHexes = GameRules.STAR_COLORS.map { GameRules.starColorHex(it) }
-                            ColorRow(starHexes, GameRules.starColorHex(starColor)) { hex ->
-                                starColor = GameRules.STAR_COLORS.first { GameRules.starColorHex(it) == hex }
-                            }
+                            StarColorRow(current = starColor, onPick = { starColor = it })
                         }
                     }
 
                     else -> {
                         EditorGroup(lang.t("Title", "Титул")) {
+                            // Прогресс — только для ближайшего закрытого титула (правила открытия не меняются)
+                            val nearestLocked = GameRules.AVATAR_TITLES.firstOrNull {
+                                !GameRules.avatarTitleUnlocked(it, level, rebirths)
+                            }
                             Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                                 GameRules.AVATAR_TITLES.forEach { id ->
                                     val unlocked = GameRules.avatarTitleUnlocked(id, level, rebirths)
@@ -316,6 +323,7 @@ fun AvatarEditScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                         modifier = Modifier
                                             .fillMaxWidth()
+                                            .heightIn(min = 64.dp)
                                             .clip(AppShapes.medium)
                                             .background(
                                                 if (sel) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
@@ -329,7 +337,7 @@ fun AvatarEditScreen(
                                                 AppShapes.medium
                                             )
                                             .then(if (unlocked) Modifier.clickable { titleId = id } else Modifier)
-                                            .padding(horizontal = 10.dp, vertical = 8.dp)
+                                            .padding(horizontal = 12.dp, vertical = 10.dp)
                                     ) {
                                         if (!unlocked) {
                                             GlyphIcon(
@@ -338,20 +346,35 @@ fun AvatarEditScreen(
                                             )
                                             Spacer(Modifier.width(8.dp))
                                         }
-                                        Column(Modifier.weight(1f)) {
+                                        Column(
+                                            Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
                                             Text(
                                                 avatarTitleLabel(id, lang),
-                                                fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal,
+                                                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
                                                 color = if (unlocked) MaterialTheme.colorScheme.onSurface
                                                 else MaterialTheme.colorScheme.onSurfaceVariant
                                             )
-                                            if (!unlocked) {
-                                                Text(
-                                                    avatarTitleRequirement(id, lang),
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            Text(
+                                                avatarTitleRequirement(id, lang),
+                                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                            if (id == nearestLocked) {
+                                                GradientProgress(
+                                                    fraction = titleProgress(id, level, rebirths),
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    height = 4.dp
                                                 )
                                             }
+                                        }
+                                        if (sel) {
+                                            Spacer(Modifier.width(8.dp))
+                                            GlyphIcon(
+                                                Glyph.CHECK, sizeDp = 20.dp,
+                                                tint = MaterialTheme.colorScheme.primary
+                                            )
                                         }
                                     }
                                 }
@@ -505,24 +528,118 @@ private fun OptionAvatar(
     )
 }
 
-/** Ряд цветовых кружков: выбранный — акцентная обводка. */
+/**
+ * Ряд цветовых образцов: кружок 32dp, зона касания 48dp, у выбранного —
+ * кольцо 2dp с зазором 3dp и галочка; при тесной ширине — горизонтальная прокрутка.
+ */
 @Composable
 private fun ColorRow(colors: List<Long>, selected: Long, onPick: (Long) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)
+    ) {
         colors.forEach { c ->
+            val color = Color(c)
             val isSel = c == selected
             Box(
                 Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(Color(c))
-                    .border(
-                        if (isSel) 3.dp else 1.dp,
-                        if (isSel) MaterialTheme.colorScheme.primary else AppColors.TextTertiary,
-                        CircleShape
-                    )
-                    .clickable { onPick(c) }
-            )
+                    .size(48.dp)
+                    .clickable { onPick(c) },
+                contentAlignment = Alignment.Center
+            ) {
+                if (isSel) {
+                    // Кольцо 2dp на кружке 42dp: внутри зазор 3dp до образца 32dp
+                    Box(
+                        Modifier
+                            .size(42.dp)
+                            .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) { Swatch(color, selected = true) }
+                } else {
+                    Swatch(color, selected = false)
+                }
+            }
         }
     }
 }
+
+/** Кружок образца 32dp: нейтральный контур для очень тёмных и светлых цветов, галочка у выбранного. */
+@Composable
+private fun Swatch(color: Color, selected: Boolean) {
+    val outline = swatchOutline(color)
+    Box(
+        Modifier
+            .size(32.dp)
+            .clip(CircleShape)
+            .background(color)
+            .then(
+                if (outline != null) Modifier.border(1.dp, outline, CircleShape)
+                else Modifier
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        if (selected) {
+            val ink = if (swatchLuminance(color) > 0.6f) Color(0xFF1B1B1B) else Color.White
+            GlyphIcon(Glyph.CHECK, sizeDp = 16.dp, tint = ink)
+        }
+    }
+}
+
+/** Контур нужен, чтобы очень тёмный или очень светлый образец не сливался с фоном. */
+private fun swatchOutline(color: Color): Color? {
+    val lum = swatchLuminance(color)
+    return if (lum < 0.25f || lum > 0.8f) AppColors.TextTertiary else null
+}
+
+private fun swatchLuminance(color: Color): Float =
+    0.299f * color.red + 0.587f * color.green + 0.114f * color.blue
+
+/**
+ * Образцы цвета звезды: четырёхлучевая звезда 24dp в контейнере 48dp,
+ * выбранный — тональный фон с обводкой.
+ */
+@Composable
+fun StarColorRow(current: String, onPick: (String) -> Unit) {
+    val lang = LocalLang.current
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)
+    ) {
+        GameRules.STAR_COLORS.forEach { id ->
+            val sel = id == current
+            val primary = MaterialTheme.colorScheme.primary
+            Box(
+                Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (sel) primary.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surface,
+                        CircleShape
+                    )
+                    .border(
+                        1.dp,
+                        if (sel) primary else MaterialTheme.colorScheme.outline,
+                        CircleShape
+                    )
+                    .clickable { onPick(id) }
+                    .semantics { contentDescription = avatarStarColorLabel(id, lang) },
+                contentAlignment = Alignment.Center
+            ) {
+                Canvas(Modifier.size(24.dp)) {
+                    drawPath(
+                        avatarStarPath(size.width / 2f, size.height / 2f, size.minDimension * 0.46f),
+                        Color(GameRules.starColorHex(id))
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Доля прогресса до закрытого титула — только для показа, правила открытия не меняются. */
+private fun titleProgress(id: String, level: Int, rebirths: Int): Float = when (id) {
+    "seeker" -> level / 5f
+    "master" -> maxOf(level / 10f, rebirths / 1f)
+    "legend" -> maxOf(level / 20f, rebirths / 3f)
+    else -> 0f
+}.coerceIn(0f, 1f)

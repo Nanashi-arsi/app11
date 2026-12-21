@@ -240,13 +240,13 @@ object GameRules {
     val STAR_COLORS = listOf("white", "gold", "cyan", "orange", "purple", "green", "red")
     const val STAR_COLOR_DEFAULT = "white"
     val STAR_COLOR_HEX = mapOf(
-        "white" to 0xFFF5F5F0L,
-        "gold" to 0xFFFFD166L,
-        "cyan" to 0xFF67E8F9L,
-        "orange" to 0xFFFF9F43L,
-        "purple" to 0xFFB46BFFL,
-        "green" to 0xFF4CAF50L,
-        "red" to 0xFFE5484DL
+        "white" to 0xFFF2F1E9L,   // Pearl
+        "gold" to 0xFFF1CA78L,    // Gold
+        "cyan" to 0xFF83DCE9L,    // Ice
+        "orange" to 0xFFF3A36CL,  // Peach
+        "purple" to 0xFFBB9BEAL,  // Lavender
+        "green" to 0xFF78C9A0L,   // Mint
+        "red" to 0xFFE88089L      // Rose
     )
 
     fun normalizeFrameShape(id: String): String =
