@@ -34,7 +34,7 @@ private val SplashAccent = Color(0xFF00E5FF)
 private val SplashTagline = Color(0xFF9AA4B2)
 
 /**
- * Сплэш при запуске: тёмный фон, знак — четырёхлучевая звезда (тот же глиф,
+ * Сплэш при запуске: тёмный фон, знак — четыре лепестка (тот же глиф,
  * что на иконке) и короткий слоган на языке [LocalLang].
  * Появление знака — fade/scale-in 0.9 → 1.0 за ~500 мс, слоган чуть позже; сам экран
  * закрывается снаружи fade-out'ом, открывая основной интерфейс.
@@ -81,18 +81,28 @@ fun SplashScreen(modifier: Modifier = Modifier) {
 }
 
 /**
- * Глиф — тонкая четырёхлучевая звезда в координатах вьюпорта 108:
+ * Глиф — четыре отдельных лепестка в координатах вьюпорта 108:
  * один в один с ic_launcher_foreground.
  */
 private fun DrawScope.drawSplashGlyph() {
     val s = size.minDimension / 108f
-    val star = Path().apply {
+    val petals = Path().apply {
         moveTo(54f * s, 23f * s)
-        cubicTo(56f * s, 46f * s, 59f * s, 52f * s, 80f * s, 54f * s)
-        cubicTo(59f * s, 56f * s, 56f * s, 62f * s, 54f * s, 85f * s)
-        cubicTo(52f * s, 62f * s, 49f * s, 56f * s, 28f * s, 54f * s)
-        cubicTo(49f * s, 52f * s, 52f * s, 46f * s, 54f * s, 23f * s)
+        cubicTo(58f * s, 30f * s, 63f * s, 42f * s, 54f * s, 48f * s)
+        cubicTo(45f * s, 42f * s, 50f * s, 30f * s, 54f * s, 23f * s)
+        close()
+        moveTo(54f * s, 85f * s)
+        cubicTo(58f * s, 78f * s, 63f * s, 66f * s, 54f * s, 60f * s)
+        cubicTo(45f * s, 66f * s, 50f * s, 78f * s, 54f * s, 85f * s)
+        close()
+        moveTo(80f * s, 54f * s)
+        cubicTo(75f * s, 51f * s, 66f * s, 49f * s, 60f * s, 54f * s)
+        cubicTo(66f * s, 59f * s, 75f * s, 57f * s, 80f * s, 54f * s)
+        close()
+        moveTo(28f * s, 54f * s)
+        cubicTo(33f * s, 51f * s, 42f * s, 49f * s, 48f * s, 54f * s)
+        cubicTo(42f * s, 59f * s, 33f * s, 57f * s, 28f * s, 54f * s)
         close()
     }
-    drawPath(star, SplashAccent)
+    drawPath(petals, SplashAccent)
 }
