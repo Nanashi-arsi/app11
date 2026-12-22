@@ -67,6 +67,10 @@ fun avatarOutfitTypeLabel(id: String, lang: Lang): String = when (id) {
     "tank" -> lang.t("Tank top", "Майка")
     "shirt" -> lang.t("Shirt", "Рубашка")
     "sweater" -> lang.t("Sweater", "Свитер")
+    "jacket" -> lang.t("Jacket", "Куртка")
+    "suit" -> lang.t("Suit", "Костюм")
+    "dress" -> lang.t("Dress", "Платье")
+    "sport" -> lang.t("Sport", "Спорт")
     else -> lang.t("T-shirt", "Футболка")
 }
 

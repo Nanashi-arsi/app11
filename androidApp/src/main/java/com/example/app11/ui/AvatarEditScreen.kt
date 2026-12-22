@@ -1,6 +1,9 @@
 package com.example.app11.ui
 
+import android.content.Context
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,6 +21,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -61,14 +70,47 @@ private val FreeColorPalette = listOf(
     0xFF06B6D4, 0xFF0D9488, 0xFF16A34A, 0xFF65A30D, 0xFF84CC16, 0xFFFDE68A
 )
 
-private val HairStylesEn = listOf("Short", "Long", "Bob", "Curly", "Buzz")
-private val HairStylesRu = listOf("Короткие", "Длинные", "Каре", "Кудри", "Ёжик")
+private val HairStylesEn = listOf(
+    "Short", "Long", "Bob", "Curly", "Buzz",
+    "Ponytail", "Bun", "Wavy", "Pixie", "Mohawk"
+)
+private val HairStylesRu = listOf(
+    "Короткие", "Длинные", "Каре", "Кудри", "Ёжик",
+    "Хвост", "Пучок", "Волны", "Пикси", "Ирокез"
+)
 private val EyeStylesEn = listOf("Normal", "Happy", "Calm", "Wink", "Surprised")
 private val EyeStylesRu = listOf("Обычные", "Весёлые", "Спокойные", "Подмиг", "Удивление")
 private val MouthStylesEn = listOf("Smile", "Neutral", "Smirk", "Open")
 private val MouthStylesRu = listOf("Улыбка", "Нейтральный", "Ухмылка", "Открыт")
-private val AccessoriesEn = listOf("None", "Glasses", "Headphones", "Cap", "Earrings", "Mask")
-private val AccessoriesRu = listOf("Нет", "Очки", "Наушники", "Кепка", "Серьги", "Маска")
+private val AccessoriesEn = listOf(
+    "None", "Glasses", "Headphones", "Cap", "Earrings", "Mask", "Scarf", "Hat"
+)
+private val AccessoriesRu = listOf(
+    "Нет", "Очки", "Наушники", "Кепка", "Серьги", "Маска", "Шарф", "Шляпа"
+)
+
+private val AvatarGroupKeys = listOf(
+    "gender", "skin", "hair_color", "hair_style", "outfit_type", "outfit_color",
+    "eyes", "mouth", "accessory", "frame_shape", "frame_style", "glow_color", "titles"
+)
+
+/** Локальное хранение свёрнутых групп редактора аватара без миграции БД (по умолчанию все раскрыты). */
+private object AvatarGroupPrefs {
+    private const val PREFS = "app11_avatar_groups"
+    private const val PREFIX = "collapsed_"
+
+    fun loadCollapsed(ctx: Context): Set<String> {
+        val prefs = ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return AvatarGroupKeys.filter { prefs.getBoolean(PREFIX + it, false) }.toSet()
+    }
+
+    fun setCollapsed(ctx: Context, key: String, collapsed: Boolean) {
+        ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(PREFIX + key, collapsed)
+            .apply()
+    }
+}
 
 /**
  * Полноэкранный редактор внешности: закреплённый превью, четыре вкладки,
@@ -85,16 +127,31 @@ fun AvatarEditScreen(
     onDismiss: () -> Unit
 ) {
     val lang = LocalLang.current
+    val ctx = LocalContext.current
     val colors = LocalAppColors.current
+    var collapsedGroups by remember(ctx) { mutableStateOf(AvatarGroupPrefs.loadCollapsed(ctx)) }
+    val toggleGroup: (String) -> Unit = { key ->
+        val nextCollapsed = key !in collapsedGroups
+        collapsedGroups = if (nextCollapsed) collapsedGroups + key else collapsedGroups - key
+        AvatarGroupPrefs.setCollapsed(ctx, key, nextCollapsed)
+    }
     var gender by remember(initial) { mutableStateOf(initial.gender) }
     var skin by remember(initial) { mutableStateOf(initial.skinColor) }
     var hair by remember(initial) { mutableStateOf(initial.hairColor) }
-    var hairStyle by remember(initial) { mutableIntStateOf(initial.hairStyle) }
-    var eyeStyle by remember(initial) { mutableIntStateOf(initial.eyeStyle) }
-    var mouthStyle by remember(initial) { mutableIntStateOf(initial.mouthStyle) }
-    var accessory by remember(initial) { mutableIntStateOf(initial.accessory) }
+    var hairStyle by remember(initial) {
+        mutableIntStateOf(if (initial.hairStyle in HairStylesEn.indices) initial.hairStyle else 0)
+    }
+    var eyeStyle by remember(initial) {
+        mutableIntStateOf(if (initial.eyeStyle in EyeStylesEn.indices) initial.eyeStyle else 0)
+    }
+    var mouthStyle by remember(initial) {
+        mutableIntStateOf(if (initial.mouthStyle in MouthStylesEn.indices) initial.mouthStyle else 0)
+    }
+    var accessory by remember(initial) {
+        mutableIntStateOf(if (initial.accessory in AccessoriesEn.indices) initial.accessory else 0)
+    }
     var outfit by remember(initial) { mutableStateOf(initial.outfitColor) }
-    var outfitType by remember(initial) { mutableStateOf(initial.outfitType) }
+    var outfitType by remember(initial) { mutableStateOf(GameRules.normalizeOutfitType(initial.outfitType)) }
     var frameShape by remember(initial) { mutableStateOf(initial.avatarFrameShape) }
     var frameStyle by remember(initial) { mutableStateOf(initial.avatarFrameStyle) }
     var glowColor by remember(initial) { mutableStateOf(initial.avatarGlowColor) }
@@ -240,7 +297,18 @@ fun AvatarEditScreen(
 
                 when (tab) {
                     0 -> {
-                        EditorGroup(lang.t("Gender", "Пол")) {
+                        val genderLabel = if (gender == "female") {
+                            lang.t("Female", "Женский")
+                        } else {
+                            lang.t("Male", "Мужской")
+                        }
+                        EditorGroup(
+                            groupKey = "gender",
+                            header = lang.t("Gender", "Пол"),
+                            summary = genderLabel,
+                            collapsed = "gender" in collapsedGroups,
+                            onToggle = { toggleGroup("gender") }
+                        ) {
                             Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                                 listOf(
                                     "male" to lang.t("Male", "Мужской"),
@@ -273,14 +341,26 @@ fun AvatarEditScreen(
                                 }
                             }
                         }
-                        EditorGroup(lang.t("Skin", "Кожа")) {
+                        EditorGroup(
+                            groupKey = "skin",
+                            header = lang.t("Skin", "Кожа"),
+                            summary = "${SkinPalette.size}",
+                            collapsed = "skin" in collapsedGroups,
+                            onToggle = { toggleGroup("skin") }
+                        ) {
                             ColorRow(
                                 colors = SkinPalette,
                                 selected = skin,
                                 onPick = { skin = it }
                             )
                         }
-                        EditorGroup(lang.t("Hair color", "Цвет волос")) {
+                        EditorGroup(
+                            groupKey = "hair_color",
+                            header = lang.t("Hair color", "Цвет волос"),
+                            summary = GameRules.formatHexColor(hair),
+                            collapsed = "hair_color" in collapsedGroups,
+                            onToggle = { toggleGroup("hair_color") }
+                        ) {
                             ColorRow(
                                 colors = HairPalette,
                                 selected = hair,
@@ -288,14 +368,26 @@ fun AvatarEditScreen(
                                 onPickCustom = { pickingHairColor = true }
                             )
                         }
-                        EditorGroup(lang.t("Hair style", "Причёска")) {
+                        EditorGroup(
+                            groupKey = "hair_style",
+                            header = lang.t("Hair style", "Причёска"),
+                            summary = "${hairNames.getOrElse(hairStyle) { hairNames[0] }} · ${hairNames.size}",
+                            collapsed = "hair_style" in collapsedGroups,
+                            onToggle = { toggleGroup("hair_style") }
+                        ) {
                             TileGrid(
-                                count = 5, selected = hairStyle, columns = columns,
+                                count = hairNames.size, selected = hairStyle, columns = columns,
                                 label = { hairNames[it] }, onPick = { hairStyle = it }
                             ) { i -> OptionAvatar(preview, hairStyle = i) }
                         }
                         val outfitTypeIdx = GameRules.OUTFIT_TYPES.indexOf(outfitType).coerceAtLeast(0)
-                        EditorGroup(lang.t("Outfit type", "Тип одежды")) {
+                        EditorGroup(
+                            groupKey = "outfit_type",
+                            header = lang.t("Outfit type", "Тип одежды"),
+                            summary = "${avatarOutfitTypeLabel(outfitType, lang)} · ${GameRules.OUTFIT_TYPES.size}",
+                            collapsed = "outfit_type" in collapsedGroups,
+                            onToggle = { toggleGroup("outfit_type") }
+                        ) {
                             TileGrid(
                                 count = GameRules.OUTFIT_TYPES.size,
                                 selected = outfitTypeIdx,
@@ -304,7 +396,13 @@ fun AvatarEditScreen(
                                 onPick = { outfitType = GameRules.OUTFIT_TYPES[it] }
                             ) { i -> OptionAvatar(preview, outfitType = GameRules.OUTFIT_TYPES[i]) }
                         }
-                        EditorGroup(lang.t("Outfit", "Одежда")) {
+                        EditorGroup(
+                            groupKey = "outfit_color",
+                            header = lang.t("Outfit color", "Цвет одежды"),
+                            summary = GameRules.formatHexColor(outfit),
+                            collapsed = "outfit_color" in collapsedGroups,
+                            onToggle = { toggleGroup("outfit_color") }
+                        ) {
                             ColorRow(
                                 colors = OutfitPalette,
                                 selected = outfit,
@@ -315,29 +413,53 @@ fun AvatarEditScreen(
                     }
 
                     1 -> {
-                        EditorGroup(lang.t("Eyes", "Глаза")) {
+                        EditorGroup(
+                            groupKey = "eyes",
+                            header = lang.t("Eyes", "Глаза"),
+                            summary = "${eyeNames.getOrElse(eyeStyle) { eyeNames[0] }} · ${eyeNames.size}",
+                            collapsed = "eyes" in collapsedGroups,
+                            onToggle = { toggleGroup("eyes") }
+                        ) {
                             TileGrid(
-                                count = 5, selected = eyeStyle, columns = columns,
+                                count = eyeNames.size, selected = eyeStyle, columns = columns,
                                 label = { eyeNames[it] }, onPick = { eyeStyle = it }
                             ) { i -> OptionAvatar(preview, eyeStyle = i) }
                         }
-                        EditorGroup(lang.t("Mouth", "Рот")) {
+                        EditorGroup(
+                            groupKey = "mouth",
+                            header = lang.t("Mouth", "Рот"),
+                            summary = "${mouthNames.getOrElse(mouthStyle) { mouthNames[0] }} · ${mouthNames.size}",
+                            collapsed = "mouth" in collapsedGroups,
+                            onToggle = { toggleGroup("mouth") }
+                        ) {
                             TileGrid(
-                                count = 4, selected = mouthStyle, columns = columns,
+                                count = mouthNames.size, selected = mouthStyle, columns = columns,
                                 label = { mouthNames[it] }, onPick = { mouthStyle = it }
                             ) { i -> OptionAvatar(preview, mouthStyle = i) }
                         }
                     }
 
                     2 -> {
-                        EditorGroup(lang.t("Accessory", "Аксессуар")) {
+                        EditorGroup(
+                            groupKey = "accessory",
+                            header = lang.t("Accessory", "Аксессуар"),
+                            summary = "${accessoryNames.getOrElse(accessory) { accessoryNames[0] }} · ${accessoryNames.size}",
+                            collapsed = "accessory" in collapsedGroups,
+                            onToggle = { toggleGroup("accessory") }
+                        ) {
                             TileGrid(
-                                count = 6, selected = accessory, columns = columns,
+                                count = accessoryNames.size, selected = accessory, columns = columns,
                                 label = { accessoryNames[it] }, onPick = { accessory = it }
                             ) { i -> OptionAvatar(preview, accessory = i) }
                         }
-                        val shapeIdx = GameRules.FRAME_SHAPES.indexOf(frameShape)
-                        EditorGroup(lang.t("Frame shape", "Форма рамки")) {
+                        val shapeIdx = GameRules.FRAME_SHAPES.indexOf(frameShape).coerceAtLeast(0)
+                        EditorGroup(
+                            groupKey = "frame_shape",
+                            header = lang.t("Frame shape", "Форма рамки"),
+                            summary = "${avatarFrameShapeLabel(frameShape, lang)} · ${GameRules.FRAME_SHAPES.size}",
+                            collapsed = "frame_shape" in collapsedGroups,
+                            onToggle = { toggleGroup("frame_shape") }
+                        ) {
                             TileGrid(
                                 count = GameRules.FRAME_SHAPES.size, selected = shapeIdx, columns = columns,
                                 label = { avatarFrameShapeLabel(GameRules.FRAME_SHAPES[it], lang) },
@@ -349,8 +471,14 @@ fun AvatarEditScreen(
                                 )
                             }
                         }
-                        val styleIdx = GameRules.FRAME_STYLES.indexOf(frameStyle)
-                        EditorGroup(lang.t("Frame style", "Стиль рамки")) {
+                        val styleIdx = GameRules.FRAME_STYLES.indexOf(frameStyle).coerceAtLeast(0)
+                        EditorGroup(
+                            groupKey = "frame_style",
+                            header = lang.t("Frame style", "Стиль рамки"),
+                            summary = "${avatarFrameStyleLabel(frameStyle, lang)} · ${GameRules.FRAME_STYLES.size}",
+                            collapsed = "frame_style" in collapsedGroups,
+                            onToggle = { toggleGroup("frame_style") }
+                        ) {
                             TileGrid(
                                 count = GameRules.FRAME_STYLES.size, selected = styleIdx, columns = columns,
                                 label = { avatarFrameStyleLabel(GameRules.FRAME_STYLES[it], lang) },
@@ -362,8 +490,14 @@ fun AvatarEditScreen(
                                 )
                             }
                         }
-                        val glowIdx = GameRules.GLOW_COLORS.indexOf(glowColor)
-                        EditorGroup(lang.t("Glow color", "Цвет свечения")) {
+                        val glowIdx = GameRules.GLOW_COLORS.indexOf(glowColor).coerceAtLeast(0)
+                        EditorGroup(
+                            groupKey = "glow_color",
+                            header = lang.t("Glow color", "Цвет свечения"),
+                            summary = "${avatarGlowLabel(glowColor, lang)} · ${GameRules.GLOW_COLORS.size}",
+                            collapsed = "glow_color" in collapsedGroups,
+                            onToggle = { toggleGroup("glow_color") }
+                        ) {
                             TileGrid(
                                 count = GameRules.GLOW_COLORS.size, selected = glowIdx, columns = columns,
                                 label = { avatarGlowLabel(GameRules.GLOW_COLORS[it], lang) },
@@ -379,7 +513,13 @@ fun AvatarEditScreen(
                     }
 
                     else -> {
-                        EditorGroup(lang.t("Title", "Титул")) {
+                        EditorGroup(
+                            groupKey = "titles",
+                            header = lang.t("Title", "Титул"),
+                            summary = "${avatarTitleLabel(titleId, lang)} · ${GameRules.AVATAR_TITLES.size}",
+                            collapsed = "titles" in collapsedGroups,
+                            onToggle = { toggleGroup("titles") }
+                        ) {
                             // Прогресс — только для ближайшего закрытого титула (правила открытия не меняются)
                             val nearestLocked = GameRules.AVATAR_TITLES.firstOrNull {
                                 !GameRules.avatarTitleUnlocked(it, level, rebirths)
@@ -506,17 +646,77 @@ private fun EditorTabs(selected: Int, onSelect: (Int) -> Unit) {
     }
 }
 
-/** Группа параметров: заголовок, 12dp и контент; между группами 24dp. */
+/** Сворачиваемая группа параметров с заголовком, сводкой выбора/счётчиком и шевроном. */
 @Composable
-private fun EditorGroup(header: String, content: @Composable ColumnScope.() -> Unit) {
+private fun EditorGroup(
+    groupKey: String,
+    header: String,
+    summary: String,
+    collapsed: Boolean,
+    onToggle: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit
+) {
     val colors = LocalAppColors.current
+    val chevronColor = colors.textSecondary
+    val rotation by animateFloatAsState(
+        targetValue = if (collapsed) -90f else 0f,
+        label = "avatar_chevron_$groupKey"
+    )
     Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
-        Text(
-            header,
-            style = MaterialTheme.typography.labelLarge,
-            color = colors.textSecondary
-        )
-        content()
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 44.dp)
+                .clip(AppShapes.small)
+                .background(colors.surface)
+                .clickable(onClick = onToggle)
+                .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)
+        ) {
+            Text(
+                header,
+                style = MaterialTheme.typography.titleSmall,
+                color = colors.onSurface,
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (summary.isNotEmpty()) {
+                Text(
+                    summary,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Canvas(modifier = Modifier.size(16.dp)) {
+                val w = size.width
+                val h = size.height
+                rotate(degrees = rotation) {
+                    val path = Path().apply {
+                        moveTo(w * 0.22f, h * 0.36f)
+                        lineTo(w * 0.50f, h * 0.66f)
+                        lineTo(w * 0.78f, h * 0.36f)
+                    }
+                    drawPath(
+                        path = path,
+                        color = chevronColor,
+                        style = Stroke(
+                            width = 2.dp.toPx(),
+                            cap = StrokeCap.Round,
+                            join = StrokeJoin.Round
+                        )
+                    )
+                }
+            }
+        }
+        AnimatedVisibility(visible = !collapsed) {
+            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
+                content()
+            }
+        }
     }
 }
 

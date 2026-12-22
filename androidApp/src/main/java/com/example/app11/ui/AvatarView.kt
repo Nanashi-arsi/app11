@@ -104,8 +104,11 @@ fun AvatarView(
             // Для капсулы слегка масштабируем фигуру, чтобы голова и плечи помещались целиком
             val contentScale = if (frameShape == "capsule") 0.80f else 0.94f
             canvasScale(scale = contentScale, pivot = Offset(cx, cy)) {
+                // Нормализация неизвестных индексов для совместимости со старыми данными
+                val safeHairStyle = if (hairStyle in 0..9) hairStyle else 0
+                val safeAccessory = if (accessory in 0..7) accessory else 0
                 // Пропорции лица, шеи и плеч явно различаются для male / female
-                val wearingCap = accessory == 3
+                val wearingHeadwear = safeAccessory == 3 || safeAccessory == 7
                 val headY = h * 0.405f
                 val headRx = if (isFemale) w * 0.156f else w * 0.178f
                 val headRy = if (isFemale) h * 0.174f else h * 0.168f
@@ -122,35 +125,36 @@ fun AvatarView(
                 val neckW = if (isFemale) w * 0.092f else w * 0.126f
                 val earOffsetX = headRx + w * 0.002f
                 val earR = if (isFemale) w * 0.030f else w * 0.036f
+                val hairDark = blend(hair, Color.Black, 0.20f)
 
-                // Слой 1: волосы сзади (зависят от причёски, пола и наличия кепки)
-                when (hairStyle) {
+                // Слой 1: волосы сзади (зависят от причёски, пола и наличия головного убора)
+                when (safeHairStyle) {
                     1 -> {
                         val backW = if (isFemale) w * 0.46f else w * 0.44f
-                        val backTop = if (wearingCap) hairTopCenterY + h * 0.005f else headY - headRy * 1.1f
-                        val backH = if (wearingCap) (headY + h * 0.31f - backTop) else h * 0.54f
+                        val backTop = if (wearingHeadwear) hairTopCenterY + h * 0.005f else headY - headRy * 1.1f
+                        val backH = if (wearingHeadwear) (headY + h * 0.31f - backTop) else h * 0.54f
                         drawRoundRect(
                             color = hair,
                             topLeft = Offset(cx - backW / 2f, backTop),
                             size = Size(backW, backH),
-                            cornerRadius = CornerRadius(if (wearingCap) w * 0.08f else w * 0.19f)
+                            cornerRadius = CornerRadius(if (wearingHeadwear) w * 0.08f else w * 0.19f)
                         )
                     }
                     2 -> {
                         val backW = if (isFemale) w * 0.44f else w * 0.43f
-                        val backTop = if (wearingCap) hairTopCenterY + h * 0.005f else headY - headRy * 1.05f
-                        val backH = if (wearingCap) (headY + h * 0.16f - backTop) else h * 0.37f
+                        val backTop = if (wearingHeadwear) hairTopCenterY + h * 0.005f else headY - headRy * 1.05f
+                        val backH = if (wearingHeadwear) (headY + h * 0.16f - backTop) else h * 0.37f
                         drawRoundRect(
                             color = hair,
                             topLeft = Offset(cx - backW / 2f, backTop),
                             size = Size(backW, backH),
-                            cornerRadius = CornerRadius(if (wearingCap) w * 0.08f else w * 0.16f)
+                            cornerRadius = CornerRadius(if (wearingHeadwear) w * 0.08f else w * 0.16f)
                         )
                     }
                     3 -> {
-                        // Кудри по контуру затылка и висков (под кепкой скрываем верхние)
+                        // Кудри по контуру затылка и висков (под головным убором скрываем верхние)
                         val r = w * 0.068f
-                        val curlAngles = if (wearingCap) listOf(15f, 165f)
+                        val curlAngles = if (wearingHeadwear) listOf(15f, 165f)
                         else listOf(-165f, -135f, -105f, -75f, -45f, -15f, 15f, 165f)
                         curlAngles.forEach { deg ->
                             val rad = Math.toRadians(deg.toDouble())
@@ -164,15 +168,88 @@ fun AvatarView(
                             )
                         }
                     }
+                    5 -> {
+                        // Хвост: боковой поток волос сзади и резинка (виден даже под кепкой/шляпой)
+                        val tailDir = if (isFemale) 1f else 1f
+                        val tieX = cx + tailDir * headRx * 0.92f
+                        val tieY = if (wearingHeadwear) headY + h * 0.03f else hairTopCenterY + h * 0.01f
+                        val tailPath = Path().apply {
+                            moveTo(tieX, tieY)
+                            quadraticTo(
+                                cx + headRx * 1.72f, tieY + h * 0.04f,
+                                cx + headRx * 1.48f, headY + h * 0.25f
+                            )
+                            quadraticTo(
+                                cx + headRx * 1.12f, headY + h * 0.27f,
+                                cx + headRx * 0.98f, headY + h * 0.16f
+                            )
+                            quadraticTo(
+                                cx + headRx * 1.18f, tieY + h * 0.06f,
+                                tieX - w * 0.015f, tieY + h * 0.015f
+                            )
+                            close()
+                        }
+                        drawPath(tailPath, hair)
+                        drawCircle(color = accent, radius = w * 0.026f, center = Offset(tieX, tieY + h * 0.006f))
+                    }
+                    6 -> {
+                        // Пучок: высокий круглый пучок на макушке с резинкой (прячем верх под головным убором)
+                        if (!wearingHeadwear) {
+                            val bunY = hairTopCenterY - capR * 0.92f
+                            val bunR = if (isFemale) w * 0.095f else w * 0.082f
+                            drawCircle(color = hair, radius = bunR, center = Offset(cx, bunY))
+                            drawCircle(
+                                color = hairDark.copy(alpha = 0.28f),
+                                radius = bunR * 0.72f,
+                                center = Offset(cx, bunY),
+                                style = Stroke(width = w * 0.011f)
+                            )
+                            drawRoundRect(
+                                color = accent,
+                                topLeft = Offset(cx - bunR * 0.70f, bunY + bunR * 0.58f),
+                                size = Size(bunR * 1.40f, h * 0.024f),
+                                cornerRadius = CornerRadius(w * 0.014f)
+                            )
+                        }
+                    }
+                    7 -> {
+                        // Волны: мягкие волнистые пряди до плеч с обеих сторон
+                        val waveTop = if (wearingHeadwear) hairTopCenterY + h * 0.008f else headY - headRy * 1.05f
+                        val waveBottom = headY + h * 0.34f
+                        val backW = if (isFemale) w * 0.45f else w * 0.43f
+                        drawRoundRect(
+                            color = hair,
+                            topLeft = Offset(cx - backW / 2f, waveTop),
+                            size = Size(backW, waveBottom - waveTop),
+                            cornerRadius = CornerRadius(w * 0.14f)
+                        )
+                        val scallopR = w * 0.056f
+                        listOf(0.06f, 0.16f, 0.26f).forEachIndexed { idx, dy ->
+                            val rx = if (idx % 2 == 0) w * 0.225f else w * 0.205f
+                            drawCircle(color = hair, radius = scallopR, center = Offset(cx - rx, headY + h * dy))
+                            drawCircle(color = hair, radius = scallopR, center = Offset(cx + rx, headY + h * dy))
+                        }
+                    }
+                    8 -> {
+                        // Пикси: компактный затылок и мягко очерченный силуэт
+                        if (!wearingHeadwear) {
+                            drawRoundRect(
+                                color = hair,
+                                topLeft = Offset(cx - headRx * 1.12f, headY - headRy * 0.96f),
+                                size = Size(headRx * 2.24f, h * 0.22f),
+                                cornerRadius = CornerRadius(w * 0.12f)
+                            )
+                        }
+                    }
                     0 -> if (isFemale) {
                         // Мягкий объём короткой женской стрижки за ушами
-                        val shortTop = if (wearingCap) hairTopCenterY + h * 0.008f else headY - headRy * 0.95f
-                        val shortH = if (wearingCap) (headY + h * 0.105f - shortTop) else h * 0.27f
+                        val shortTop = if (wearingHeadwear) hairTopCenterY + h * 0.008f else headY - headRy * 0.95f
+                        val shortH = if (wearingHeadwear) (headY + h * 0.105f - shortTop) else h * 0.27f
                         drawRoundRect(
                             color = hair,
                             topLeft = Offset(cx - w * 0.205f, shortTop),
                             size = Size(w * 0.41f, shortH),
-                            cornerRadius = CornerRadius(if (wearingCap) w * 0.08f else w * 0.16f)
+                            cornerRadius = CornerRadius(if (wearingHeadwear) w * 0.08f else w * 0.16f)
                         )
                     }
                 }
@@ -349,6 +426,219 @@ fun AvatarView(
                             )
                         }
                     }
+                    "jacket" -> {
+                        val jkW = shoulderW + w * 0.036f
+                        // Внешний корпус куртки
+                        drawRoundRect(
+                            color = outfit,
+                            topLeft = Offset(cx - jkW / 2f, shoulderTop - h * 0.004f),
+                            size = Size(jkW, h * 0.39f),
+                            cornerRadius = CornerRadius(shoulderRadius * 0.92f)
+                        )
+                        // Стоячий воротник
+                        drawRoundRect(
+                            color = outfitDark,
+                            topLeft = Offset(cx - neckW * 1.15f, shoulderTop - h * 0.028f),
+                            size = Size(neckW * 2.30f, h * 0.082f),
+                            cornerRadius = CornerRadius(w * 0.04f)
+                        )
+                        // Внутренняя футболка в разрезе молнии
+                        val innerW = neckW * 0.98f
+                        drawRoundRect(
+                            color = Color(0xFFE9EDF3),
+                            topLeft = Offset(cx - innerW / 2f, shoulderTop + h * 0.01f),
+                            size = Size(innerW, h * 0.37f),
+                            cornerRadius = CornerRadius(w * 0.02f)
+                        )
+                        // Вырез шеи
+                        drawOval(
+                            color = skin,
+                            topLeft = Offset(cx - neckW * 0.62f, shoulderTop - h * 0.02f),
+                            size = Size(neckW * 1.24f, h * 0.066f)
+                        )
+                        // Молнии по краям борта и нагрудный карман
+                        val zipStroke = (w * 0.010f).coerceAtLeast(1.2f)
+                        drawLine(
+                            color = outfitLight,
+                            start = Offset(cx - innerW / 2f, shoulderTop + h * 0.045f),
+                            end = Offset(cx - innerW / 2f, shoulderTop + h * 0.36f),
+                            strokeWidth = zipStroke
+                        )
+                        drawLine(
+                            color = outfitLight,
+                            start = Offset(cx + innerW / 2f, shoulderTop + h * 0.045f),
+                            end = Offset(cx + innerW / 2f, shoulderTop + h * 0.36f),
+                            strokeWidth = zipStroke
+                        )
+                        drawLine(
+                            color = outfitDark,
+                            start = Offset(cx + jkW * 0.16f, shoulderTop + h * 0.145f),
+                            end = Offset(cx + jkW * 0.30f, shoulderTop + h * 0.145f),
+                            strokeWidth = zipStroke,
+                            cap = StrokeCap.Round
+                        )
+                    }
+                    "suit" -> {
+                        val suitW = shoulderW + w * 0.024f
+                        drawRoundRect(
+                            color = outfit,
+                            topLeft = Offset(cx - suitW / 2f, shoulderTop),
+                            size = Size(suitW, h * 0.39f),
+                            cornerRadius = CornerRadius(shoulderRadius * 0.72f)
+                        )
+                        // Белая рубашка V-клином
+                        val vW = if (isFemale) w * 0.16f else w * 0.14f
+                        val shirtPath = Path().apply {
+                            moveTo(cx - vW / 2f, shoulderTop - h * 0.01f)
+                            lineTo(cx + vW / 2f, shoulderTop - h * 0.01f)
+                            lineTo(cx, shoulderTop + h * 0.25f)
+                            close()
+                        }
+                        drawPath(shirtPath, Color(0xFFF3F5F8))
+                        // Острые лацканы пиджака
+                        val lapelL = Path().apply {
+                            moveTo(cx - vW * 0.50f, shoulderTop - h * 0.008f)
+                            lineTo(cx - vW * 1.02f, shoulderTop + h * 0.095f)
+                            lineTo(cx - vW * 0.56f, shoulderTop + h * 0.145f)
+                            lineTo(cx, shoulderTop + h * 0.25f)
+                            close()
+                        }
+                        val lapelR = Path().apply {
+                            moveTo(cx + vW * 0.50f, shoulderTop - h * 0.008f)
+                            lineTo(cx + vW * 1.02f, shoulderTop + h * 0.095f)
+                            lineTo(cx + vW * 0.56f, shoulderTop + h * 0.145f)
+                            lineTo(cx, shoulderTop + h * 0.25f)
+                            close()
+                        }
+                        drawPath(lapelL, outfitDark)
+                        drawPath(lapelR, outfitDark)
+                        // Галстук (для мужского силуэта) или брошь/платок
+                        if (!isFemale) {
+                            val tiePath = Path().apply {
+                                moveTo(cx - w * 0.016f, shoulderTop + h * 0.032f)
+                                lineTo(cx + w * 0.016f, shoulderTop + h * 0.032f)
+                                lineTo(cx + w * 0.024f, shoulderTop + h * 0.19f)
+                                lineTo(cx, shoulderTop + h * 0.225f)
+                                lineTo(cx - w * 0.024f, shoulderTop + h * 0.19f)
+                                close()
+                            }
+                            drawPath(tiePath, accent)
+                        }
+                        // Нагрудный платок
+                        drawRect(
+                            color = Color(0xFFF3F5F8),
+                            topLeft = Offset(cx + suitW * 0.17f, shoulderTop + h * 0.155f),
+                            size = Size(w * 0.055f, h * 0.020f)
+                        )
+                        // Вырез шеи
+                        drawOval(
+                            color = skin,
+                            topLeft = Offset(cx - vW * 0.36f, shoulderTop - h * 0.02f),
+                            size = Size(vW * 0.72f, h * 0.055f)
+                        )
+                    }
+                    "dress" -> {
+                        // Открытые плечи (кожа) + элегантный лиф и расклешённая юбка
+                        drawRoundRect(
+                            color = skin,
+                            topLeft = Offset(cx - shoulderW / 2f, shoulderTop),
+                            size = Size(shoulderW, h * 0.20f),
+                            cornerRadius = CornerRadius(shoulderRadius)
+                        )
+                        val waistW = shoulderW * 0.62f
+                        val skirtW = shoulderW * 0.96f
+                        val bodicePath = Path().apply {
+                            moveTo(cx - shoulderW * 0.36f, shoulderTop + h * 0.03f)
+                            lineTo(cx + shoulderW * 0.36f, shoulderTop + h * 0.03f)
+                            lineTo(cx + waistW / 2f, shoulderTop + h * 0.20f)
+                            lineTo(cx + skirtW / 2f, shoulderTop + h * 0.39f)
+                            lineTo(cx - skirtW / 2f, shoulderTop + h * 0.39f)
+                            lineTo(cx - waistW / 2f, shoulderTop + h * 0.20f)
+                            close()
+                        }
+                        drawPath(bodicePath, outfit)
+                        // Тонкие бретели
+                        val strapW = w * 0.028f
+                        drawRoundRect(
+                            color = outfit,
+                            topLeft = Offset(cx - shoulderW * 0.31f, shoulderTop - h * 0.004f),
+                            size = Size(strapW, h * 0.075f),
+                            cornerRadius = CornerRadius(strapW * 0.5f)
+                        )
+                        drawRoundRect(
+                            color = outfit,
+                            topLeft = Offset(cx + shoulderW * 0.31f - strapW, shoulderTop - h * 0.004f),
+                            size = Size(strapW, h * 0.075f),
+                            cornerRadius = CornerRadius(strapW * 0.5f)
+                        )
+                        // Вырез и поясок на талии
+                        drawOval(
+                            color = skin,
+                            topLeft = Offset(cx - waistW * 0.42f, shoulderTop - h * 0.01f),
+                            size = Size(waistW * 0.84f, h * 0.095f)
+                        )
+                        drawRoundRect(
+                            color = outfitDark,
+                            topLeft = Offset(cx - waistW / 2f, shoulderTop + h * 0.19f),
+                            size = Size(waistW, h * 0.028f),
+                            cornerRadius = CornerRadius(w * 0.012f)
+                        )
+                    }
+                    "sport" -> {
+                        // Спортивная джерси с контрастными рукавами реглан и полосами
+                        drawRoundRect(
+                            color = outfit,
+                            topLeft = Offset(cx - shoulderW / 2f, shoulderTop),
+                            size = Size(shoulderW, h * 0.38f),
+                            cornerRadius = CornerRadius(shoulderRadius * 0.9f)
+                        )
+                        // Контрастные плечевые вставки реглан
+                        val leftPanel = Path().apply {
+                            moveTo(cx - shoulderW * 0.50f, shoulderTop + h * 0.03f)
+                            lineTo(cx - shoulderW * 0.19f, shoulderTop)
+                            lineTo(cx - shoulderW * 0.30f, shoulderTop + h * 0.38f)
+                            lineTo(cx - shoulderW * 0.50f, shoulderTop + h * 0.38f)
+                            close()
+                        }
+                        val rightPanel = Path().apply {
+                            moveTo(cx + shoulderW * 0.50f, shoulderTop + h * 0.03f)
+                            lineTo(cx + shoulderW * 0.19f, shoulderTop)
+                            lineTo(cx + shoulderW * 0.30f, shoulderTop + h * 0.38f)
+                            lineTo(cx + shoulderW * 0.50f, shoulderTop + h * 0.38f)
+                            close()
+                        }
+                        drawPath(leftPanel, outfitDark)
+                        drawPath(rightPanel, outfitDark)
+                        // Спортивные полосы на груди
+                        drawLine(
+                            color = stringColor.copy(alpha = 0.72f),
+                            start = Offset(cx - shoulderW * 0.24f, shoulderTop + h * 0.14f),
+                            end = Offset(cx + shoulderW * 0.24f, shoulderTop + h * 0.14f),
+                            strokeWidth = (w * 0.016f).coerceAtLeast(1.4f),
+                            cap = StrokeCap.Round
+                        )
+                        drawLine(
+                            color = stringColor.copy(alpha = 0.48f),
+                            start = Offset(cx - shoulderW * 0.22f, shoulderTop + h * 0.185f),
+                            end = Offset(cx + shoulderW * 0.22f, shoulderTop + h * 0.185f),
+                            strokeWidth = (w * 0.010f).coerceAtLeast(1f),
+                            cap = StrokeCap.Round
+                        )
+                        // V-образный спортивный ворот
+                        val vW = if (isFemale) w * 0.14f else w * 0.13f
+                        val sportV = Path().apply {
+                            moveTo(cx - vW / 2f, shoulderTop - h * 0.012f)
+                            lineTo(cx + vW / 2f, shoulderTop - h * 0.012f)
+                            lineTo(cx, shoulderTop + h * 0.068f)
+                            close()
+                        }
+                        drawPath(sportV, skin)
+                        drawPath(
+                            sportV,
+                            color = stringColor,
+                            style = Stroke(width = (w * 0.012f).coerceAtLeast(1.2f))
+                        )
+                    }
                     else -> {
                         // Футболка: ровные плечи, классический вырез и швы рукавов
                         drawRoundRect(
@@ -423,11 +713,11 @@ fun AvatarView(
                     )
                 }
 
-                // Слой 4: волосы сверху (под кепкой верх скрыт, остаются только пряди ниже козырька)
-                if (wearingCap) {
-                    if (hairStyle == 1 || hairStyle == 2) {
+                // Слой 4: волосы сверху (под головным убором верх скрыт, остаются только пряди ниже козырька/полей)
+                if (wearingHeadwear) {
+                    if (safeHairStyle == 1 || safeHairStyle == 2 || safeHairStyle == 7) {
                         val sideTop = hairTopCenterY + h * 0.014f
-                        val sideH = if (hairStyle == 1) h * 0.315f else h * 0.195f
+                        val sideH = if (safeHairStyle == 2) h * 0.195f else h * 0.315f
                         val sideW = w * 0.052f
                         drawRoundRect(
                             color = hair,
@@ -442,7 +732,7 @@ fun AvatarView(
                             cornerRadius = CornerRadius(w * 0.026f)
                         )
                     }
-                } else when (hairStyle) {
+                } else when (safeHairStyle) {
                     4 -> {
                         // Короткая стрижка «ёжик»
                         drawArc(
@@ -477,6 +767,114 @@ fun AvatarView(
                             )
                         }
                     }
+                    5, 6 -> {
+                        // Гладкая зачёсанная основа для хвоста / пучка
+                        drawArc(
+                            color = hair, startAngle = 180f, sweepAngle = 180f, useCenter = true,
+                            topLeft = Offset(cx - capR * 0.98f, hairTopCenterY - capR * 0.94f),
+                            size = Size(capR * 1.96f, capR * 1.88f)
+                        )
+                        val shineStroke = (w * 0.011f).coerceAtLeast(1.1f)
+                        drawArc(
+                            color = hairDark.copy(alpha = 0.25f),
+                            startAngle = 210f, sweepAngle = 120f, useCenter = false,
+                            topLeft = Offset(cx - capR * 0.72f, hairTopCenterY - capR * 0.68f),
+                            size = Size(capR * 1.44f, capR * 1.24f),
+                            style = Stroke(width = shineStroke, cap = StrokeCap.Round)
+                        )
+                        // Тонкая боковая прядь у висков
+                        val sideW = w * 0.032f
+                        drawRoundRect(
+                            color = hair,
+                            topLeft = Offset(cx - headRx - sideW * 0.3f, hairTopCenterY - h * 0.01f),
+                            size = Size(sideW, h * 0.11f),
+                            cornerRadius = CornerRadius(w * 0.02f)
+                        )
+                        drawRoundRect(
+                            color = hair,
+                            topLeft = Offset(cx + headRx - sideW * 0.7f, hairTopCenterY - h * 0.01f),
+                            size = Size(sideW, h * 0.11f),
+                            cornerRadius = CornerRadius(w * 0.02f)
+                        )
+                    }
+                    7 -> {
+                        // Волны сверху: мягкий объём и боковые пряди-волны
+                        drawArc(
+                            color = hair, startAngle = 180f, sweepAngle = 180f, useCenter = true,
+                            topLeft = Offset(cx - capR * 1.02f, hairTopCenterY - capR * 0.96f),
+                            size = Size(capR * 2.04f, capR * 1.94f)
+                        )
+                        // Центральный мягкий пробор
+                        drawLine(
+                            color = hairDark.copy(alpha = 0.30f),
+                            start = Offset(cx, hairTopCenterY - capR * 0.85f),
+                            end = Offset(cx, hairTopCenterY - h * 0.01f),
+                            strokeWidth = (w * 0.010f).coerceAtLeast(1f),
+                            cap = StrokeCap.Round
+                        )
+                        listOf(-1f, 1f).forEach { dir ->
+                            val waveSide = Path().apply {
+                                val x0 = cx + dir * headRx * 0.94f
+                                moveTo(x0, hairTopCenterY - h * 0.01f)
+                                quadraticTo(x0 + dir * w * 0.05f, headY + h * 0.06f, x0 + dir * w * 0.015f, headY + h * 0.14f)
+                                quadraticTo(x0 + dir * w * 0.06f, headY + h * 0.22f, x0 + dir * w * 0.015f, headY + h * 0.31f)
+                                lineTo(x0 - dir * w * 0.032f, headY + h * 0.31f)
+                                lineTo(x0 - dir * w * 0.022f, hairTopCenterY - h * 0.01f)
+                                close()
+                            }
+                            drawPath(waveSide, hair)
+                        }
+                    }
+                    8 -> {
+                        // Пикси: компактная асимметричная стрижка с перьевой чёлкой набок
+                        drawArc(
+                            color = hair, startAngle = 180f, sweepAngle = 180f, useCenter = true,
+                            topLeft = Offset(cx - capR * 0.98f, hairTopCenterY - capR * 0.96f),
+                            size = Size(capR * 1.96f, capR * 1.88f)
+                        )
+                        val pixieFringe = Path().apply {
+                            moveTo(cx - headRx * 0.95f, hairTopCenterY - h * 0.05f)
+                            quadraticTo(cx - headRx * 0.25f, hairTopCenterY + h * 0.035f, cx + headRx * 0.85f, hairTopCenterY - h * 0.012f)
+                            lineTo(cx + headRx * 0.96f, hairTopCenterY - h * 0.08f)
+                            lineTo(cx - headRx * 0.95f, hairTopCenterY - h * 0.09f)
+                            close()
+                        }
+                        drawPath(pixieFringe, hair)
+                        // Короткая остроконечная прядь сбоку
+                        val spikeL = Path().apply {
+                            moveTo(cx - headRx * 1.02f, hairTopCenterY - h * 0.02f)
+                            lineTo(cx - headRx * 1.18f, hairTopCenterY + h * 0.08f)
+                            lineTo(cx - headRx * 0.88f, hairTopCenterY + h * 0.09f)
+                            close()
+                        }
+                        drawPath(spikeL, hair)
+                    }
+                    9 -> {
+                        // Ирокез: бритые виски и высокий выразительный гребень по центру
+                        drawArc(
+                            color = hair.copy(alpha = 0.28f), startAngle = 180f, sweepAngle = 180f, useCenter = true,
+                            topLeft = Offset(cx - capR * 0.94f, hairTopCenterY - capR * 0.88f),
+                            size = Size(capR * 1.88f, capR * 1.76f)
+                        )
+                        val crestPath = Path().apply {
+                            moveTo(cx - w * 0.072f, hairTopCenterY - h * 0.02f)
+                            lineTo(cx - w * 0.068f, hairTopCenterY - capR * 1.18f)
+                            lineTo(cx - w * 0.022f, hairTopCenterY - capR * 0.98f)
+                            lineTo(cx + w * 0.004f, hairTopCenterY - capR * 1.32f)
+                            lineTo(cx + w * 0.036f, hairTopCenterY - capR * 1.02f)
+                            lineTo(cx + w * 0.072f, hairTopCenterY - capR * 1.16f)
+                            lineTo(cx + w * 0.068f, hairTopCenterY - h * 0.02f)
+                            close()
+                        }
+                        drawPath(crestPath, hair)
+                        drawLine(
+                            color = hairDark.copy(alpha = 0.30f),
+                            start = Offset(cx, hairTopCenterY - capR * 1.24f),
+                            end = Offset(cx, hairTopCenterY - h * 0.02f),
+                            strokeWidth = (w * 0.010f).coerceAtLeast(1f),
+                            cap = StrokeCap.Round
+                        )
+                    }
                     else -> {
                         drawArc(
                             color = hair, startAngle = 180f, sweepAngle = 180f, useCenter = true,
@@ -486,7 +884,7 @@ fun AvatarView(
                         // Аккуратная чёлка строго выше бровей (не пересекает глаза)
                         val fringeH = h * 0.036f
                         val fringeTop = hairTopCenterY - fringeH * 0.45f
-                        if (isFemale && hairStyle == 0) {
+                        if (isFemale && safeHairStyle == 0) {
                             // Боковой пробор с мягким уклоном для короткой женской стрижки
                             drawRoundRect(
                                 color = hair,
@@ -504,8 +902,8 @@ fun AvatarView(
                         }
 
                         // Боковые пряди: строго снаружи глаз и бровей
-                        if (hairStyle == 1 || hairStyle == 2) {
-                            val sideH = if (hairStyle == 1) h * 0.34f else h * 0.22f
+                        if (safeHairStyle == 1 || safeHairStyle == 2) {
+                            val sideH = if (safeHairStyle == 1) h * 0.34f else h * 0.22f
                             val sideW = w * 0.052f
                             drawRoundRect(
                                 color = hair,
@@ -631,7 +1029,7 @@ fun AvatarView(
                 }
 
                 // Слой 8: аксессуар
-                when (accessory) {
+                when (safeAccessory) {
                     1 -> {
                         val r = w * 0.042f
                         drawCircle(color = ink, radius = r, center = Offset(cx - eyeDx, eyeY), style = Stroke(width = w * 0.010f))
@@ -697,6 +1095,74 @@ fun AvatarView(
                             color = maskColor, start = Offset(cx + w * 0.125f, mouthY - h * 0.018f),
                             end = Offset(cx + earOffsetX, mouthY - h * 0.052f),
                             strokeWidth = w * 0.011f, cap = StrokeCap.Round
+                        )
+                    }
+                    6 -> {
+                        // Шарф: мягкий виток вокруг шеи и спадающий конец с бахромой
+                        val scarfColor = Color(0xFFD96459)
+                        val scarfShade = Color(0xFFAE463D)
+                        val wrapW = maxOf(neckW * 2.15f, shoulderW * 0.50f)
+                        val wrapY = shoulderTop - h * 0.032f
+                        // Свисающий хвост шарфа справа
+                        drawRoundRect(
+                            color = scarfShade,
+                            topLeft = Offset(cx + w * 0.035f, wrapY + h * 0.04f),
+                            size = Size(w * 0.072f, h * 0.20f),
+                            cornerRadius = CornerRadius(w * 0.022f)
+                        )
+                        // Короткая бахрома на конце шарфа
+                        val fringeStroke = (w * 0.008f).coerceAtLeast(1f)
+                        listOf(0.046f, 0.062f, 0.078f, 0.094f).forEach { fx ->
+                            drawLine(
+                                color = Color(0xFFF3D5C1),
+                                start = Offset(cx + w * fx, wrapY + h * 0.232f),
+                                end = Offset(cx + w * fx, wrapY + h * 0.262f),
+                                strokeWidth = fringeStroke,
+                                cap = StrokeCap.Round
+                            )
+                        }
+                        // Основной ворот шарфа
+                        drawRoundRect(
+                            color = scarfColor,
+                            topLeft = Offset(cx - wrapW / 2f, wrapY),
+                            size = Size(wrapW, h * 0.088f),
+                            cornerRadius = CornerRadius(w * 0.045f)
+                        )
+                        // Текстурный шов по центру витка
+                        drawLine(
+                            color = scarfShade.copy(alpha = 0.45f),
+                            start = Offset(cx - wrapW * 0.36f, wrapY + h * 0.044f),
+                            end = Offset(cx + wrapW * 0.36f, wrapY + h * 0.044f),
+                            strokeWidth = (w * 0.009f).coerceAtLeast(1f),
+                            cap = StrokeCap.Round
+                        )
+                    }
+                    7 -> {
+                        // Шляпа: купол, широкие поля и контрастная лента
+                        val hatColor = Color(0xFF3A3542)
+                        val ribbonColor = gold
+                        val crownW = maxOf(headRx * 2.10f, capR * 1.92f)
+                        val crownH = h * 0.165f
+                        val brimY = hairTopCenterY - h * 0.005f
+                        // Поля шляпы
+                        drawOval(
+                            color = hatColor,
+                            topLeft = Offset(cx - crownW * 0.80f, brimY - h * 0.018f),
+                            size = Size(crownW * 1.60f, h * 0.068f)
+                        )
+                        // Тулья (купол)
+                        drawRoundRect(
+                            color = hatColor,
+                            topLeft = Offset(cx - crownW / 2f, brimY - crownH + h * 0.012f),
+                            size = Size(crownW, crownH),
+                            cornerRadius = CornerRadius(w * 0.075f)
+                        )
+                        // Лента на шляпе
+                        drawRoundRect(
+                            color = ribbonColor,
+                            topLeft = Offset(cx - crownW * 0.50f, brimY - h * 0.036f),
+                            size = Size(crownW * 1.00f, h * 0.028f),
+                            cornerRadius = CornerRadius(w * 0.010f)
                         )
                     }
                 }

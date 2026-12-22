@@ -273,7 +273,10 @@ object GameRules {
         STAR_COLOR_HEX[normalizeStarColor(id)] ?: STAR_COLOR_HEX.getValue(STAR_COLOR_DEFAULT)
 
     // Тип одежды аватара и произвольные цвета волос/одежды
-    val OUTFIT_TYPES = listOf("tshirt", "hoodie", "tank", "shirt", "sweater")
+    val OUTFIT_TYPES = listOf(
+        "tshirt", "hoodie", "tank", "shirt", "sweater",
+        "jacket", "suit", "dress", "sport"
+    )
     const val OUTFIT_TYPE_DEFAULT = "tshirt"
     const val HAIR_COLOR_DEFAULT = 0xFF6B4423L
     const val OUTFIT_COLOR_DEFAULT = 0xFF3B6EA5L
