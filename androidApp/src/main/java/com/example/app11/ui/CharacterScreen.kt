@@ -1,6 +1,9 @@
 package com.example.app11.ui
 
+import android.content.Context
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,8 +20,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
@@ -103,7 +114,9 @@ fun ConfirmDialog(title: String, text: String, onYes: () -> Unit, onNo: () -> Un
 @Composable
 fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
     val lang = LocalLang.current
+    val ctx = LocalContext.current
     val p = state.progress
+    var collapsedTypes by remember(ctx) { mutableStateOf(TaskGroupPrefs.loadCollapsed(ctx)) }
     var showAvatarDialog by remember { mutableStateOf(false) }
     var showCalendar by remember { mutableStateOf(false) }
     var editingTask by remember { mutableStateOf<DailyTask?>(null) }
@@ -354,14 +367,35 @@ fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
                     )
                 }
             }
-            appearItems(state.todayTasks, key = { it.id }) { task ->
-                DailyCard(
-                    task = task,
-                    xp = vm.displayXp(task),                    // с учётом всех баффов и серии
-                    onComplete = { vm.completeDaily(task) },
-                    onEdit = { editingTask = task },
-                    onDelete = { vm.deleteDaily(task) }
-                )
+            // Группировка по сложности (пустые группы скрыты; состояние свёрнутости хранится локально).
+            TaskType.entries.forEach { type ->
+                val groupTasks = state.todayTasks.filter { it.type == type }
+                if (groupTasks.isNotEmpty()) {
+                    val isCollapsed = type in collapsedTypes
+                    item(key = "group_${type.name}") {
+                        DifficultyGroupHeader(
+                            type = type,
+                            count = groupTasks.size,
+                            collapsed = isCollapsed,
+                            onToggle = {
+                                val next = if (isCollapsed) collapsedTypes - type else collapsedTypes + type
+                                collapsedTypes = next
+                                TaskGroupPrefs.setCollapsed(ctx, type, !isCollapsed)
+                            }
+                        )
+                    }
+                    if (!isCollapsed) {
+                        appearItems(groupTasks, key = { it.id }) { task ->
+                            DailyCard(
+                                task = task,
+                                xp = vm.displayXp(task),                    // с учётом всех баффов и серии
+                                onComplete = { vm.completeDaily(task) },
+                                onEdit = { editingTask = task },
+                                onDelete = { vm.deleteDaily(task) }
+                            )
+                        }
+                    }
+                }
             }
 
             // --- «Невозможный дейлик»: живёт вместе с дейликами, но со своей настройкой ---
@@ -1190,5 +1224,85 @@ fun ChallengeForm(minDays: Int, onCreate: (String, Branch, String) -> Unit) {
             color = ChallengeColor,
             modifier = Modifier.fillMaxWidth()
         ) { Text(lang.t("Start challenge", "Запустить испытание")) }
+    }
+}
+
+/** Локальное хранение свёрнутых групп сложности без миграции БД (по умолчанию все раскрыты). */
+private object TaskGroupPrefs {
+    private const val PREFS = "app11_task_groups"
+    private const val PREFIX = "collapsed_"
+
+    fun loadCollapsed(ctx: Context): Set<TaskType> {
+        val prefs = ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return TaskType.entries.filter { prefs.getBoolean(PREFIX + it.name, false) }.toSet()
+    }
+
+    fun setCollapsed(ctx: Context, type: TaskType, collapsed: Boolean) {
+        ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(PREFIX + type.name, collapsed)
+            .apply()
+    }
+}
+
+/** Заголовок сворачиваемой группы сложности с названием, счётчиком и анимированным шевроном. */
+@Composable
+private fun DifficultyGroupHeader(
+    type: TaskType,
+    count: Int,
+    collapsed: Boolean,
+    onToggle: () -> Unit
+) {
+    val lang = LocalLang.current
+    val colors = LocalAppColors.current
+    val accent = taskColor(type)
+    val rotation by animateFloatAsState(
+        targetValue = if (collapsed) -90f else 0f,
+        label = "chevron_${type.name}"
+    )
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 44.dp)
+            .clip(AppShapes.small)
+            .background(colors.surface)
+            .clickable(onClick = onToggle)
+            .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(8.dp)
+                .background(accent, CircleShape)
+        )
+        Text(
+            text = type.localizedTitle(lang),
+            style = MaterialTheme.typography.titleSmall,
+            color = colors.onSurface,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = "$count",
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.textSecondary
+        )
+        Canvas(modifier = Modifier.size(16.dp)) {
+            val w = size.width
+            val h = size.height
+            rotate(degrees = rotation, pivot = Offset(w / 2f, h / 2f)) {
+                val chevron = Path().apply {
+                    moveTo(w * 0.22f, h * 0.36f)
+                    lineTo(w * 0.50f, h * 0.66f)
+                    lineTo(w * 0.78f, h * 0.36f)
+                }
+                drawPath(
+                    path = chevron,
+                    color = colors.textSecondary,
+                    style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                )
+            }
+        }
     }
 }
