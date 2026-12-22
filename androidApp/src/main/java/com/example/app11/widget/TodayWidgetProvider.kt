@@ -387,12 +387,11 @@ class TodayWidgetProvider : AppWidgetProvider() {
 
         private fun pickRandomTask(tasks: List<DailyTask>, excludeId: Long): DailyTask? {
             val undone = tasks.filter { !it.isDone }
-            val pool = if (undone.isNotEmpty()) undone else tasks
-            if (pool.isEmpty()) return null
-            val filtered = if (pool.size > 1 && excludeId > 0L) {
-                pool.filter { it.id != excludeId }.ifEmpty { pool }
+            if (undone.isEmpty()) return null
+            val filtered = if (undone.size > 1 && excludeId > 0L) {
+                undone.filter { it.id != excludeId }.ifEmpty { undone }
             } else {
-                pool
+                undone
             }
             return filtered[Random.nextInt(filtered.size)]
         }
@@ -461,29 +460,32 @@ class TodayWidgetProvider : AppWidgetProvider() {
                 }
 
                 if (featured == null) {
-                    val existing = if (prefs.currentDate == today && prefs.currentTaskId > 0L) {
-                        tasks.firstOrNull { it.id == prefs.currentTaskId }
-                    } else {
-                        null
-                    }
                     val hasUndone = tasks.any { !it.isDone }
-                    val existingInvalid = existing == null || (existing.isDone && hasUndone)
-                    val idleExpired = prefs.shownAtMs <= 0L || (nowMs - prefs.shownAtMs) >= ONE_HOUR_MS
-
-                    if (forceRotate || existingInvalid || idleExpired || excludeId > 0L) {
-                        val prevId = if (excludeId > 0L) excludeId else prefs.currentTaskId
-                        featured = pickRandomTask(tasks, prevId)
-                        if (featured != null) {
-                            TodayWidgetPrefs.saveCurrent(ctx, featured.id, today, nowMs)
-                            TodayWidgetScheduler.scheduleRotation(ctx, ONE_HOUR_MS)
-                        } else {
-                            TodayWidgetPrefs.saveCurrent(ctx, -1L, today, nowMs)
-                            TodayWidgetScheduler.cancelRotation(ctx)
-                        }
+                    if (!hasUndone) {
+                        TodayWidgetPrefs.clearAccepted(ctx)
+                        TodayWidgetPrefs.saveCurrent(ctx, -1L, today, nowMs)
+                        TodayWidgetScheduler.cancelCompletion(ctx)
+                        TodayWidgetScheduler.cancelRotation(ctx)
                     } else {
-                        featured = existing
-                        val remainingRotate = (prefs.shownAtMs + ONE_HOUR_MS - nowMs).coerceAtLeast(1_000L)
-                        TodayWidgetScheduler.scheduleRotation(ctx, remainingRotate)
+                        val existing = if (prefs.currentDate == today && prefs.currentTaskId > 0L) {
+                            tasks.firstOrNull { it.id == prefs.currentTaskId && !it.isDone }
+                        } else {
+                            null
+                        }
+                        val idleExpired = prefs.shownAtMs <= 0L || (nowMs - prefs.shownAtMs) >= ONE_HOUR_MS
+
+                        if (forceRotate || existing == null || idleExpired || excludeId > 0L) {
+                            val prevId = if (excludeId > 0L) excludeId else prefs.currentTaskId
+                            featured = pickRandomTask(tasks, prevId)
+                            if (featured != null) {
+                                TodayWidgetPrefs.saveCurrent(ctx, featured.id, today, nowMs)
+                                TodayWidgetScheduler.scheduleRotation(ctx, ONE_HOUR_MS)
+                            }
+                        } else {
+                            featured = existing
+                            val remainingRotate = (prefs.shownAtMs + ONE_HOUR_MS - nowMs).coerceAtLeast(1_000L)
+                            TodayWidgetScheduler.scheduleRotation(ctx, remainingRotate)
+                        }
                     }
                 }
 
@@ -586,11 +588,20 @@ class TodayWidgetProvider : AppWidgetProvider() {
                     if (featured == null) {
                         views.setViewVisibility(R.id.widget_random_block, View.GONE)
                         views.setViewVisibility(R.id.widget_empty, View.VISIBLE)
-                        views.setTextViewText(
-                            R.id.widget_empty,
-                            snap.lang.t("No tasks for today", "На сегодня задач нет")
-                        )
-                        views.setTextColor(R.id.widget_empty, c.textSecondary.toArgb())
+                        val allDone = snap.totalCount > 0 && snap.doneCount >= snap.totalCount
+                        if (allDone) {
+                            views.setTextViewText(
+                                R.id.widget_empty,
+                                snap.lang.t("✓ All done", "✓ Всё сделано")
+                            )
+                            views.setTextColor(R.id.widget_empty, c.primary.toArgb())
+                        } else {
+                            views.setTextViewText(
+                                R.id.widget_empty,
+                                snap.lang.t("No tasks for today", "На сегодня задач нет")
+                            )
+                            views.setTextColor(R.id.widget_empty, c.textSecondary.toArgb())
+                        }
                     } else {
                         views.setViewVisibility(R.id.widget_empty, View.GONE)
                         views.setViewVisibility(R.id.widget_random_block, View.VISIBLE)
@@ -599,56 +610,42 @@ class TodayWidgetProvider : AppWidgetProvider() {
                         val baseMeta = "${featured.type.localizedTitle(snap.lang)} · ${featured.branch.localizedTitle(snap.lang)}"
                         views.setTextViewText(R.id.widget_random_title, titleWithDuration)
 
-                        when {
-                            snap.acceptedEndMs > 0L -> {
-                                val remainingMs = (snap.acceptedEndMs - System.currentTimeMillis()).coerceAtLeast(0L)
-                                val chronoBase = SystemClock.elapsedRealtime() + remainingMs
-                                views.setTextViewText(
-                                    R.id.widget_random_meta,
-                                    snap.lang.t("In progress", "В процессе")
-                                )
-                                views.setTextColor(R.id.widget_random_meta, c.primary.toArgb())
-                                views.setViewVisibility(R.id.widget_countdown, View.VISIBLE)
-                                views.setTextColor(R.id.widget_countdown, c.primary.toArgb())
-                                views.setChronometer(R.id.widget_countdown, chronoBase, null, true)
-                                views.setChronometerCountDown(R.id.widget_countdown, true)
-                                views.setTextViewText(R.id.widget_random_check, "◉")
-                                views.setTextColor(R.id.widget_random_check, c.primary.toArgb())
-                                views.setTextColor(R.id.widget_random_title, c.onSurface.toArgb())
-                                views.setOnClickPendingIntent(R.id.widget_random_row, openAppIntent)
+                        if (snap.acceptedEndMs > 0L) {
+                            val remainingMs = (snap.acceptedEndMs - System.currentTimeMillis()).coerceAtLeast(0L)
+                            val chronoBase = SystemClock.elapsedRealtime() + remainingMs
+                            views.setTextViewText(
+                                R.id.widget_random_meta,
+                                snap.lang.t("In progress", "В процессе")
+                            )
+                            views.setTextColor(R.id.widget_random_meta, c.primary.toArgb())
+                            views.setViewVisibility(R.id.widget_countdown, View.VISIBLE)
+                            views.setTextColor(R.id.widget_countdown, c.primary.toArgb())
+                            views.setChronometer(R.id.widget_countdown, chronoBase, null, true)
+                            views.setChronometerCountDown(R.id.widget_countdown, true)
+                            views.setTextViewText(R.id.widget_random_check, "◉")
+                            views.setTextColor(R.id.widget_random_check, c.primary.toArgb())
+                            views.setTextColor(R.id.widget_random_title, c.onSurface.toArgb())
+                            views.setOnClickPendingIntent(R.id.widget_random_row, openAppIntent)
+                        } else {
+                            views.setTextViewText(
+                                R.id.widget_random_meta,
+                                "$baseMeta · ${snap.lang.t("Tap to start", "Нажмите для старта")}"
+                            )
+                            views.setTextColor(R.id.widget_random_meta, c.textSecondary.toArgb())
+                            views.setTextViewText(R.id.widget_random_check, "○")
+                            views.setTextColor(R.id.widget_random_check, c.outline.toArgb())
+                            views.setTextColor(R.id.widget_random_title, c.onSurface.toArgb())
+                            val acceptIntent = Intent(ctx, TodayWidgetProvider::class.java).apply {
+                                action = ACTION_ACCEPT_TASK
+                                putExtra(EXTRA_TASK_ID, featured.id)
                             }
-                            featured.isDone -> {
-                                views.setTextViewText(
-                                    R.id.widget_random_meta,
-                                    "$baseMeta · ${snap.lang.t("Done", "Готово")}"
-                                )
-                                views.setTextColor(R.id.widget_random_meta, c.textSecondary.toArgb())
-                                views.setTextViewText(R.id.widget_random_check, "●")
-                                views.setTextColor(R.id.widget_random_check, c.primary.toArgb())
-                                views.setTextColor(R.id.widget_random_title, c.textSecondary.toArgb())
-                                views.setOnClickPendingIntent(R.id.widget_random_row, openAppIntent)
-                            }
-                            else -> {
-                                views.setTextViewText(
-                                    R.id.widget_random_meta,
-                                    "$baseMeta · ${snap.lang.t("Tap to start", "Нажмите для старта")}"
-                                )
-                                views.setTextColor(R.id.widget_random_meta, c.textSecondary.toArgb())
-                                views.setTextViewText(R.id.widget_random_check, "○")
-                                views.setTextColor(R.id.widget_random_check, c.outline.toArgb())
-                                views.setTextColor(R.id.widget_random_title, c.onSurface.toArgb())
-                                val acceptIntent = Intent(ctx, TodayWidgetProvider::class.java).apply {
-                                    action = ACTION_ACCEPT_TASK
-                                    putExtra(EXTRA_TASK_ID, featured.id)
-                                }
-                                val acceptPending = PendingIntent.getBroadcast(
-                                    ctx,
-                                    ACCEPT_REQ_CODE,
-                                    acceptIntent,
-                                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-                                )
-                                views.setOnClickPendingIntent(R.id.widget_random_row, acceptPending)
-                            }
+                            val acceptPending = PendingIntent.getBroadcast(
+                                ctx,
+                                ACCEPT_REQ_CODE,
+                                acceptIntent,
+                                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+                            )
+                            views.setOnClickPendingIntent(R.id.widget_random_row, acceptPending)
                         }
                     }
                 }

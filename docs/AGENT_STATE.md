@@ -1,12 +1,11 @@
 # Agent State
 
 - Branch: `arena/c33f2486-app11`
-- Current phase: Today widget timed task acceptance, auto-completion, and 1h rotation added (awaiting Gradle/device verification)
-- Previous commit: `2506bed` (`Add Calendar home-screen widget`)
+- Current phase: Today widget shows `"✓ All done"` / `"✓ Всё сделано"` when all tasks are done (awaiting Gradle/device verification)
+- Previous commit: `13a3009` (`Widget: timed task accept + auto mark done + 1h rotation`)
 - Last changes:
-  - `widget_today.xml`: Added right-aligned `Chronometer` (`widget_countdown`) beside `widget_random_meta` for live countdown when a task is accepted
-  - `TodayWidgetProvider.kt`: Shows one task with duration (`title · N min`); tap starts timer in `SharedPreferences("app11_today_widget")` (`TodayWidgetPrefs`); after duration elapses calls `CompleteTaskUseCase`, refreshes Calendar widget, picks next undone task; idle untouched for 1 hour rotates without marking done
-  - Reboot/Doze resilience via `WorkManager` (`TodayWidgetTimerWorker`, `TodayWidgetRotateWorker`) + inexact `AlarmManager.setAndAllowWhileIdle` + `BOOT_COMPLETED` / `MY_PACKAGE_REPLACED`
-  - `AndroidManifest.xml`: Added `RECEIVE_BOOT_COMPLETED` and updated Today widget receiver intent-filter
+  - `TodayWidgetProvider.kt`: `pickRandomTask` only selects undone tasks; when no undone tasks remain, clears accepted state and cancels both completion timer and 1h rotation; shows `"✓ All done"` / `"✓ Всё сделано"` (`colors.primary`) when `totalCount > 0 && doneCount >= totalCount`, or `"No tasks for today"` / `"На сегодня задач нет"` when empty
+  - Removed the unreachable `featured.isDone` branch so done tasks are never displayed or offered for tap-to-accept
+  - Keeps total tasks count, streak line, theme support (incl. light `Super`), and offline behavior intact
 - Known constraint: Java/Gradle/Android SDK unavailable in sandbox; static + XML verification only
-- Next step: Build with `./gradlew :androidApp:assembleDebug` and verify timed acceptance, countdown, auto-complete, 1h idle rotation, reboot recovery, and themes on device
+- Next step: Build with `./gradlew :androidApp:assembleDebug` and verify Today and Calendar widgets on device (including all-done state, timed accept, 1h rotation, and light `Super`)
