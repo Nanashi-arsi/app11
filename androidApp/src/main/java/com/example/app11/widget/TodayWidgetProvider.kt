@@ -65,6 +65,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
                     try {
                         completeTaskSafely(context.applicationContext, taskId)
                         refreshNow(context.applicationContext)
+                        CalendarWidgetProvider.refreshAll(context.applicationContext)
                     } finally {
                         pending.finish()
                     }

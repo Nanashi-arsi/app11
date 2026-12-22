@@ -1,4 +1,5 @@
 <resources>
     <string name="app_name">11</string>
     <string name="widget_description">Today tasks and progress</string>
+    <string name="calendar_widget_description">Monthly calendar and day status</string>
 </resources>

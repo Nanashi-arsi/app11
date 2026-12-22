@@ -1,6 +1,7 @@
 package com.example.app11
 
 import android.annotation.SuppressLint
+import android.content.Intent
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import android.util.Log
@@ -53,6 +54,7 @@ import com.example.app11.viewmodel.AlbumViewModel
 import com.example.app11.viewmodel.GameUiState
 import com.example.app11.viewmodel.GameViewModel
 import com.example.app11.viewmodel.ObsidianImportViewModel
+import com.example.app11.widget.CalendarWidgetProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -75,11 +77,20 @@ class MainActivity : ComponentActivity() {
     // CHECKING → OK / ERROR. ERROR = базу не удалось открыть; точная причина пишется в logcat и dbErrorDetail
     private var dbState by mutableStateOf(DbState.CHECKING)
     private var dbErrorDetail by mutableStateOf<String?>(null)
+    private var openCalendarRequested by mutableStateOf(false)
+
+    private fun handleLaunchIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(CalendarWidgetProvider.EXTRA_OPEN_CALENDAR, false) == true) {
+            openCalendarRequested = true
+            intent.removeExtra(CalendarWidgetProvider.EXTRA_OPEN_CALENDAR)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Системный сплэш (Android 12+) и postSplashScreenTheme — строго до super.onCreate
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        handleLaunchIntent(intent)
         // Тёмные системные панели под наш чёрный фон
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
@@ -145,7 +156,14 @@ class MainActivity : ComponentActivity() {
                                             showOnboarding = false
                                         }
                                     )
-                                    else -> MainScaffold(state, gameVm, albumVm, obsidianVm)
+                                    else -> MainScaffold(
+                                        state = state,
+                                        gameVm = gameVm,
+                                        albumVm = albumVm,
+                                        obsidianVm = obsidianVm,
+                                        openCalendar = openCalendarRequested,
+                                        onCalendarOpened = { openCalendarRequested = false }
+                                    )
                                 }
                             }
                         }
@@ -233,6 +251,12 @@ class MainActivity : ComponentActivity() {
     }
 
     // При каждом возвращении в приложение проверяем, не наступил ли новый день
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleLaunchIntent(intent)
+    }
+
     override fun onResume() {
         super.onResume()
         if (dbState == DbState.OK) gameVm.onAppResumed()
@@ -251,13 +275,18 @@ fun MainScaffold(
     state: GameUiState,
     gameVm: GameViewModel,
     albumVm: AlbumViewModel,
-    obsidianVm: ObsidianImportViewModel
+    obsidianVm: ObsidianImportViewModel,
+    openCalendar: Boolean = false,
+    onCalendarOpened: () -> Unit = {}
 ) {
     val lang = LocalLang.current
     // Вкладка запоминается по имени; стартуем с «Сегодня» (как раньше индекс 1).
     var tabName by rememberSaveable { mutableStateOf(MainTab.CHARACTER.name) }
     val moduleState by gameVm.moduleState.collectAsState()
     val module11Enabled = moduleState.isEnabled(Module11.number)
+    LaunchedEffect(openCalendar, module11Enabled) {
+        if (openCalendar && module11Enabled) tabName = MainTab.CHARACTER.name
+    }
     // Все три вкладки видны всегда: пока модуль 11 выключен, его экраны заменяются
     // заглушкой с кнопкой включения; «Настройки» остаются рабочими.
     val tabs = MainTab.entries
@@ -349,7 +378,12 @@ fun MainScaffold(
                         ModuleDisabledScreen { gameVm.setModuleEnabled(Module11.number, true) }
                     }
                     MainTab.CHARACTER -> if (module11Enabled) {
-                        CharacterScreen(state, gameVm)
+                        CharacterScreen(
+                            state = state,
+                            vm = gameVm,
+                            openCalendar = openCalendar,
+                            onCalendarOpened = onCalendarOpened
+                        )
                     } else {
                         ModuleDisabledScreen { gameVm.setModuleEnabled(Module11.number, true) }
                     }

@@ -112,13 +112,24 @@ fun ConfirmDialog(title: String, text: String, onYes: () -> Unit, onNo: () -> Un
  * через ViewModel), а нажатия передаются в vm.
  */
 @Composable
-fun CharacterScreen(state: GameUiState, vm: GameViewModel) {
+fun CharacterScreen(
+    state: GameUiState,
+    vm: GameViewModel,
+    openCalendar: Boolean = false,
+    onCalendarOpened: () -> Unit = {}
+) {
     val lang = LocalLang.current
     val ctx = LocalContext.current
     val p = state.progress
     var collapsedTypes by remember(ctx) { mutableStateOf(TaskGroupPrefs.loadCollapsed(ctx)) }
     var showAvatarDialog by remember { mutableStateOf(false) }
     var showCalendar by remember { mutableStateOf(false) }
+    LaunchedEffect(openCalendar, state.todayStr) {
+        if (openCalendar && state.todayStr.isNotEmpty()) {
+            showCalendar = true
+            onCalendarOpened()
+        }
+    }
     var editingTask by remember { mutableStateOf<DailyTask?>(null) }
     var detailOpen by rememberSaveable { mutableStateOf(false) }
     var showNewTask by remember { mutableStateOf(false) }

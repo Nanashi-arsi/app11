@@ -41,6 +41,7 @@ import com.example.app11.shared.domain.usecase.RebirthUseCase
 import com.example.app11.shared.domain.usecase.UpdateTaskUseCase
 import com.example.app11.shared.module.Module11
 import com.example.app11.shared.module.ModuleRegistry
+import com.example.app11.widget.CalendarWidgetProvider
 import com.example.app11.widget.TodayWidgetProvider
 import com.example.app11.shared.module.ModuleUpdateResult
 import com.example.app11.shared.module.SettingDescriptor
@@ -357,9 +358,14 @@ class GameViewModel(
                 }
             }
         }
+        val dayChanged = today.value != snap.today
         logDayUseCase(snap.today, snap.trustedWallMs)
         today.value = snap.today
         now.value = snap.trustedWallMs
+        if (dayChanged) {
+            TodayWidgetProvider.refreshAll(appContext)
+            CalendarWidgetProvider.refreshAll(appContext)
+        }
     }
 
     /** MainActivity вызывает при каждом возвращении в приложение. */
@@ -367,6 +373,7 @@ class GameViewModel(
         viewModelScope.launch {
             refreshDay()
             TodayWidgetProvider.refreshAll(appContext)
+            CalendarWidgetProvider.refreshAll(appContext)
         }
     }
 
@@ -406,6 +413,7 @@ class GameViewModel(
             }
             report(res)
             TodayWidgetProvider.refreshAll(appContext)
+            CalendarWidgetProvider.refreshAll(appContext)
         }
     }
 
