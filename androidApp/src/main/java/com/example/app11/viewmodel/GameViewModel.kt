@@ -41,6 +41,7 @@ import com.example.app11.shared.domain.usecase.RebirthUseCase
 import com.example.app11.shared.domain.usecase.UpdateTaskUseCase
 import com.example.app11.shared.module.Module11
 import com.example.app11.shared.module.ModuleRegistry
+import com.example.app11.widget.TodayWidgetProvider
 import com.example.app11.shared.module.ModuleUpdateResult
 import com.example.app11.shared.module.SettingDescriptor
 import kotlinx.coroutines.channels.Channel
@@ -363,7 +364,10 @@ class GameViewModel(
 
     /** MainActivity вызывает при каждом возвращении в приложение. */
     fun onAppResumed() {
-        viewModelScope.launch { refreshDay() }
+        viewModelScope.launch {
+            refreshDay()
+            TodayWidgetProvider.refreshAll(appContext)
+        }
     }
 
     // ===================== Действия пользователя =====================
@@ -401,6 +405,7 @@ class GameViewModel(
                 }
             }
             report(res)
+            TodayWidgetProvider.refreshAll(appContext)
         }
     }
 
