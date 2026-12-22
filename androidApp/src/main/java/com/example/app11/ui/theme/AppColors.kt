@@ -46,7 +46,8 @@ data class AppColors(
     val canvasLineMajor: Color = blend(background, outline, 0.24f),
     val canvasCard: Color = blend(surfaceVariant, dialogSurface, 0.25f),
     val canvasCardBorder: Color = blend(outlineSubtle, outline, 0.22f),
-    val canvasLink: Color = blend(outline, textSecondary, 0.35f)
+    val canvasLink: Color = blend(outline, textSecondary, 0.35f),
+    val isLight: Boolean = false
 ) {
     companion object {
         // Базовые значения темы Default (также используются как fallback).
@@ -244,6 +245,38 @@ data class AppColors(
             disabledSurface = Color(0xFF241E16),
             disabledContent = Color(0xFF9C8D77),
             snackbarSurface = Color(0xFF3E372D)
+        )
+
+        /** Super: светлая минималистичная тема, открывается за завершение 30-дневного испытания. */
+        val Super = AppColors(
+            background = Color(0xFFF5F5F7),
+            surface = Color(0xFFFFFFFF),
+            surfaceVariant = Color(0xFFEBEBF0),
+            onSurface = Color(0xFF1C1C1E),
+            primary = Color(0xFF0066CC),
+            secondary = Color(0xFF0056B3),
+            error = Color(0xFFC9342B),
+            outline = Color(0xFF8E8E93),
+            navigationSurface = Color(0xFFFAFAFC),
+            onPrimary = Color(0xFFFFFFFF),
+            textSecondary = Color(0xFF636366),
+            textTertiary = Color(0xFF6E6E73),
+            outlineSubtle = Color(0xFFE5E5EA),
+            dialogSurface = Color(0xFFFFFFFF),
+            progressTrack = Color(0xFFE5E5EA),
+            progressFillStart = Color(0xFF007AFF),
+            progressFillEnd = Color(0xFF4DA3FF),
+            disabledSurface = Color(0xFFECECF0),
+            disabledContent = Color(0xFF6E6E73),
+            snackbarSurface = Color(0xFFE8E8ED),
+            canvasBackground = Color(0xFFF2F2F5),
+            canvasDot = Color(0xFFD5D5DA),
+            canvasLine = Color(0xFFE6E6EB),
+            canvasLineMajor = Color(0xFFD4D4DA),
+            canvasCard = Color(0xFFFFFFFF),
+            canvasCardBorder = Color(0xFFE0E0E6),
+            canvasLink = Color(0xFF8E8E93),
+            isLight = true
         )
     }
 }

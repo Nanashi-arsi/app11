@@ -248,9 +248,10 @@ class GameViewModel(
             boosts = boosts,
             themes = listOf(
                 GameRules.THEME_DEFAULT, GameRules.THEME_MATRIX, GameRules.THEME_AMBER,
-                GameRules.THEME_OCEAN, GameRules.THEME_SUNSET, GameRules.THEME_MONO, GameRules.THEME_FOREST
+                GameRules.THEME_OCEAN, GameRules.THEME_SUNSET, GameRules.THEME_MONO,
+                GameRules.THEME_FOREST, GameRules.THEME_SUPER
             ).map {
-                ThemeInfo(it, GameRules.isThemeUnlocked(it, p.perfectDays), GameRules.themeUnlockDays(it))
+                ThemeInfo(it, GameRules.isThemeUnlocked(it, p.perfectDays, p.challengesDone), GameRules.themeUnlockDays(it))
             },
             rebirthLevel = GameRules.rebirthLevel(p.rebirths),
             canRebirth = p.level >= GameRules.rebirthLevel(p.rebirths),

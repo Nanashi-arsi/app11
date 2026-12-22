@@ -96,7 +96,7 @@ class SqlDelightProfileRepository(private val db: App11Database) : ProfileReposi
 
     override fun setTheme(themeId: String): Boolean {
         val p = getProgress() ?: return false
-        if (!GameRules.isThemeUnlocked(themeId, p.perfectDays)) return false
+        if (!GameRules.isThemeUnlocked(themeId, p.perfectDays, p.challengesDone)) return false
         saveProgress(p.copy(activeTheme = themeId))
         return true
     }

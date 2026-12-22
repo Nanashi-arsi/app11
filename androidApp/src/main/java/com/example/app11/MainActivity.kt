@@ -29,9 +29,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
 import app.cash.sqldelight.db.SqlDriver
 import com.example.app11.data.Glyph
@@ -46,6 +48,7 @@ import com.example.app11.ui.theme.AppShapes
 import com.example.app11.ui.theme.AppSpacing
 import com.example.app11.ui.theme.LocalAppColors
 import com.example.app11.ui.theme.AppTheme
+import com.example.app11.ui.theme.appColorsFor
 import com.example.app11.viewmodel.AlbumViewModel
 import com.example.app11.viewmodel.GameUiState
 import com.example.app11.viewmodel.GameViewModel
@@ -103,6 +106,13 @@ class MainActivity : ComponentActivity() {
             val showSplash = dbState == DbState.CHECKING || !splashFillDone
             val okState = if (dbState == DbState.OK) gameVm.uiState.collectAsState().value else null
             val splashTheme = okState?.progress?.activeTheme ?: GameRules.THEME_DEFAULT
+            val isLightTheme = appColorsFor(splashTheme).isLight
+            val view = LocalView.current
+            SideEffect {
+                val controller = WindowCompat.getInsetsController(window, view)
+                controller.isAppearanceLightStatusBars = isLightTheme
+                controller.isAppearanceLightNavigationBars = isLightTheme
+            }
             Box(Modifier.fillMaxSize()) {
                 when (dbState) {
                     DbState.CHECKING -> AppTheme(themeId = GameRules.THEME_DEFAULT) {

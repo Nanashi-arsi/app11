@@ -136,6 +136,12 @@ class GameRulesTest {
         assertEquals(115L, GameRules.applyOptionalBonuses(100L, 0, 3, comboEnabled = false, prestigeEnabled = true))
     }
 
+    @Test fun superTheme_unlocksAfterCompletingChallenge() {
+        assertEquals(false, GameRules.isThemeUnlocked(GameRules.THEME_SUPER, perfectDays = 10, challengesDone = 0))
+        assertEquals(true, GameRules.isThemeUnlocked(GameRules.THEME_SUPER, perfectDays = 0, challengesDone = 1))
+        assertEquals(true, GameRules.isThemeUnlocked(GameRules.THEME_DEFAULT, perfectDays = 0, challengesDone = 0))
+    }
+
     @Test fun avatarIds_validPassThroughAndUnknownFallBackToDefaults() {
         assertEquals("hexagon", GameRules.normalizeFrameShape("hexagon"))
         assertEquals("circle", GameRules.normalizeFrameShape("star"))

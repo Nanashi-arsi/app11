@@ -14,6 +14,9 @@ CREATE TABLE challenge (
 selectActive:
 SELECT id, title, branch, durationDays, daysDone, startDate, lastCheckDate, rewardXp, isCompleted FROM challenge WHERE isCompleted = 0 LIMIT 1;
 
+selectAll:
+SELECT id, title, branch, durationDays, daysDone, startDate, lastCheckDate, rewardXp, isCompleted FROM challenge ORDER BY id;
+
 selectById:
 SELECT id, title, branch, durationDays, daysDone, startDate, lastCheckDate, rewardXp, isCompleted FROM challenge WHERE id = ?;
 

@@ -81,6 +81,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.example.app11.GameRules
+import com.example.app11.data.DataBackupManager
 import com.example.app11.data.Glyph
 import com.example.app11.i18n.Lang
 import com.example.app11.i18n.LocalLang
@@ -122,6 +123,13 @@ private fun formatReminderTime(hour: Int, minute: Int, is24Hour: Boolean): Strin
     }
     return "$h12:$minStr $suffix"
 }
+
+private fun formatThemeUnlockCondition(theme: ThemeInfo, perfectDays: Int, lang: Lang): String =
+    if (theme.id == GameRules.THEME_SUPER) {
+        lang.t("Complete a 30-day challenge", "Заверши 30-дневный квест")
+    } else {
+        formatPerfectDayProgress(perfectDays, theme.needDays, lang)
+    }
 
 private fun formatPerfectDayProgress(done: Int, need: Int, lang: Lang): String {
     if (lang == Lang.EN) {
@@ -262,6 +270,43 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
     val unlockedThemes = remember(state.themes) { state.themes.filter { it.unlocked } }
     val lockedThemes = remember(state.themes) { state.themes.filter { !it.unlocked } }
 
+    val scope = rememberCoroutineScope()
+    var confirmImport by remember { mutableStateOf(false) }
+    var backupResultDialog by remember { mutableStateOf<Pair<String, String>?>(null) }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val res = withContext(Dispatchers.IO) { DataBackupManager.exportToUri(ctx, uri) }
+                backupResultDialog = when (res) {
+                    is DataBackupManager.BackupResult.Exported -> lang.t("Export complete", "Экспорт завершён") to lang.t(
+                        "Saved backup (${formatBytes(res.bytes.toLong(), lang)}). Encryption keys are not included.",
+                        "Копия сохранена (${formatBytes(res.bytes.toLong(), lang)}). Ключи шифрования не включены."
+                    )
+                    is DataBackupManager.BackupResult.Failed -> lang.t("Export failed", "Ошибка экспорта") to lang.t(res.errorEn, res.errorRu)
+                    else -> null
+                }
+            }
+        }
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val res = withContext(Dispatchers.IO) { DataBackupManager.importFromUri(ctx, uri) }
+                backupResultDialog = when (res) {
+                    is DataBackupManager.BackupResult.Imported -> lang.t("Import complete", "Импорт завершён") to lang.t(res.summaryEn, res.summaryRu)
+                    is DataBackupManager.BackupResult.Failed -> lang.t("Import failed", "Ошибка импорта") to lang.t(res.errorEn, res.errorRu)
+                    else -> null
+                }
+            }
+        }
+    }
+
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) obsidianVm.onFolderPicked(uri)
     }
@@ -396,6 +441,30 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
                 showLanguageDialog = false
             },
             onDismiss = { showLanguageDialog = false }
+        )
+    }
+
+    if (confirmImport) {
+        ConfirmDialog(
+            title = lang.t("Import backup?", "Импортировать копию?"),
+            text = lang.t(
+                "Importing replaces your current data on this device. Export a backup first if you want to keep it. If the file is invalid, nothing changes.",
+                "Импорт заменит текущие данные на устройстве. Сначала сделайте экспорт, если хотите сохранить их. При ошибке файла данные не изменятся."
+            ),
+            onYes = {
+                confirmImport = false
+                importLauncher.launch(arrayOf("application/json", "*/*"))
+            },
+            onNo = { confirmImport = false }
+        )
+    }
+
+    backupResultDialog?.let { (title, body) ->
+        SettingsHelpDialog(
+            title = title,
+            body = body,
+            lang = lang,
+            onDismiss = { backupResultDialog = null }
         )
     }
 
@@ -759,6 +828,21 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
                 )
                 SettingsDivider()
                 SettingsValueRow(
+                    title = lang.t("Export data", "Экспорт данных"),
+                    value = "",
+                    onClick = {
+                        val stamp = java.time.LocalDate.now().toString()
+                        exportLauncher.launch("app11-backup-$stamp.json")
+                    }
+                )
+                SettingsDivider()
+                SettingsValueRow(
+                    title = lang.t("Import data", "Импорт данных"),
+                    value = "",
+                    onClick = { confirmImport = true }
+                )
+                SettingsDivider()
+                SettingsValueRow(
                     title = lang.t("Import from Obsidian", "Импорт из Obsidian"),
                     value = obsidian.folderLabel.orEmpty(),
                     onClick = { showObsidianDialog = true }
@@ -1006,7 +1090,7 @@ private fun ThemePreviewTile(
             )
             if (!theme.unlocked) {
                 Text(
-                    text = formatPerfectDayProgress(perfectDays, theme.needDays, lang),
+                    text = formatThemeUnlockCondition(theme, perfectDays, lang),
                     style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
                     color = activeColors.textTertiary,
                     textAlign = TextAlign.Center,
@@ -1250,10 +1334,17 @@ private fun LockedThemePreviewDialog(
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                     Text(
-                        text = lang.t(
-                            "Unlocks after ${formatPerfectDayProgress(perfectDays, theme.needDays, lang)}.",
-                            "Откроется после ${formatPerfectDayProgress(perfectDays, theme.needDays, lang)}."
-                        ),
+                        text = if (theme.id == GameRules.THEME_SUPER) {
+                            lang.t(
+                                "Unlocks after completing a 30-day challenge.",
+                                "Откроется после завершения 30-дневного квеста."
+                            )
+                        } else {
+                            lang.t(
+                                "Unlocks after ${formatPerfectDayProgress(perfectDays, theme.needDays, lang)}.",
+                                "Откроется после ${formatPerfectDayProgress(perfectDays, theme.needDays, lang)}."
+                            )
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary
                     )

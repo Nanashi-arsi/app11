@@ -62,6 +62,7 @@ object GameRules {
     const val THEME_SUNSET = "SUNSET"
     const val THEME_MONO = "MONO"
     const val THEME_FOREST = "FOREST"
+    const val THEME_SUPER = "SUPER"
 
     // --- Дерево (толщина и яркость веток) ---
     const val BRANCH_MIN_WIDTH = 3f          // толщина пустой ветки (в dp)
@@ -222,8 +223,11 @@ object GameRules {
         else -> 0
     }
 
-    fun isThemeUnlocked(themeId: String, perfectDays: Int): Boolean =
-        perfectDays >= themeUnlockDays(themeId)
+    fun isThemeUnlocked(themeId: String, perfectDays: Int, challengesDone: Int = 0): Boolean =
+        when (themeId) {
+            THEME_SUPER -> challengesDone >= 1
+            else -> perfectDays >= themeUnlockDays(themeId)
+        }
 
     // ======================= АВАТАР: РАМКА, СВЕЧЕНИЕ, ТИТУЛ =======================
     // Идентификаторы валидны только из этих списков: неизвестные значения
