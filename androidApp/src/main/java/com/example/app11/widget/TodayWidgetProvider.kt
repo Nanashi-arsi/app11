@@ -15,6 +15,7 @@ import com.example.app11.MainActivity
 import com.example.app11.R
 import com.example.app11.i18n.Lang
 import com.example.app11.i18n.language
+import com.example.app11.i18n.localizedTitle
 import com.example.app11.shared.db.AndroidSqlDelightDriverFactory
 import com.example.app11.shared.domain.model.DailyTask
 import com.example.app11.shared.domain.repository.ProfileRepository
@@ -29,10 +30,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.koin.core.context.GlobalContext
+import kotlin.random.Random
 
 /**
- * Виджет рабочего стола: до 4 задач на сегодня, быстрая отметка выполнения
- * и краткая сводка уровня/XP/серии. Работает полностью офлайн с уважением к теме.
+ * Виджет рабочего стола: общее число задач на сегодня (выполнено / всего),
+ * одна случайная задача дня с быстрым выполнением и текущая серия побед.
+ * Работает полностью офлайн с учётом активной темы (включая светлую Super).
  */
 class TodayWidgetProvider : AppWidgetProvider() {
 
@@ -99,25 +102,6 @@ class TodayWidgetProvider : AppWidgetProvider() {
         const val ACTION_REFRESH = "com.example.app11.widget.ACTION_REFRESH"
         const val EXTRA_TASK_ID = "task_id"
 
-        private val ROW_IDS = intArrayOf(
-            R.id.widget_task_row_0,
-            R.id.widget_task_row_1,
-            R.id.widget_task_row_2,
-            R.id.widget_task_row_3
-        )
-        private val CHECK_IDS = intArrayOf(
-            R.id.widget_task_check_0,
-            R.id.widget_task_check_1,
-            R.id.widget_task_check_2,
-            R.id.widget_task_check_3
-        )
-        private val TITLE_IDS = intArrayOf(
-            R.id.widget_task_title_0,
-            R.id.widget_task_title_1,
-            R.id.widget_task_title_2,
-            R.id.widget_task_title_3
-        )
-
         /** Запрашивает обновление всех экземпляров виджета (безопасно вызывать с любого потока). */
         fun refreshAll(ctx: Context) {
             val appCtx = ctx.applicationContext
@@ -141,46 +125,56 @@ class TodayWidgetProvider : AppWidgetProvider() {
             val colors: AppColors,
             val lang: Lang,
             val summary: String,
-            val tasks: List<DailyTask>,
+            val doneCount: Int,
+            val totalCount: Int,
+            val streakDays: Int,
+            val featuredTask: DailyTask?,
             val unavailable: Boolean
         )
 
         private fun loadSnapshot(): WidgetSnapshot {
             val koin = GlobalContext.getOrNull()
-                ?: return WidgetSnapshot(AppColors.Default, Lang.EN, "", emptyList(), unavailable = true)
+                ?: return WidgetSnapshot(AppColors.Default, Lang.EN, "", 0, 0, 0, null, unavailable = true)
             val lang = runCatching { koin.get<ModuleRegistry>().language() }.getOrDefault(Lang.EN)
             return try {
                 koin.get<SqlDriver>()
                 koin.get<AndroidSqlDelightDriverFactory>().verifyOpen()
                 val progress = koin.get<ProfileRepository>().getProgress()
-                if (progress == null) {
-                    return WidgetSnapshot(AppColors.Default, lang, "", emptyList(), unavailable = true)
-                }
+                    ?: return WidgetSnapshot(AppColors.Default, lang, "", 0, 0, 0, null, unavailable = true)
                 val colors = appColorsFor(progress.activeTheme)
                 val today = koin.get<GameClock>().snapshot().today.toString()
                 val stale = progress.lastResetDate != today
                 val rawTasks = koin.get<TaskRepository>().getVisibleTasks(today)
                 val tasks = if (stale) rawTasks.map { it.copy(isDone = false) } else rawTasks
-                val sorted = tasks.sortedWith(compareBy({ it.isDone }, { it.type.ordinal })).take(4)
+                val totalCount = tasks.size
+                val doneCount = tasks.count { it.isDone }
+                val candidates = tasks.filter { !it.isDone }.ifEmpty { tasks }
+                val featured = if (candidates.isNotEmpty()) {
+                    candidates[Random.nextInt(candidates.size)]
+                } else {
+                    null
+                }
                 val streak = GameRules.activeStreak(
                     progress.streakDays,
                     GameRules.daysSince(progress.lastCompletionDate, today)
                 )
-                val summary = if (streak > 0) {
-                    lang.t(
-                        "Lv ${progress.level} · ${progress.currentXp} XP · ${streak}d",
-                        "Ур. ${progress.level} · ${progress.currentXp} XP · ${streak}д"
-                    )
-                } else {
-                    lang.t(
-                        "Lv ${progress.level} · ${progress.currentXp} XP",
-                        "Ур. ${progress.level} · ${progress.currentXp} XP"
-                    )
-                }
-                WidgetSnapshot(colors, lang, summary, sorted, unavailable = false)
+                val summary = lang.t(
+                    "Lv ${progress.level} · ${progress.currentXp} XP",
+                    "Ур. ${progress.level} · ${progress.currentXp} XP"
+                )
+                WidgetSnapshot(
+                    colors = colors,
+                    lang = lang,
+                    summary = summary,
+                    doneCount = doneCount,
+                    totalCount = totalCount,
+                    streakDays = streak,
+                    featuredTask = featured,
+                    unavailable = false
+                )
             } catch (e: Throwable) {
                 Log.w(TAG, "Widget snapshot unavailable: ${e.javaClass.simpleName}: ${e.message}")
-                WidgetSnapshot(AppColors.Default, lang, "", emptyList(), unavailable = true)
+                WidgetSnapshot(AppColors.Default, lang, "", 0, 0, 0, null, unavailable = true)
             }
         }
 
@@ -208,50 +202,77 @@ class TodayWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.widget_summary, snap.summary)
                 views.setTextColor(R.id.widget_summary, c.textSecondary.toArgb())
                 views.setOnClickPendingIntent(R.id.widget_header, openAppIntent)
+                views.setOnClickPendingIntent(R.id.widget_stats_row, openAppIntent)
                 views.setOnClickPendingIntent(R.id.widget_empty, openAppIntent)
+                views.setOnClickPendingIntent(R.id.widget_random_block, openAppIntent)
 
-                if (snap.unavailable || snap.tasks.isEmpty()) {
+                if (snap.unavailable) {
+                    views.setViewVisibility(R.id.widget_stats_row, View.GONE)
+                    views.setViewVisibility(R.id.widget_random_block, View.GONE)
                     views.setViewVisibility(R.id.widget_empty, View.VISIBLE)
                     views.setTextViewText(
                         R.id.widget_empty,
-                        if (snap.unavailable) {
-                            snap.lang.t("Open app to view today's tasks", "Откройте приложение для задач на сегодня")
-                        } else {
-                            snap.lang.t("No tasks for today", "На сегодня задач нет")
-                        }
+                        snap.lang.t("Open app to view today's tasks", "Откройте приложение для задач на сегодня")
                     )
                     views.setTextColor(R.id.widget_empty, c.textSecondary.toArgb())
-                    ROW_IDS.forEach { views.setViewVisibility(it, View.GONE) }
                 } else {
-                    views.setViewVisibility(R.id.widget_empty, View.GONE)
-                    for (i in ROW_IDS.indices) {
-                        val task = snap.tasks.getOrNull(i)
-                        if (task == null) {
-                            views.setViewVisibility(ROW_IDS[i], View.GONE)
+                    views.setViewVisibility(R.id.widget_stats_row, View.VISIBLE)
+                    views.setTextViewText(
+                        R.id.widget_tasks_count,
+                        snap.lang.t(
+                            "Tasks: ${snap.doneCount} / ${snap.totalCount}",
+                            "Задачи: ${snap.doneCount} / ${snap.totalCount}"
+                        )
+                    )
+                    views.setTextColor(R.id.widget_tasks_count, c.primary.toArgb())
+                    views.setTextViewText(
+                        R.id.widget_streak,
+                        snap.lang.t(
+                            "Streak: ${snap.streakDays}d",
+                            "Серия: ${snap.streakDays}д"
+                        )
+                    )
+                    views.setTextColor(R.id.widget_streak, c.textSecondary.toArgb())
+
+                    val featured = snap.featuredTask
+                    if (featured == null) {
+                        views.setViewVisibility(R.id.widget_random_block, View.GONE)
+                        views.setViewVisibility(R.id.widget_empty, View.VISIBLE)
+                        views.setTextViewText(
+                            R.id.widget_empty,
+                            snap.lang.t("No tasks for today", "На сегодня задач нет")
+                        )
+                        views.setTextColor(R.id.widget_empty, c.textSecondary.toArgb())
+                    } else {
+                        views.setViewVisibility(R.id.widget_empty, View.GONE)
+                        views.setViewVisibility(R.id.widget_random_block, View.VISIBLE)
+                        views.setTextViewText(
+                            R.id.widget_random_meta,
+                            "${featured.type.localizedTitle(snap.lang)} · ${featured.branch.localizedTitle(snap.lang)}"
+                        )
+                        views.setTextColor(R.id.widget_random_meta, c.textSecondary.toArgb())
+                        views.setTextViewText(R.id.widget_random_title, featured.title)
+
+                        if (featured.isDone) {
+                            views.setTextViewText(R.id.widget_random_check, "●")
+                            views.setTextColor(R.id.widget_random_check, c.primary.toArgb())
+                            views.setTextColor(R.id.widget_random_title, c.textSecondary.toArgb())
+                            views.setOnClickPendingIntent(R.id.widget_random_row, openAppIntent)
                         } else {
-                            views.setViewVisibility(ROW_IDS[i], View.VISIBLE)
-                            views.setTextViewText(TITLE_IDS[i], task.title)
-                            if (task.isDone) {
-                                views.setTextViewText(CHECK_IDS[i], "●")
-                                views.setTextColor(CHECK_IDS[i], c.primary.toArgb())
-                                views.setTextColor(TITLE_IDS[i], c.textSecondary.toArgb())
-                                views.setOnClickPendingIntent(ROW_IDS[i], openAppIntent)
-                            } else {
-                                views.setTextViewText(CHECK_IDS[i], "○")
-                                views.setTextColor(CHECK_IDS[i], c.outline.toArgb())
-                                views.setTextColor(TITLE_IDS[i], c.onSurface.toArgb())
-                                val toggleIntent = Intent(ctx, TodayWidgetProvider::class.java).apply {
-                                    action = ACTION_TOGGLE_TASK
-                                    putExtra(EXTRA_TASK_ID, task.id)
-                                }
-                                val togglePending = PendingIntent.getBroadcast(
-                                    ctx,
-                                    (task.id and 0x7FFFFFFFL).toInt().coerceAtLeast(1) + i * 1000,
-                                    toggleIntent,
-                                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-                                )
-                                views.setOnClickPendingIntent(ROW_IDS[i], togglePending)
+                            views.setTextViewText(R.id.widget_random_check, "○")
+                            views.setTextColor(R.id.widget_random_check, c.outline.toArgb())
+                            views.setTextColor(R.id.widget_random_title, c.onSurface.toArgb())
+                            val toggleIntent = Intent(ctx, TodayWidgetProvider::class.java).apply {
+                                action = ACTION_TOGGLE_TASK
+                                putExtra(EXTRA_TASK_ID, featured.id)
                             }
+                            val togglePending = PendingIntent.getBroadcast(
+                                ctx,
+                                (featured.id and 0x7FFFFFFFL).toInt().coerceAtLeast(1),
+                                toggleIntent,
+                                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+                            )
+                            views.setOnClickPendingIntent(R.id.widget_random_row, togglePending)
                         }
                     }
                 }
