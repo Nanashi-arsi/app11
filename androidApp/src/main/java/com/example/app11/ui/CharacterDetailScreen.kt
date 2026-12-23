@@ -78,7 +78,7 @@ fun CharacterDetailScreen(state: GameUiState, vm: GameViewModel, onBack: () -> U
             }
         }
 
-        TabRow(
+        SecondaryTabRow(
             selectedTabIndex = section,
             containerColor = MaterialTheme.colorScheme.background,
             indicator = { },

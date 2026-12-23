@@ -2,7 +2,7 @@ package com.example.app11.shared.domain.usecase
 
 import com.example.app11.shared.domain.model.SevenWhySession
 import com.example.app11.shared.domain.repository.SevenWhyRepository
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 import kotlin.random.Random
 
 /**

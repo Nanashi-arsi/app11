@@ -5,7 +5,7 @@ import com.example.app11.shared.domain.model.SevenWhySession
 import com.example.app11.shared.domain.model.UserProgress
 import com.example.app11.shared.domain.repository.InMemorySevenWhyRepository
 import com.example.app11.shared.domain.rules.GameRules
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

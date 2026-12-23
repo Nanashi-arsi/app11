@@ -27,7 +27,7 @@ import com.example.app11.shared.domain.usecase.InitializeGameUseCase
 import com.example.app11.shared.domain.usecase.LogDayUseCase
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 import kotlin.test.AfterTest

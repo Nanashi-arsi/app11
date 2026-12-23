@@ -608,7 +608,7 @@ private fun EditorTabs(selected: Int, onSelect: (Int) -> Unit) {
         lang.t("Style", "Стиль"),
         lang.t("Titles", "Титулы")
     )
-    TabRow(
+    SecondaryTabRow(
         selectedTabIndex = selected,
         containerColor = MaterialTheme.colorScheme.background,
         indicator = { }, divider = { }

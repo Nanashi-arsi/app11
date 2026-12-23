@@ -1,7 +1,7 @@
 package com.example.app11.shared.domain.repository
 
 import com.example.app11.shared.domain.model.SevenWhySession
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

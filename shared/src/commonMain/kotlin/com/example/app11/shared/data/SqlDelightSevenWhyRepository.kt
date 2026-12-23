@@ -4,7 +4,7 @@ import com.example.app11.shared.db.App11Database
 import com.example.app11.shared.db.Seven_why_session as SevenWhyRow
 import com.example.app11.shared.domain.model.SevenWhySession
 import com.example.app11.shared.domain.repository.SevenWhyRepository
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json

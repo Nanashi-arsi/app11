@@ -1,6 +1,6 @@
 package com.example.app11.shared.domain.model
 
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 
 /**
  * Сессия рефлексии «7 почему» (модуль 7): вопрос, ровно [REQUIRED_ANSWERS]
