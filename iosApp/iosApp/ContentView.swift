@@ -15,11 +15,13 @@ struct RootView: View {
                 DbErrorView(store: store, palette: palette, errorDetail: error)
             } else {
                 TabView(selection: $selectedTab) {
-                    TodayTabView(store: store, palette: palette)
-                        .tabItem {
-                            Label(store.t("Today", "Сегодня"), systemImage: "checkmark.circle")
-                        }
-                        .tag(0)
+                    TodayTabView(store: store, palette: palette) {
+                        selectedTab = 3
+                    }
+                    .tabItem {
+                        Label(store.t("Today", "Сегодня"), systemImage: "checkmark.circle")
+                    }
+                    .tag(0)
 
                     PlansTabView(store: store, palette: palette)
                         .tabItem {
@@ -27,11 +29,23 @@ struct RootView: View {
                         }
                         .tag(1)
 
+                    TreeView(store: store, palette: palette)
+                        .tabItem {
+                            Label(store.t("Tree", "Дерево"), systemImage: "leaf")
+                        }
+                        .tag(2)
+
+                    CharacterView(store: store, palette: palette)
+                        .tabItem {
+                            Label(store.t("Progress", "Прогресс"), systemImage: "person.crop.circle")
+                        }
+                        .tag(3)
+
                     SettingsTabView(store: store, palette: palette)
                         .tabItem {
                             Label(store.t("Settings", "Настройки"), systemImage: "gearshape")
                         }
-                        .tag(2)
+                        .tag(4)
                 }
                 .tint(palette.primary)
             }
@@ -103,7 +117,7 @@ private struct DbErrorView: View {
     }
 }
 
-private struct ModuleDisabledCard: View {
+struct ModuleDisabledCard: View {
     @ObservedObject var store: App11Store
     let palette: AppThemePalette
 
@@ -127,79 +141,6 @@ private struct ModuleDisabledCard: View {
         .background(palette.surface)
         .clipShape(RoundedRectangle(cornerRadius: 16))
         .padding()
-    }
-}
-
-private struct TodayTabView: View {
-    @ObservedObject var store: App11Store
-    let palette: AppThemePalette
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                if !store.module11Enabled {
-                    ModuleDisabledCard(store: store, palette: palette)
-                } else {
-                    VStack(alignment: .leading, spacing: 16) {
-                        if let p = store.progress {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(store.t("Level \(p.level)", "Уровень \(p.level)"))
-                                        .font(.title3.weight(.semibold))
-                                        .foregroundColor(palette.onSurface)
-                                    Text("\(p.currentXp) XP · \(store.t("Streak \(p.streakDays)d", "Серия \(p.streakDays)д"))")
-                                        .font(.subheadline)
-                                        .foregroundColor(palette.textSecondary)
-                                }
-                                Spacer()
-                                BrandStarView(size: 32, color: palette.primary)
-                            }
-                            .padding(16)
-                            .background(palette.surface)
-                            .clipShape(RoundedRectangle(cornerRadius: 16))
-                        }
-
-                        if store.todayTasks.isEmpty {
-                            Text(store.t("No tasks for today", "На сегодня задач нет"))
-                                .font(.subheadline)
-                                .foregroundColor(palette.textSecondary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(16)
-                                .background(palette.surface)
-                                .clipShape(RoundedRectangle(cornerRadius: 14))
-                        } else {
-                            ForEach(store.todayTasks, id: \.id) { task in
-                                Button {
-                                    store.completeTask(task)
-                                } label: {
-                                    HStack(spacing: 12) {
-                                        Image(systemName: task.isDone ? "checkmark.circle.fill" : "circle")
-                                            .foregroundColor(task.isDone ? palette.primary : palette.outline)
-                                        VStack(alignment: .leading, spacing: 2) {
-                                            Text(task.title)
-                                                .font(.body)
-                                                .foregroundColor(task.isDone ? palette.textSecondary : palette.onSurface)
-                                            Text("\(store.localizedTaskType(task.type)) · \(store.localizedBranch(task.branch)) · \(task.minutes) \(store.t("min", "мин"))")
-                                                .font(.caption)
-                                                .foregroundColor(palette.textTertiary)
-                                        }
-                                        Spacer()
-                                    }
-                                    .padding(14)
-                                    .background(palette.surface)
-                                    .clipShape(RoundedRectangle(cornerRadius: 14))
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                    }
-                    .padding(16)
-                }
-            }
-            .background(palette.background)
-            .navigationTitle(store.t("Today", "Сегодня"))
-            .refreshable { store.refresh() }
-        }
     }
 }
 
@@ -276,83 +217,6 @@ private struct PlansTabView: View {
             }
             .background(palette.background)
             .navigationTitle(store.t("Plans", "Планы"))
-        }
-    }
-}
-
-private struct SettingsTabView: View {
-    @ObservedObject var store: App11Store
-    let palette: AppThemePalette
-
-    var body: some View {
-        NavigationStack {
-            List {
-                Section(store.t("Language", "Язык")) {
-                    Picker(store.t("Language", "Язык"), selection: Binding(
-                        get: { store.languageCode },
-                        set: { store.setLanguage($0) }
-                    )) {
-                        Text("English").tag("en")
-                        Text("Русский").tag("ru")
-                    }
-                    .pickerStyle(.segmented)
-                }
-
-                Section(store.t("Theme", "Тема")) {
-                    ForEach(AppThemePalette.all, id: \.id) { item in
-                        let unlocked = store.isThemeUnlocked(item.id)
-                        Button {
-                            store.selectTheme(item.id)
-                        } label: {
-                            HStack(spacing: 12) {
-                                Circle()
-                                    .fill(item.primary)
-                                    .frame(width: 18, height: 18)
-                                Text(AppThemePalette.displayName(item.id, isRussian: store.isRussian))
-                                    .foregroundColor(unlocked ? palette.onSurface : palette.textTertiary)
-                                Spacer()
-                                if store.activeThemeId == item.id {
-                                    Image(systemName: "checkmark")
-                                        .foregroundColor(palette.primary)
-                                } else if !unlocked {
-                                    Image(systemName: "lock")
-                                        .foregroundColor(palette.textTertiary)
-                                }
-                            }
-                        }
-                        .disabled(!unlocked)
-                    }
-                }
-
-                Section(store.t("Modules", "Модули")) {
-                    Toggle(
-                        store.t("11 · Daily tracker", "11 · Ежедневник"),
-                        isOn: Binding(
-                            get: { store.module11Enabled },
-                            set: { store.setModuleEnabled(11, enabled: $0) }
-                        )
-                    )
-                    Toggle(
-                        store.t("7 · 7 whys", "7 · 7 почему"),
-                        isOn: Binding(
-                            get: { store.module7Enabled },
-                            set: { store.setModuleEnabled(7, enabled: $0) }
-                        )
-                    )
-                }
-
-                Section(store.t("Storage", "Хранилище")) {
-                    Text(store.t(
-                        "Offline SQLite (iOS SQLCipher integration pending on macOS).",
-                        "Офлайн SQLite (подключение SQLCipher на iOS запланировано на macOS)."
-                    ))
-                    .font(.caption)
-                    .foregroundColor(palette.textSecondary)
-                }
-            }
-            .scrollContentBackground(.hidden)
-            .background(palette.background)
-            .navigationTitle(store.t("Settings", "Настройки"))
         }
     }
 }
