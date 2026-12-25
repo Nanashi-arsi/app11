@@ -7,13 +7,17 @@ import app.cash.sqldelight.driver.native.NativeSqliteDriver
 /**
  * Конфигурация шифрования базы на iOS.
  *
- * TODO (iOS SQLCipher): стандартный NativeSqliteDriver (SQLiter) использует системный
- * незашифрованный SQLite. Для шифрования, аналогичного SQLCipher на Android, на macOS
- * необходимо подключить SQLCipher-сборку SQLiter/OpenSSL (например, через CocoaPods/SPM
- * с PRAGMA key) и передать ключ из Keychain в [key].
+ * По умолчанию [allowUnencryptedFallback] равен `false`, чтобы конфигурация с заданным ключом
+ * не откатывалась тихо к незашифрованному SQLite.
+ *
+ * Для включения SQLCipher на macOS:
+ * 1. Подключить SQLCipher-сборку SQLite/SQLiter (CocoaPods `SQLCipher` или SPM) и OpenSSL.
+ * 2. Заменить [NativeSqliteDriver] ниже на драйвер с `PRAGMA key` / `sqlite3_key`.
+ * 3. Передавать 32-байтный hex-ключ из iOS Keychain (`KeychainHelper.swift`) в [key].
  */
 data class EncryptionConfig(
-    val key: String? = null
+    val key: String? = null,
+    val allowUnencryptedFallback: Boolean = false
 ) {
     val isEnabled: Boolean get() = !key.isNullOrEmpty()
 }
@@ -36,10 +40,17 @@ class IosSqlDelightDriverFactory(
     private val encryptionConfig: EncryptionConfig = EncryptionConfig()
 ) : SqlDelightDriverFactory {
 
+    /**
+     * Создаёт драйвер. Если [EncryptionConfig.isEnabled] истинно, но SQLCipher ещё не слинкован,
+     * выбрасывает [IllegalStateException], если только явно не включён
+     * [EncryptionConfig.allowUnencryptedFallback].
+     */
     override fun createDriver(): SqlDriver {
-        if (encryptionConfig.isEnabled) {
-            // TODO (iOS SQLCipher): применить encryptionConfig.key через SQLCipher-драйвер
-            // после подключения SQLCipher/OpenSSL на macOS.
+        if (encryptionConfig.isEnabled && !encryptionConfig.allowUnencryptedFallback) {
+            throw IllegalStateException(
+                "iOS SQLCipher driver is not linked yet. Link SQLCipher/OpenSSL in Xcode " +
+                    "or explicitly set allowUnencryptedFallback = true for local development."
+            )
         }
         return NativeSqliteDriver(
             schema = App11Database.Schema,
@@ -53,6 +64,10 @@ class IosSqlDelightDriverFactory(
             }
         )
     }
+
+    /** Признак того, что текущий запуск работает через явный откат без шифрования. */
+    val isUsingUnencryptedFallback: Boolean
+        get() = !encryptionConfig.isEnabled || encryptionConfig.allowUnencryptedFallback
 
     /** Проверяет, что база реально открывается и отвечает на запрос. */
     fun verifyOpen(driver: SqlDriver) {

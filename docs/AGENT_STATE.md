@@ -1,13 +1,13 @@
 # Agent State
 
 - Branch: `arena/c33f2486-app11`
-- Current phase: Phase iOS-2 complete — SwiftUI screens parity with Android (awaiting macOS/Xcode build)
-- Previous commit: `3407633` (`Phase iOS-1: shared iOS exports and iosApp skeleton`)
+- Current phase: Phase iOS-3 complete — notifications, SQLCipher hook, WidgetKit, full Plans/7-whys, Xcode project (awaiting macOS/Xcode build)
+- Previous commit: `d3af9c0` (`Phase iOS-2: SwiftUI screens parity`)
 - Last changes:
-  - `IosKoinHelper.kt`: Added appearance, MBTI, tree branches, achievements catalog/ids, day log, `nowMillis`, challenge check-in, rebirth, reminder prefs (`Module11`), and JSON export/import helpers (`formatVersion: 1`)
-  - `App11Store.swift`: Expanded with `AvatarDraft`, branches, achievements, challenge check-in, rebirth, MBTI, reminder + smart-notification prefs (`UserDefaults`), day log, JSON backup, `activeStreak`, localized outfit/title helpers
-  - Added `AvatarViewSwift.swift` (10 hairstyles, 9 outfits, 8 accessories, frames/glows), `AvatarEditorView.swift` (sticky live preview, presets + custom `ColorPicker`, collapsible groups), `TodayTabView.swift` (profile card, challenge check-in, collapsible Easy/Medium/Hard groups, `CalendarSheetView`)
-  - Added `CharacterView.swift` (level/XP, streak/rebirth/multipliers, boost countdown, 8 themes incl. light `Super`, avatar edit entry), `TreeView.swift` (organic 4-branch spirit tree `Canvas`, MBTI picker + themed symbol, branch stats sheet), `RebirthAchievementsView.swift` (Rebirth card/confirm dialog, Within reach + Collection + detail alert, `def.description_` ObjC interop), `SettingsTabView.swift` (RU/EN, reminders/smart toggles, Modules 11/7, themes, JSON export/import via `fileExporter`/`fileImporter`, About, `?` help icons)
-  - Updated `ContentView.swift` to wire 5 tabs (`Today`, `Plans`, `Tree`, `Progress`, `Settings`) with splash, `DbErrorView`, `ModuleDisabledCard`; zero `commonMain`/Android/DB schema/network changes
+  - `IosSqlDelightDriverFactory.kt` & `IosKoinHelper.kt`: Added strict `allowUnencryptedFallback = false` on `EncryptionConfig`, fail-closed check when key is set without SQLCipher, and synchronous helpers for task edit, `unfinished_task` vault, challenge create/abandon, albums/cards/links, 7-whys flow, and `getAllDayLogs`
+  - Added `KeychainHelper.swift` (32-byte random CSPRNG Keychain key + explicit dev fallback pref), `NotificationScheduler.swift` (`UNUserNotificationCenter` daily + morning/streak-risk/evening offline reminders), `WidgetSnapshotStore.swift` (App Group `group.com.example.app11` JSON snapshot + `WidgetCenter.reloadAllTimelines()`)
+  - Added `PlansTabView.swift` (Dailies CRUD + Daily vault archive, Challenge create/check-in/abandon, interactive Boards/Canvas with draggable cards & colored links) and `SevenWhyView.swift` (Module 7 7-step flow, incremental save, conclusion XP, saved sessions); updated `App11Store.swift`, `SettingsTabView.swift`, `ContentView.swift`
+  - Added WidgetKit extension `iosApp/App11Widgets/` (`TodayWidget`, `CalendarWidget`, `Info.plist`, entitlements), `iosApp/iosApp/iosApp.entitlements`, `iosApp/iosApp.xcodeproj/project.pbxproj` (82 unique IDs, app + widget targets, `Shared` embed script), and updated `iosApp/README.md`
+  - Zero changes to `commonMain`, DB schema (v9), or Android; no network APIs
 - Known constraint: macOS/Xcode/Gradle/Java unavailable in sandbox; static verification only
-- Next step: Build `:shared:linkDebugFrameworkIosSimulatorArm64` and attach `iosApp/` in Xcode on macOS; wire iOS SQLCipher/Keychain, `UNUserNotificationCenter`, and full Plans/7-Whys flows
+- Next step: Build `:shared:linkDebugFrameworkIosSimulatorArm64`, open `iosApp/iosApp.xcodeproj` on macOS, verify compilation/signing, then link SQLCipher/OpenSSL

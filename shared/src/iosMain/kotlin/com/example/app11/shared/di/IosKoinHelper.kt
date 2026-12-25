@@ -6,8 +6,11 @@ import com.example.app11.shared.db.EncryptionConfig
 import com.example.app11.shared.db.IosSqlDelightDriverFactory
 import com.example.app11.shared.domain.model.AchievementCatalog
 import com.example.app11.shared.domain.model.AchievementDef
+import com.example.app11.shared.domain.model.Album
+import com.example.app11.shared.domain.model.AlbumCard
 import com.example.app11.shared.domain.model.Appearance
 import com.example.app11.shared.domain.model.Branch
+import com.example.app11.shared.domain.model.CardLink
 import com.example.app11.shared.domain.model.DailyTask
 import com.example.app11.shared.domain.model.DayLog
 import com.example.app11.shared.domain.model.GainResult
@@ -16,6 +19,7 @@ import com.example.app11.shared.domain.model.Mbti
 import com.example.app11.shared.domain.model.SevenWhySession
 import com.example.app11.shared.domain.model.TaskType
 import com.example.app11.shared.domain.model.TreeBranch
+import com.example.app11.shared.domain.model.UnfinishedTask
 import com.example.app11.shared.domain.model.UserProgress
 import com.example.app11.shared.domain.rules.GameRules
 import com.example.app11.shared.domain.repository.AchievementRepository
@@ -74,11 +78,18 @@ object IosKoinHelper {
     private var koinInstance: Koin? = null
     private var lastError: String? = null
 
-    fun start(encryptionKey: String? = null, storageRootPath: String? = null): String? {
+    fun start(
+        encryptionKey: String? = null,
+        storageRootPath: String? = null,
+        allowUnencryptedFallback: Boolean = false
+    ): String? {
         if (koinInstance != null) return lastError
         return try {
             val driverFactory = IosSqlDelightDriverFactory(
-                encryptionConfig = EncryptionConfig(key = encryptionKey)
+                encryptionConfig = EncryptionConfig(
+                    key = encryptionKey,
+                    allowUnencryptedFallback = allowUnencryptedFallback
+                )
             )
             val platformModule = module {
                 single { driverFactory }
@@ -103,13 +114,24 @@ object IosKoinHelper {
         }
     }
 
-    fun restart(encryptionKey: String? = null, storageRootPath: String? = null): String? {
+    fun restart(
+        encryptionKey: String? = null,
+        storageRootPath: String? = null,
+        allowUnencryptedFallback: Boolean = false
+    ): String? {
         runCatching { koinInstance?.getOrNull<SqlDriver>()?.close() }
         runCatching { stopKoin() }
         koinInstance = null
         lastError = null
-        return start(encryptionKey = encryptionKey, storageRootPath = storageRootPath)
+        return start(
+            encryptionKey = encryptionKey,
+            storageRootPath = storageRootPath,
+            allowUnencryptedFallback = allowUnencryptedFallback
+        )
     }
+
+    fun isUsingUnencryptedFallback(): Boolean =
+        koinInstance?.getOrNull<IosSqlDelightDriverFactory>()?.isUsingUnencryptedFallback ?: true
 
     fun verifyDatabase(): String? {
         val koin = koinInstance ?: return start()
@@ -197,6 +219,138 @@ object IosKoinHelper {
         val snap = gameClock.snapshot()
         deleteTaskUseCase(task, snap.today, snap.trustedWallMs)
     }
+
+    fun updateTask(
+        task: DailyTask,
+        title: String,
+        note: String,
+        typeName: String,
+        branchName: String,
+        difficulty: Int,
+        minutes: Int
+    ) {
+        val type = TaskType.entries.firstOrNull { it.name == typeName } ?: TaskType.EASY
+        val branch = Branch.entries.firstOrNull { it.name == branchName } ?: Branch.SPORT
+        updateTaskUseCase(task, title, note, type, branch, difficulty, minutes)
+    }
+
+    // ---------- Архив невыполненных задач ----------
+    fun getUnfinishedTasks(): List<UnfinishedTask> =
+        koin().get<App11Database>().unfinished_taskQueries.selectAllOrdered().executeAsList().map { row ->
+            UnfinishedTask(
+                id = row.id,
+                title = row.title,
+                note = row.note,
+                type = TaskType.entries.firstOrNull { it.name == row.type } ?: TaskType.EASY,
+                branch = Branch.entries.firstOrNull { it.name == row.branch } ?: Branch.SPORT,
+                difficulty = row.difficulty.toInt(),
+                minutes = row.minutes.toInt(),
+                missedDate = row.missedDate
+            )
+        }
+
+    fun deleteUnfinishedTask(task: UnfinishedTask) {
+        taskRepository.deleteUnfinished(task)
+    }
+
+    fun clearUnfinishedTasks() {
+        taskRepository.clearUnfinished()
+    }
+
+    // ---------- Испытание (30+ дней) ----------
+    fun createChallenge(title: String, branchName: String, days: Int): Boolean {
+        val branch = Branch.entries.firstOrNull { it.name == branchName } ?: Branch.SPORT
+        return createChallengeUseCase(title, branch, days, gameClock.snapshot().today)
+    }
+
+    fun abandonChallenge() {
+        abandonChallengeUseCase()
+    }
+
+    // ---------- Доски / альбомы ----------
+    fun getAlbums(): List<Album> =
+        koin().get<App11Database>().albumQueries.selectAllOrdered().executeAsList().map { row ->
+            Album(id = row.id, title = row.title, createdAt = row.createdAt)
+        }
+
+    fun createAlbum(title: String) {
+        albumRepository.createAlbum(title)
+    }
+
+    fun deleteAlbum(album: Album) {
+        albumRepository.deleteAlbum(album)
+    }
+
+    fun getAlbumCards(albumId: Long): List<AlbumCard> =
+        koin().get<App11Database>().album_cardQueries.selectByAlbum(albumId).executeAsList().map { row ->
+            AlbumCard(
+                id = row.id,
+                albumId = row.albumId,
+                text = row.text,
+                description = row.description,
+                x = row.x.toFloat(),
+                y = row.y.toFloat()
+            )
+        }
+
+    fun addAlbumCard(albumId: Long, text: String, x: Float, y: Float) {
+        albumRepository.addCard(albumId, text, x, y)
+    }
+
+    fun moveAlbumCard(id: Long, x: Float, y: Float) {
+        albumRepository.moveCard(id, x, y)
+    }
+
+    fun saveAlbumCard(card: AlbumCard) {
+        albumRepository.saveCard(card)
+    }
+
+    fun deleteAlbumCard(card: AlbumCard) {
+        albumRepository.deleteCard(card)
+    }
+
+    fun getCardLinks(albumId: Long): List<CardLink> =
+        koin().get<App11Database>().card_linkQueries.selectByAlbum(albumId).executeAsList().map { row ->
+            CardLink(
+                id = row.id,
+                albumId = row.albumId,
+                fromId = row.fromId,
+                toId = row.toId,
+                color = row.color
+            )
+        }
+
+    fun addCardLink(albumId: Long, fromId: Long, toId: Long) {
+        albumRepository.addLink(albumId, fromId, toId)
+    }
+
+    fun deleteCardLink(link: CardLink) {
+        albumRepository.deleteLink(link)
+    }
+
+    fun setCardLinkColor(id: Long, color: Long) {
+        albumRepository.setLinkColor(id, color)
+    }
+
+    // ---------- Модуль 7: «7 почему» ----------
+    fun startSevenWhy(question: String): SevenWhySession? =
+        startSevenWhyUseCase(question, gameClock.snapshot().trustedWallMs)
+
+    fun saveSevenWhyAnswer(session: SevenWhySession, index: Int, answer: String): SevenWhySession? =
+        saveSevenWhyAnswerUseCase(session, index, answer)
+
+    fun completeSevenWhy(session: SevenWhySession, conclusion: String?): GainResult =
+        completeSevenWhyUseCase(session, conclusion, gameClock.snapshot().trustedWallMs)
+
+    fun deleteSevenWhy(id: String) {
+        sevenWhyRepository.delete(id)
+    }
+
+    // ---------- Дневник для календаря и виджетов ----------
+    fun getAllDayLogs(): List<DayLog> =
+        koin().get<App11Database>().day_logQueries.selectAll().executeAsList().map { row ->
+            DayLog(date = row.date, total = row.total.toInt(), done = row.done.toInt())
+        }
 
     fun setTheme(themeId: String): Boolean = profileRepository.setTheme(themeId)
 

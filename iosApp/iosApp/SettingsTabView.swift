@@ -50,6 +50,24 @@ struct SettingsTabView: View {
 
                 // Reminder & smart notifications
                 Section {
+                    if !store.notificationPermission.isAllowed && (
+                        store.reminderEnabled ||
+                        store.smartMorningEnabled ||
+                        store.smartStreakRiskEnabled ||
+                        store.smartEveningEnabled
+                    ) {
+                        HStack {
+                            Text(store.t("Notifications are not allowed.", "Уведомления не разрешены."))
+                                .font(.caption)
+                                .foregroundColor(palette.error)
+                            Spacer()
+                            Button(store.t("Allow", "Разрешить")) {
+                                store.requestNotificationPermission()
+                            }
+                            .font(.caption.weight(.semibold))
+                        }
+                    }
+
                     Toggle(store.t("Daily reminder", "Ежедневное напоминание"), isOn: Binding(
                         get: { store.reminderEnabled },
                         set: { store.setReminder(enabled: $0, hour: store.reminderHour, minute: store.reminderMinute) }
@@ -59,7 +77,13 @@ struct SettingsTabView: View {
                             get: { store.reminderHour },
                             set: { store.setReminder(enabled: true, hour: $0, minute: store.reminderMinute) }
                         ), in: 0...23) {
-                            Text(String(format: "%@: %02d:%02d", store.t("Time", "Время"), store.reminderHour, store.reminderMinute))
+                            Text(String(format: "%@: %02d:%02d", store.t("Hour", "Час"), store.reminderHour, store.reminderMinute))
+                        }
+                        Stepper(value: Binding(
+                            get: { store.reminderMinute },
+                            set: { store.setReminder(enabled: true, hour: store.reminderHour, minute: $0) }
+                        ), in: 0...55, step: 5) {
+                            Text(String(format: "%@: %02d", store.t("Minute", "Минуты"), store.reminderMinute))
                         }
                     }
                     Toggle(store.t("Morning summary", "Утренняя сводка"), isOn: Binding(
@@ -75,7 +99,7 @@ struct SettingsTabView: View {
                         set: { store.setSmartEvening($0) }
                     ))
                 } header: {
-                    sectionHeader(store.t("Reminders", "Напоминания"), store.t("Local reminder preferences (UNUserNotificationCenter scheduling pending on macOS).", "Локальные настройки напоминаний (планирование UNUserNotificationCenter на macOS)."))
+                    sectionHeader(store.t("Reminders", "Напоминания"), store.t("Local offline notifications scheduled via UNUserNotificationCenter.", "Локальные офлайн-уведомления через UNUserNotificationCenter."))
                 }
 
                 // Modules
@@ -130,13 +154,30 @@ struct SettingsTabView: View {
                     } label: {
                         Label(store.t("Import data (JSON)", "Импорт данных (JSON)"), systemImage: "square.and.arrow.down")
                     }
+                    Button {
+                        store.syncWidgets()
+                        dataStatus = store.t("Widgets refreshed", "Виджеты обновлены")
+                    } label: {
+                        Label(store.t("Refresh widgets", "Обновить виджеты"), systemImage: "arrow.clockwise")
+                    }
+                    Toggle(store.t("Allow unencrypted fallback (dev)", "Разрешить запуск без SQLCipher (dev)"), isOn: Binding(
+                        get: { store.allowUnencryptedFallback },
+                        set: { store.setAllowUnencryptedFallback($0) }
+                    ))
+                    Text(
+                        store.keychainHasKey
+                            ? store.t("Keychain key ready · \(store.usingUnencryptedFallback ? "unencrypted fallback active" : "SQLCipher required")", "Ключ Keychain готов · \(store.usingUnencryptedFallback ? "временный запуск без шифрования" : "требуется SQLCipher")")
+                            : store.t("Keychain key unavailable", "Ключ Keychain недоступен")
+                    )
+                    .font(.caption)
+                    .foregroundColor(palette.textTertiary)
                     if let status = dataStatus {
                         Text(status)
                             .font(.caption)
                             .foregroundColor(palette.textSecondary)
                     }
                 } header: {
-                    sectionHeader(store.t("Data", "Данные"), store.t("Portable JSON backup via Files / UIDocumentPicker. Completely offline, no encryption keys exported.", "Переносимый JSON-бэкап через Файлы / UIDocumentPicker. Полностью офлайн, без ключей шифрования."))
+                    sectionHeader(store.t("Data & security", "Данные и защита"), store.t("Portable JSON backup via Files / UIDocumentPicker, App Group widget sync, and Keychain SQLCipher configuration.", "JSON-бэкап через Файлы / UIDocumentPicker, синхронизация виджетов через App Group и ключ SQLCipher в Keychain."))
                 }
 
                 // About
