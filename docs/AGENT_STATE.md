@@ -1,11 +1,12 @@
 # Agent State
 
 - Branch: `arena/c33f2486-app11`
-- Current phase: TabRow and kotlinx.datetime.Instant deprecation warnings cleaned up (awaiting Gradle/device verification)
-- Previous commit: `fafd25d` (`Expand avatar options; collapsible option groups`)
+- Current phase: Phase iOS-1 complete — shared iOS exports and SwiftUI skeleton added (awaiting macOS/Xcode build)
+- Previous commit: `361315f` (`Clean up TabRow and Instant deprecation warnings`)
 - Last changes:
-  - `AvatarEditScreen.kt`, `CharacterDetailScreen.kt`: Replaced deprecated `TabRow` with `SecondaryTabRow` keeping custom `indicator = { }`, `divider = { }`, and theme colors intact
-  - Replaced `kotlinx.datetime.Instant` with `kotlin.time.Instant` across `SevenWhySession.kt`, `StartSevenWhyUseCase.kt`, `SqlDelightSevenWhyRepository.kt`, `SevenWhyRepositoryTest.kt`, `SevenWhyUseCasesTest.kt`, and `SqlDelightRepositoriesTest.kt` (`shared/build.gradle.kts` already opts into `kotlin.time.ExperimentalTime`)
-  - Zero behavior, schema, game logic, or theme changes
-- Known constraint: Java/Gradle/Android SDK unavailable in sandbox; static verification only
-- Next step: Build with `./gradlew :androidApp:assembleDebug :shared:test` and verify zero TabRow/Instant deprecation warnings
+  - `IosSqlDelightDriverFactory.kt`: Updated doc to schema v9 (`1.sqm..8.sqm`), added `EncryptionConfig(key)` SQLCipher hook/TODO, added `verifyOpen(driver)` alongside `foreignKeyConstraints = true`
+  - Added `IosModuleStateStore.kt` (`NSUserDefaults`-backed `ModuleStateStore`) and `IosKoinHelper.kt` (safe Koin startup, DB verify, typed repos/use cases, SwiftUI helpers)
+  - Added `iosApp/` SwiftUI skeleton (`App11App.swift`, `ContentView.swift`, `App11Store.swift`, `Theme.swift`, `BrandStarView.swift`, `Info.plist`, `README.md`) with 4-petal star splash, Today/Plans/Settings tabs, RU/EN, 8 themes (incl. light `Super`), and Module 11/7 toggles
+  - `shared/build.gradle.kts` already exports static `Shared` framework for `iosX64`/`iosArm64`/`iosSimulatorArm64`; zero Android/schema/game-logic changes
+- Known constraint: macOS/Xcode/Gradle/Java unavailable in sandbox; static verification only
+- Next step: Build `:shared:linkDebugFrameworkIosSimulatorArm64` and attach `iosApp/` in Xcode on macOS; wire iOS SQLCipher/Keychain and expand screens
