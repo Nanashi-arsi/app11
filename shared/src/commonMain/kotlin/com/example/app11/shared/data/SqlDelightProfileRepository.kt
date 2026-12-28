@@ -60,7 +60,8 @@ class SqlDelightProfileRepository(private val db: App11Database) : ProfileReposi
             avatarGlowColor = p.avatarGlowColor,
             avatarTitleId = p.avatarTitleId,
             avatarStarColor = p.avatarStarColor,
-            outfitType = GameRules.normalizeOutfitType(p.outfitType)
+            outfitType = GameRules.normalizeOutfitType(p.outfitType),
+            nickname = GameRules.normalizeNickname(p.nickname)
         )
     }
 
@@ -84,6 +85,7 @@ class SqlDelightProfileRepository(private val db: App11Database) : ProfileReposi
                 avatarGlowColor = GameRules.normalizeGlowColor(a.avatarGlowColor),
                 avatarTitleId = titleId,
                 avatarStarColor = GameRules.normalizeStarColor(a.avatarStarColor),
+                nickname = GameRules.normalizeNickname(a.nickname),
                 avatarChosen = true
             )
         )
@@ -154,5 +156,6 @@ private fun UserProgressRow.toDomain(): UserProgress = UserProgress(
     avatarGlowColor = GameRules.normalizeGlowColor(avatarGlowColor),
     avatarTitleId = GameRules.normalizeAvatarTitle(avatarTitleId),
     avatarStarColor = GameRules.normalizeStarColor(avatarStarColor),
-    outfitType = GameRules.normalizeOutfitType(outfitType)
+    outfitType = GameRules.normalizeOutfitType(outfitType),
+    nickname = GameRules.normalizeNickname(nickname)
 )

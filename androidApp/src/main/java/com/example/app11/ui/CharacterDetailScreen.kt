@@ -11,6 +11,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.border
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -22,6 +23,8 @@ import androidx.compose.ui.unit.sp
 import com.example.app11.data.Glyph
 import com.example.app11.data.toAppearance
 import com.example.app11.i18n.LocalLang
+import com.example.app11.ui.theme.AppShapes
+import com.example.app11.ui.theme.AppSpacing
 import com.example.app11.ui.theme.LocalAppColors
 import com.example.app11.viewmodel.GameUiState
 import com.example.app11.viewmodel.GameViewModel
@@ -34,13 +37,22 @@ import com.example.app11.viewmodel.GameViewModel
 fun CharacterDetailScreen(state: GameUiState, vm: GameViewModel, onBack: () -> Unit) {
     val lang = LocalLang.current
     val p = state.progress
+    val visibleSections = remember(state.treeVisible, state.rebirthVisible) {
+        buildList {
+            add(0)
+            if (state.treeVisible) add(1)
+            if (state.rebirthVisible) add(2)
+        }
+    }
     var section by rememberSaveable { mutableIntStateOf(0) }
+    val activeSection = if (section in visibleSections) section else 0
+    val activeIndex = visibleSections.indexOf(activeSection).coerceAtLeast(0)
     var showAvatarDialog by remember { mutableStateOf(false) }
 
     BackHandler { onBack() }
 
     // Полноэкранный редактор внешности
-    if (showAvatarDialog) {
+    if (showAvatarDialog && state.characterVisible) {
         AvatarEditScreen(
             initial = p.toAppearance(),
             firstRun = false,
@@ -67,88 +79,61 @@ fun CharacterDetailScreen(state: GameUiState, vm: GameViewModel, onBack: () -> U
                 )
             }
             Text(
-                lang.t("Character", "Персонаж"), modifier = Modifier.weight(1f),
+                if (state.characterVisible) lang.t("Character", "Персонаж") else lang.t("Progress", "Прогресс"),
+                modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.titleLarge
             )
-            IconButton(onClick = { showAvatarDialog = true }) {
-                GlyphIcon(
-                    Glyph.PENCIL, sizeDp = 24.dp,
-                    contentDescription = lang.t("edit appearance", "изменить внешность")
-                )
+            if (state.characterVisible) {
+                IconButton(onClick = { showAvatarDialog = true }) {
+                    GlyphIcon(
+                        Glyph.PENCIL, sizeDp = 24.dp,
+                        contentDescription = lang.t("edit appearance", "изменить внешность")
+                    )
+                }
             }
         }
 
-        SecondaryTabRow(
-            selectedTabIndex = section,
-            containerColor = MaterialTheme.colorScheme.background,
-            indicator = { },
-            divider = { }
-        ) {
-            Tab(
-                selected = section == 0, onClick = { section = 0 },
-                selectedContentColor = MaterialTheme.colorScheme.primary,
-                unselectedContentColor = LocalAppColors.current.textSecondary,
-                text = {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(lang.t("Progress", "Прогресс"))
-                        Spacer(Modifier.height(4.dp))
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .height(2.dp)
-                                .background(
-                                    if (section == 0) MaterialTheme.colorScheme.primary else Color.Transparent,
-                                    CircleShape
-                                )
-                        )
+        if (visibleSections.size > 1) {
+            SecondaryTabRow(
+                selectedTabIndex = activeIndex,
+                containerColor = MaterialTheme.colorScheme.background,
+                indicator = { },
+                divider = { }
+            ) {
+                visibleSections.forEach { sec ->
+                    val label = when (sec) {
+                        0 -> lang.t("Progress", "Прогресс")
+                        1 -> lang.t("Tree", "Дерево")
+                        else -> lang.t("Rebirth", "Перерождение")
                     }
-                }
-            )
-            Tab(
-                selected = section == 1, onClick = { section = 1 },
-                selectedContentColor = MaterialTheme.colorScheme.primary,
-                unselectedContentColor = LocalAppColors.current.textSecondary,
-                text = {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(lang.t("Tree", "Дерево"))
-                        Spacer(Modifier.height(4.dp))
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .height(2.dp)
-                                .background(
-                                    if (section == 1) MaterialTheme.colorScheme.primary else Color.Transparent,
-                                    CircleShape
+                    Tab(
+                        selected = activeSection == sec,
+                        onClick = { section = sec },
+                        selectedContentColor = MaterialTheme.colorScheme.primary,
+                        unselectedContentColor = LocalAppColors.current.textSecondary,
+                        text = {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(label)
+                                Spacer(Modifier.height(4.dp))
+                                Box(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .height(2.dp)
+                                        .background(
+                                            if (activeSection == sec) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                            CircleShape
+                                        )
                                 )
-                        )
-                    }
+                            }
+                        }
+                    )
                 }
-            )
-            Tab(
-                selected = section == 2, onClick = { section = 2 },
-                selectedContentColor = MaterialTheme.colorScheme.primary,
-                unselectedContentColor = LocalAppColors.current.textSecondary,
-                text = {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(lang.t("Rebirth", "Перерождение"))
-                        Spacer(Modifier.height(4.dp))
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .height(2.dp)
-                                .background(
-                                    if (section == 2) MaterialTheme.colorScheme.primary else Color.Transparent,
-                                    CircleShape
-                                )
-                        )
-                    }
-                }
-            )
+            }
         }
 
         Box(Modifier.weight(1f)) {
             AnimatedContent(
-                targetState = section,
+                targetState = activeSection,
                 transitionSpec = { fadeIn(tween(140)) togetherWith fadeOut(tween(120)) },
                 label = "detailSections"
             ) { s -> DetailBody(s, state, vm, onEditLook = { showAvatarDialog = true }) }
@@ -168,23 +153,57 @@ private fun DetailBody(section: Int, state: GameUiState, vm: GameViewModel, onEd
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    AvatarView(
-                        gender = p.gender, skinColor = p.skinColor, hairColor = p.hairColor,
-                        hairStyle = p.hairStyle, eyeStyle = p.eyeStyle,
-                        mouthStyle = p.mouthStyle, accessory = p.accessory,
-                        outfitColor = p.outfitColor,
-                        outfitType = p.outfitType,
-                        frameShape = p.avatarFrameShape, frameStyle = p.avatarFrameStyle,
-                        glowColor = p.avatarGlowColor, starColor = p.avatarStarColor,
-                        modifier = Modifier.size(132.dp).clickable(onClick = onEditLook)
-                    )
-                    AvatarTitle(p.avatarTitleId)
-                    Text(
-                        "${lang.t("Level", "Уровень")}: ${p.level}",
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                if (state.characterVisible) {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        AvatarView(
+                            gender = p.gender, skinColor = p.skinColor, hairColor = p.hairColor,
+                            hairStyle = p.hairStyle, eyeStyle = p.eyeStyle,
+                            mouthStyle = p.mouthStyle, accessory = p.accessory,
+                            outfitColor = p.outfitColor,
+                            outfitType = p.outfitType,
+                            frameShape = p.avatarFrameShape, frameStyle = p.avatarFrameStyle,
+                            glowColor = p.avatarGlowColor, starColor = p.avatarStarColor,
+                            modifier = Modifier.size(132.dp).clickable(onClick = onEditLook)
+                        )
+                        Text(
+                            p.nickname,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        AvatarTitle(p.avatarTitleId)
+                        Text(
+                            "${lang.t("Level", "Уровень")}: ${p.level}",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                } else {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surfaceVariant, AppShapes.large)
+                            .border(1.dp, MaterialTheme.colorScheme.outline, AppShapes.large)
+                            .padding(AppSpacing.lg),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                "${lang.t("Level", "Уровень")} ${p.level}",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                "${p.currentXp} / ${state.requiredXp} XP",
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        GradientProgress(state.xpFraction, Modifier.fillMaxWidth(), height = 8.dp)
+                    }
                 }
             }
             item { StatusPanel(state) }

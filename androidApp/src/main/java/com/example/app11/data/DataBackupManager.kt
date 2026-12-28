@@ -109,6 +109,7 @@ object DataBackupManager {
                 put("avatarTitleId", p.avatarTitleId)
                 put("avatarStarColor", p.avatarStarColor)
                 put("outfitType", p.outfitType)
+                put("nickname", p.nickname)
             })
         }
 
@@ -339,7 +340,8 @@ object DataBackupManager {
                 avatarGlowColor = profile.optString("avatarGlowColor", GameRules.GLOW_COLOR_DEFAULT),
                 avatarTitleId = profile.optString("avatarTitleId", GameRules.AVATAR_TITLE_DEFAULT),
                 avatarStarColor = profile.optString("avatarStarColor", "white"),
-                outfitType = GameRules.normalizeOutfitType(profile.optString("outfitType", GameRules.OUTFIT_TYPE_DEFAULT))
+                outfitType = GameRules.normalizeOutfitType(profile.optString("outfitType", GameRules.OUTFIT_TYPE_DEFAULT)),
+                nickname = GameRules.normalizeNickname(profile.optString("nickname", GameRules.NICKNAME_DEFAULT))
             )
 
             root.optJSONArray("tasks")?.let { arr ->

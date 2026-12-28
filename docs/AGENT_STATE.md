@@ -1,13 +1,14 @@
 # Agent State
 
 - Branch: `arena/c33f2486-app11`
-- Current phase: Phase 24 complete — day lock, day events, task start date, collapsible settings groups (static verified)
-- Previous commit: `c6b0d06` (`Phase iOS-3: notifications, SQLCipher hook, widgets, Plans/7-whys, Xcode scaffolding`)
+- Current phase: Phase 25 complete — Simple mode, block toggles, character nickname, XP-only bar (static verified)
+- Previous commits: `f7d7847` (v10 migration tests), `ed2c946` (DataBackupManager fix), `4307ef2` (Phase 24), `c6b0d06` (Phase iOS-3)
 - Last changes:
-  - Migration v9 -> v10 (`9.sqm`): added `day_log.isClosed` (`DEFAULT 0`) and `day_event` table (`index_day_event_date`); existing `daily_task.startDate` reused
-  - Domain/data: `DayLog.isClosed`, `DayEvent`/`DayEventCategory`, `DayRepository` + `SqlDelightDayRepository` + `InMemoryGameStore` CRUD & `setDayClosed`; `CompleteTaskUseCase` & `DeleteTaskUseCase` preserve `isClosed`; `AddTaskUseCase` accepts optional `startDate`
-  - Android UI: `CalendarDialog.kt` opens `DayDetailDialog` (top-left open/closed padlock toggle, event list, add/edit/delete form with optional time, minimal `Glyph` picker, category chips; disabled when closed); `CharacterScreen.kt` `NewTaskSheet` adds Today / Tomorrow / Custom `DatePickerDialog` start date; `GameViewModel.kt` guards closed days; `SettingsScreen.kt` makes groups collapsible (`Daily`, `Character`, `Optional features`, `Modules`, `Data`, `About`, persisted in `SharedPreferences`)
-  - Tests updated: `MigrationFromRoomTest.kt`, `SqlCipherMigrationOnDeviceTest.kt` (v10 assertions), `UseCasesTest.kt` (3 Phase 24 tests); `IosKoinHelper.kt` maps `isClosed`
+  - Migration v10 -> v11 (`10.sqm`): `user_progress.nickname TEXT NOT NULL DEFAULT 'Novice'`; updated `user_progress.sq`, `Entities.kt`, `SharedModelCompat.kt`, `SqlDelightProfileRepository.kt`, `InMemoryGameStore.kt`, `DataBackupManager.kt`, `IosKoinHelper.kt`
+  - Rules: `GameRules.NICKNAME_DEFAULT`, `NICKNAME_MAX_LENGTH = 24`, `normalizeNickname(raw)` (trim, collapse spaces, length cap, default fallback)
+  - Display flags (`app11_features` `SharedPreferences`, no DB schema change): `simpleMode` (default `false`), `showCharacter`, `showRebirth`, `showTree`, `showAlbums`, `showChallenges`, `showThemes` (default `true`), with computed visibility getters on `GameUiState`
+  - Android UI (RU/EN via `lang.t`, sentence case): `AvatarEditScreen.kt` edits/previews nickname; `CharacterScreen.kt` shows nickname + title or compact XP-only bar (`Level`, `currentXp / requiredXp XP`, progress bar) and hides Challenge when off; `CharacterDetailScreen.kt` uses dynamic tabs, hides edit pencil & avatar when character off; `PlansScreen.kt` hides boards when albums off; `SettingsScreen.kt` adds Display group (Simple mode + 6 toggles) and gates Themes/Modules/Optional groups
+  - Tests updated: `MigrationFromRoomTest.kt`, `SqlCipherMigrationOnDeviceTest.kt` (v11 + `10.sqm` assertions), `GameRulesTest.kt` (`normalizeNickname`)
   - Zero changes to XP/rebirth/streak formulas, `ModuleRegistry`, theme palettes, or icon/splash
 - Known constraint: Gradle/Java/Xcode unavailable in sandbox; static verification only
-- Next step: Run Gradle tests & Android build (`:shared:testAndroidHostTest :androidApp:assembleDebug`) locally; consider porting day lock/events UI to iOS
+- Next step: Run Gradle tests & Android build (`:shared:testAndroidHostTest :androidApp:assembleDebug`) locally; port nickname & display toggles to iOS UI if desired

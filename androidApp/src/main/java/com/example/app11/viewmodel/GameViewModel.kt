@@ -109,8 +109,23 @@ data class GameUiState(
     val streakAtRisk: Boolean = false,                 // вчера выполняли, сегодня ещё нет
     val clockTampered: Boolean = false,                // системные часы переведены (игра идёт по реальному времени)
     val comboEnabled: Boolean = false,                 // опциональное комбо дня (выключено по умолчанию)
-    val prestigeEnabled: Boolean = false               // опциональное дерево престижа (выключено по умолчанию)
-)
+    val prestigeEnabled: Boolean = false,              // опциональное дерево престижа (выключено по умолчанию)
+    val simpleMode: Boolean = false,                   // простой режим (оставляет только дейлики, календарь и XP-полосу)
+    val showCharacter: Boolean = true,
+    val showRebirth: Boolean = true,
+    val showTree: Boolean = true,
+    val showAlbums: Boolean = true,
+    val showChallenges: Boolean = true,
+    val showThemes: Boolean = true
+) {
+    val characterVisible: Boolean get() = !simpleMode && showCharacter
+    val rebirthVisible: Boolean get() = !simpleMode && showRebirth
+    val treeVisible: Boolean get() = !simpleMode && showTree
+    val albumsVisible: Boolean get() = !simpleMode && showAlbums
+    val challengesVisible: Boolean get() = !simpleMode && showChallenges
+    val themesVisible: Boolean get() = !simpleMode && showThemes
+    val modulesVisible: Boolean get() = !simpleMode
+}
 
 /**
  * Единственная ViewModel игровых экранов. Все зависимости приходят из Koin:
@@ -157,11 +172,33 @@ class GameViewModel(
     // а не в "app11_settings": схема-driven настройки модульной платформы.
     private val lang = MutableStateFlow(moduleRegistry.language())
 
-    // Опциональные механики (выключены по умолчанию, хранятся локально без смены схемы БД).
+    // Опциональные механики и флаги видимости блоков (хранятся локально без смены схемы БД).
+    private data class DisplayFlags(
+        val comboEnabled: Boolean = GameRules.FEATURE_COMBO_DEFAULT,
+        val prestigeEnabled: Boolean = GameRules.FEATURE_PRESTIGE_DEFAULT,
+        val simpleMode: Boolean = false,
+        val showCharacter: Boolean = true,
+        val showRebirth: Boolean = true,
+        val showTree: Boolean = true,
+        val showAlbums: Boolean = true,
+        val showChallenges: Boolean = true,
+        val showThemes: Boolean = true
+    )
+
     private val featurePrefs = appContext.getSharedPreferences(FEATURE_PREFS, Context.MODE_PRIVATE)
-    private val _comboEnabled = MutableStateFlow(featurePrefs.getBoolean(KEY_COMBO_ENABLED, GameRules.FEATURE_COMBO_DEFAULT))
-    private val _prestigeEnabled = MutableStateFlow(featurePrefs.getBoolean(KEY_PRESTIGE_ENABLED, GameRules.FEATURE_PRESTIGE_DEFAULT))
-    private val featureFlags = combine(_comboEnabled, _prestigeEnabled) { c, pr -> c to pr }
+    private val _displayFlags = MutableStateFlow(
+        DisplayFlags(
+            comboEnabled = featurePrefs.getBoolean(KEY_COMBO_ENABLED, GameRules.FEATURE_COMBO_DEFAULT),
+            prestigeEnabled = featurePrefs.getBoolean(KEY_PRESTIGE_ENABLED, GameRules.FEATURE_PRESTIGE_DEFAULT),
+            simpleMode = featurePrefs.getBoolean(KEY_SIMPLE_MODE, false),
+            showCharacter = featurePrefs.getBoolean(KEY_SHOW_CHARACTER, true),
+            showRebirth = featurePrefs.getBoolean(KEY_SHOW_REBIRTH, true),
+            showTree = featurePrefs.getBoolean(KEY_SHOW_TREE, true),
+            showAlbums = featurePrefs.getBoolean(KEY_SHOW_ALBUMS, true),
+            showChallenges = featurePrefs.getBoolean(KEY_SHOW_CHALLENGES, true),
+            showThemes = featurePrefs.getBoolean(KEY_SHOW_THEMES, true)
+        )
+    )
 
     /** Сырые данные из БД: «живые» потоки, склеенные в один. */
     private data class Raw(
@@ -182,8 +219,10 @@ class GameViewModel(
         combine(raw, today, now, tampered, lang) { r, date, nowMs, isTampered, currentLang ->
             Tuple5(r, date, nowMs, isTampered, currentLang)
         },
-        featureFlags
-    ) { (r, date, nowMs, isTampered, currentLang), (comboOn, prestigeOn) ->
+        _displayFlags
+    ) { (r, date, nowMs, isTampered, currentLang), flags ->
+        val comboOn = flags.comboEnabled
+        val prestigeOn = flags.prestigeEnabled
         val p = r.progress ?: UserProgress()
         val todayStr = date.toString()
         val achCount = r.achievements.size
@@ -266,21 +305,33 @@ class GameViewModel(
             streakAtRisk = GameRules.streakAtRisk(streak, daysSince),
             clockTampered = isTampered,
             comboEnabled = comboOn,
-            prestigeEnabled = prestigeOn
+            prestigeEnabled = prestigeOn,
+            simpleMode = flags.simpleMode,
+            showCharacter = flags.showCharacter,
+            showRebirth = flags.showRebirth,
+            showTree = flags.showTree,
+            showAlbums = flags.showAlbums,
+            showChallenges = flags.showChallenges,
+            showThemes = flags.showThemes
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, GameUiState())
 
     private data class Tuple5<A, B, C, D, E>(val a: A, val b: B, val c: C, val d: D, val e: E)
 
-    fun setComboEnabled(enabled: Boolean) {
-        featurePrefs.edit().putBoolean(KEY_COMBO_ENABLED, enabled).apply()
-        _comboEnabled.value = enabled
+    private fun updateFlag(key: String, value: Boolean, transform: DisplayFlags.() -> DisplayFlags) {
+        featurePrefs.edit().putBoolean(key, value).apply()
+        _displayFlags.value = _displayFlags.value.transform()
     }
 
-    fun setPrestigeEnabled(enabled: Boolean) {
-        featurePrefs.edit().putBoolean(KEY_PRESTIGE_ENABLED, enabled).apply()
-        _prestigeEnabled.value = enabled
-    }
+    fun setComboEnabled(enabled: Boolean) = updateFlag(KEY_COMBO_ENABLED, enabled) { copy(comboEnabled = enabled) }
+    fun setPrestigeEnabled(enabled: Boolean) = updateFlag(KEY_PRESTIGE_ENABLED, enabled) { copy(prestigeEnabled = enabled) }
+    fun setSimpleMode(enabled: Boolean) = updateFlag(KEY_SIMPLE_MODE, enabled) { copy(simpleMode = enabled) }
+    fun setShowCharacter(enabled: Boolean) = updateFlag(KEY_SHOW_CHARACTER, enabled) { copy(showCharacter = enabled) }
+    fun setShowRebirth(enabled: Boolean) = updateFlag(KEY_SHOW_REBIRTH, enabled) { copy(showRebirth = enabled) }
+    fun setShowTree(enabled: Boolean) = updateFlag(KEY_SHOW_TREE, enabled) { copy(showTree = enabled) }
+    fun setShowAlbums(enabled: Boolean) = updateFlag(KEY_SHOW_ALBUMS, enabled) { copy(showAlbums = enabled) }
+    fun setShowChallenges(enabled: Boolean) = updateFlag(KEY_SHOW_CHALLENGES, enabled) { copy(showChallenges = enabled) }
+    fun setShowThemes(enabled: Boolean) = updateFlag(KEY_SHOW_THEMES, enabled) { copy(showThemes = enabled) }
 
     /** История дней для календаря: дата → запись. */
     val dayLogs: StateFlow<Map<String, DayLog>> =
@@ -464,8 +515,8 @@ class GameViewModel(
     fun completeDaily(task: DailyTask) {
         viewModelScope.launch {
             val snap = synced()
-            val comboOn = _comboEnabled.value
-            val prestigeOn = _prestigeEnabled.value
+            val comboOn = _displayFlags.value.comboEnabled
+            val prestigeOn = _displayFlags.value.prestigeEnabled
             val res = completeTaskUseCase(task.id, snap.today, snap.trustedWallMs)
             // При выключенных флагах никакие формулы и записи не затрагиваются.
             if ((comboOn || prestigeOn) && res.xp > 0L) {
@@ -786,5 +837,12 @@ class GameViewModel(
         private const val FEATURE_PREFS = "app11_features"
         private const val KEY_COMBO_ENABLED = "feature_combo_enabled"
         private const val KEY_PRESTIGE_ENABLED = "feature_prestige_enabled"
+        private const val KEY_SIMPLE_MODE = "display_simple_mode"
+        private const val KEY_SHOW_CHARACTER = "display_show_character"
+        private const val KEY_SHOW_REBIRTH = "display_show_rebirth"
+        private const val KEY_SHOW_TREE = "display_show_tree"
+        private const val KEY_SHOW_ALBUMS = "display_show_albums"
+        private const val KEY_SHOW_CHALLENGES = "display_show_challenges"
+        private const val KEY_SHOW_THEMES = "display_show_themes"
     }
 }

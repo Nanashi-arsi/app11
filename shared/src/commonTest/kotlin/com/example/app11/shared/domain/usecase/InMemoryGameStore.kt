@@ -72,6 +72,7 @@ class InMemoryGameStore :
             accessory = a.accessory,
             outfitColor = GameRules.normalizeAvatarColor(a.outfitColor, GameRules.OUTFIT_COLOR_DEFAULT),
             outfitType = GameRules.normalizeOutfitType(a.outfitType),
+            nickname = GameRules.normalizeNickname(a.nickname),
             avatarChosen = true
         )
     }

@@ -373,7 +373,8 @@ object IosKoinHelper {
         frameStyle: String,
         glowColor: String,
         titleId: String,
-        starColor: String
+        starColor: String,
+        nickname: String = GameRules.NICKNAME_DEFAULT
     ) {
         val current = profileRepository.getProgress()
         val level = current?.level ?: 1
@@ -398,7 +399,8 @@ object IosKoinHelper {
                 avatarFrameStyle = GameRules.normalizeFrameStyle(frameStyle),
                 avatarGlowColor = GameRules.normalizeGlowColor(glowColor),
                 avatarTitleId = safeTitle,
-                avatarStarColor = GameRules.normalizeStarColor(starColor)
+                avatarStarColor = GameRules.normalizeStarColor(starColor),
+                nickname = GameRules.normalizeNickname(nickname)
             )
         )
     }
@@ -486,6 +488,7 @@ object IosKoinHelper {
                 put("avatarGlowColor", p.avatarGlowColor)
                 put("avatarTitleId", p.avatarTitleId)
                 put("avatarStarColor", p.avatarStarColor)
+                put("nickname", p.nickname)
             })
             put("tasks", buildJsonArray {
                 tasks.forEach { t ->
@@ -588,6 +591,9 @@ object IosKoinHelper {
                 ),
                 avatarStarColor = GameRules.normalizeStarColor(
                     profileObj["avatarStarColor"]?.jsonPrimitive?.contentOrNull ?: base.avatarStarColor
+                ),
+                nickname = GameRules.normalizeNickname(
+                    profileObj["nickname"]?.jsonPrimitive?.contentOrNull ?: base.nickname
                 )
             )
             profileRepository.saveProgress(updated)

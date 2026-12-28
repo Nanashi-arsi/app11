@@ -678,8 +678,75 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
             }
         }
 
-        // ---------- Character ----------
+        // ---------- Display ----------
         item {
+            SettingsGroup(
+                title = lang.t("Display", "Отображение"),
+                expanded = isExpanded("display"),
+                onToggle = { toggleGroup("display") }
+            ) {
+                SettingsSwitchRow(
+                    title = lang.t("Simple mode", "Простой режим"),
+                    checked = state.simpleMode,
+                    onCheckedChange = { vm.setSimpleMode(it) },
+                    description = lang.t(
+                        "Keep daily tasks, calendar and XP bar; hide optional blocks",
+                        "Оставить задачи, календарь и полосу опыта; скрыть лишние блоки"
+                    )
+                )
+                AnimatedVisibility(
+                    visible = !state.simpleMode,
+                    enter = fadeIn(animationSpec = tween(150)),
+                    exit = fadeOut(animationSpec = tween(150))
+                ) {
+                    Column {
+                        SettingsDivider()
+                        SettingsSwitchRow(
+                            title = lang.t("Show character", "Показывать персонажа"),
+                            checked = state.showCharacter,
+                            onCheckedChange = { vm.setShowCharacter(it) },
+                            description = lang.t(
+                                "Hide avatar, frame and title; keep XP bar",
+                                "Скрыть аватар, рамку и титул; оставить полосу опыта"
+                            )
+                        )
+                        SettingsDivider()
+                        SettingsSwitchRow(
+                            title = lang.t("Show rebirth", "Показывать перерождение"),
+                            checked = state.showRebirth,
+                            onCheckedChange = { vm.setShowRebirth(it) }
+                        )
+                        SettingsDivider()
+                        SettingsSwitchRow(
+                            title = lang.t("Show tree", "Показывать дерево"),
+                            checked = state.showTree,
+                            onCheckedChange = { vm.setShowTree(it) }
+                        )
+                        SettingsDivider()
+                        SettingsSwitchRow(
+                            title = lang.t("Show albums", "Показывать доски"),
+                            checked = state.showAlbums,
+                            onCheckedChange = { vm.setShowAlbums(it) }
+                        )
+                        SettingsDivider()
+                        SettingsSwitchRow(
+                            title = lang.t("Show challenges", "Показывать испытания"),
+                            checked = state.showChallenges,
+                            onCheckedChange = { vm.setShowChallenges(it) }
+                        )
+                        SettingsDivider()
+                        SettingsSwitchRow(
+                            title = lang.t("Show themes", "Показывать темы"),
+                            checked = state.showThemes,
+                            onCheckedChange = { vm.setShowThemes(it) }
+                        )
+                    }
+                }
+            }
+        }
+
+        // ---------- Character ----------
+        if (state.themesVisible) item {
             SettingsGroup(
                 title = lang.t("Character", "Персонаж"),
                 expanded = isExpanded("character"),
@@ -763,7 +830,7 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
         }
 
         // ---------- Modules ----------
-        item {
+        if (state.modulesVisible) item {
             SettingsGroup(
                 title = lang.t("Modules", "Модули"),
                 expanded = isExpanded("modules"),
@@ -890,7 +957,7 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
         }
 
         // ---------- Optional features ----------
-        item {
+        if (state.modulesVisible) item {
             SettingsGroup(
                 title = lang.t("Optional features", "Дополнительные механики"),
                 expanded = isExpanded("optional"),

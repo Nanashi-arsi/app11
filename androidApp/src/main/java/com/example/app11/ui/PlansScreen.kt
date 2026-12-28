@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -35,11 +36,20 @@ private val Sq = AppShapes.large
  */
 @Composable
 fun PlansScreen(state: GameUiState, gameVm: GameViewModel, albumVm: AlbumViewModel) {
-    AlbumsScreen(albumVm, header = { PlanHeader(state, gameVm) })
+    if (state.albumsVisible) {
+        AlbumsScreen(albumVm, header = { PlanHeader(state, gameVm, showBoardsHeader = true) })
+    } else {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(AppSpacing.lg)
+        ) {
+            item { PlanHeader(state, gameVm, showBoardsHeader = false) }
+        }
+    }
 }
 
 @Composable
-private fun PlanHeader(state: GameUiState, vm: GameViewModel) {
+private fun PlanHeader(state: GameUiState, vm: GameViewModel, showBoardsHeader: Boolean) {
     val lang = LocalLang.current
     var showUnfinished by remember { mutableStateOf(false) }
 
@@ -72,16 +82,18 @@ private fun PlanHeader(state: GameUiState, vm: GameViewModel) {
         }
         DailyVault(state)
 
-        Spacer(Modifier.height(4.dp))
-        SectionTitle(lang.t("Boards", "Доски"))
-        Text(
-            lang.t(
-                "Cards, notes and links on an infinite field",
-                "Карточки, заметки и связи на бесконечном поле"
-            ),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        if (showBoardsHeader) {
+            Spacer(Modifier.height(4.dp))
+            SectionTitle(lang.t("Boards", "Доски"))
+            Text(
+                lang.t(
+                    "Cards, notes and links on an infinite field",
+                    "Карточки, заметки и связи на бесконечном поле"
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 

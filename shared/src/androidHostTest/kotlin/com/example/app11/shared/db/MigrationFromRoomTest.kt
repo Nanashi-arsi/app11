@@ -27,18 +27,18 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Тест миграции базы Room v5 → SQLDelight v10 БЕЗ ПОТЕРИ ДАННЫХ.
+ * Тест миграции базы Room v5 → SQLDelight v11 БЕЗ ПОТЕРИ ДАННЫХ.
  *
  * На Windows-JVM нет нативной библиотеки SQLCipher, поэтому файл базы создаётся
  * в plaintext обычным sqlite-jdbc, но со СХЕМОЙ Room (DDL и identity_hash взяты
  * из app/schemas/5.json и 1.json) и с тем же PRAGMA user_version, что и у реальной
  * зашифрованной базы. Дальше файл открывается ровно тем же кодовым путём SQLDelight,
- * что и на Android: `App11Database.Schema` (version = 10) + миграции 1.sqm..9.sqm.
+ * что и на Android: `App11Database.Schema` (version = 11) + миграции 1.sqm..10.sqm.
  *
  * На Android вместо JdbcSqliteDriver используется AndroidSqliteDriver + SQLCipher
  * SupportOpenHelperFactory, но логика версий та же: SupportSQLiteOpenHelper сравнивает
- * PRAGMA user_version с version схемы (10): при равных версиях onUpgrade не вызывается,
- * при разных — применяются недостающие .sqm (для файла v5 это 5.sqm..9.sqm).
+ * PRAGMA user_version с version схемы (11): при равных версиях onUpgrade не вызывается,
+ * при разных — применяются недостающие .sqm (для файла v5 это 5.sqm..10.sqm).
  */
 class MigrationFromRoomTest {
 
@@ -121,16 +121,16 @@ class MigrationFromRoomTest {
     // ============================ Тесты ============================
 
     @Test
-    fun roomV5DatabaseOpensWithSqlDelightMigratingToV10AndKeepsAllData() = runBlocking {
+    fun roomV5DatabaseOpensWithSqlDelightMigratingToV11AndKeepsAllData() = runBlocking {
         val file = newDbFile("room_v5")
         createLegacyDb(file, roomV5Ddl + roomV5Data)
 
-        // Открываем так же, как AndroidSqliteDriver.Callback: схема v10, user_version в файле = 5.
-        // Драйвер применяет 5.sqm..9.sqm, данные старых таблиц не трогают.
+        // Открываем так же, как AndroidSqliteDriver.Callback: схема v11, user_version в файле = 5.
+        // Драйвер применяет 5.sqm..10.sqm, данные старых таблиц не трогают.
         val driver = app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver(url = url(file), schema = App11Database.Schema)
         try {
-            assertEquals(10L, userVersion(driver), "user_version должен подняться до 10")
-            assertEquals(10, App11Database.Schema.version)
+            assertEquals(11L, userVersion(driver), "user_version должен подняться до 11")
+            assertEquals(11, App11Database.Schema.version)
 
             val db = createApp11Database(driver)
             assertTrue(tableExists(driver, "seven_why_session"))
@@ -146,9 +146,9 @@ class MigrationFromRoomTest {
     }
 
     @Test
-    fun roomV5DataSurvivesMigrationToV10WithoutRecreatingTables() {
-        // Дополнительная страховка: открытие файла v5 к схеме v10 вызывает только
-        // migrate (5.sqm..9.sqm), а не schema.create — таблицы не пересоздаются, данные целы.
+    fun roomV5DataSurvivesMigrationToV11WithoutRecreatingTables() {
+        // Дополнительная страховка: открытие файла v5 к схеме v11 вызывает только
+        // migrate (5.sqm..10.sqm), а не schema.create — таблицы не пересоздаются, данные целы.
         val file = newDbFile("room_v5_raw")
         createLegacyDb(file, roomV5Ddl + roomV5Data)
         val driver = app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver(url = url(file), schema = App11Database.Schema)
@@ -163,13 +163,13 @@ class MigrationFromRoomTest {
     }
 
     @Test
-    fun roomV1DatabaseMigratesToV10KeepsDataAndAddsNewColumnsAndArchive() = runBlocking {
+    fun roomV1DatabaseMigratesToV11KeepsDataAndAddsNewColumnsAndArchive() = runBlocking {
         val file = newDbFile("room_v1")
         createLegacyDb(file, roomV1Ddl + roomV1Data)
 
         val driver = app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver(url = url(file), schema = App11Database.Schema)
         try {
-            assertEquals(10L, userVersion(driver), "миграция должна поднять user_version до 10")
+            assertEquals(11L, userVersion(driver), "миграция должна поднять user_version до 11")
 
             val db = createApp11Database(driver)
             val profileRepo = SqlDelightProfileRepository(db)
@@ -279,9 +279,9 @@ class MigrationFromRoomTest {
     }
 
     @Test
-    fun sqlDelightV6DatabaseMigratesToV10KeepsDataAndAddsAvatarColumns() = runBlocking {
+    fun sqlDelightV6DatabaseMigratesToV11KeepsDataAndAddsAvatarColumns() = runBlocking {
         // Файл в схеме v6 (user_progress без колонок аватара, day_log без isClosed) + user_version = 6:
-        // открытие схемой v10 применяет 6.sqm..9.sqm — строки целы, колонки получают дефолты.
+        // открытие схемой v11 применяет 6.sqm..10.sqm — строки целы, колонки получают дефолты.
         val file = newDbFile("sql_v6")
         createLegacyDb(
             file,
@@ -295,7 +295,7 @@ class MigrationFromRoomTest {
         )
         val driver = app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver(url = url(file), schema = App11Database.Schema)
         try {
-            assertEquals(10L, userVersion(driver), "user_version должен подняться до 10")
+            assertEquals(11L, userVersion(driver), "user_version должен подняться до 11")
             val db = createApp11Database(driver)
             val repo = SqlDelightProfileRepository(db)
             val days = SqlDelightDayRepository(db)
@@ -353,9 +353,9 @@ class MigrationFromRoomTest {
     }
 
     @Test
-    fun sqlDelightV7DatabaseMigratesToV10KeepingDataAndAddsStarColor() = runBlocking {
+    fun sqlDelightV7DatabaseMigratesToV11KeepingDataAndAddsStarColor() = runBlocking {
         // Файл в схеме v7 (user_progress с колонками аватара, без avatarStarColor, day_log без isClosed) + user_version = 7:
-        // открытие схемой v10 применяет 7.sqm..9.sqm — строки целы, колонки получают дефолты.
+        // открытие схемой v11 применяет 7.sqm..10.sqm — строки целы, колонки получают дефолты.
         val file = newDbFile("sql_v7")
         createLegacyDb(
             file,
@@ -369,7 +369,7 @@ class MigrationFromRoomTest {
         )
         val driver = app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver(url = url(file), schema = App11Database.Schema)
         try {
-            assertEquals(10L, userVersion(driver), "user_version должен подняться до 10")
+            assertEquals(11L, userVersion(driver), "user_version должен подняться до 11")
             val db = createApp11Database(driver)
             val repo = SqlDelightProfileRepository(db)
             val days = SqlDelightDayRepository(db)
@@ -411,9 +411,9 @@ class MigrationFromRoomTest {
     }
 
     @Test
-    fun sqlDelightV9DatabaseMigratesToV10AddingDayLockAndEvents() = runBlocking {
+    fun sqlDelightV9DatabaseMigratesToV11AddingDayLockEventsAndNickname() = runBlocking {
         // Файл в схеме v9 (day_log без isClosed, нет day_event) + user_version = 9:
-        // открытие схемой v10 применяет 9.sqm — существующие строки day_log сохраняются с isClosed = false.
+        // открытие схемой v11 применяет 9.sqm — существующие строки day_log сохраняются с isClosed = false.
         val file = newDbFile("sql_v9")
         createLegacyDb(
             file,
@@ -425,8 +425,8 @@ class MigrationFromRoomTest {
         )
         val driver = app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver(url = url(file), schema = App11Database.Schema)
         try {
-            assertEquals(10L, userVersion(driver), "user_version должен подняться до 10")
-            assertEquals(10, App11Database.Schema.version)
+            assertEquals(11L, userVersion(driver), "user_version должен подняться до 11")
+            assertEquals(11, App11Database.Schema.version)
             assertTrue(columnExists(driver, "day_log", "isClosed"))
             assertTrue(tableExists(driver, "day_event"))
             assertTrue(indexExists(driver, "index_day_event_date"))
@@ -446,18 +446,72 @@ class MigrationFromRoomTest {
     }
 
     @Test
-    fun freshDatabaseIsCreatedAsV10WithAllTwelveTables() = runBlocking {
+    fun sqlDelightV10DatabaseMigratesToV11AddingNickname() = runBlocking {
+        // Файл в схеме v10 (user_progress без nickname) + user_version = 10:
+        // открытие схемой v11 применяет 10.sqm — существующая строка сохраняется с nickname = 'Novice'.
+        val file = newDbFile("sql_v10")
+        createLegacyDb(
+            file,
+            listOf(
+                """CREATE TABLE user_progress (
+                    id INTEGER NOT NULL PRIMARY KEY, level INTEGER NOT NULL, currentXp INTEGER NOT NULL,
+                    totalXp INTEGER NOT NULL, rebirths INTEGER NOT NULL, maxLevelEver INTEGER NOT NULL,
+                    totalDailiesDone INTEGER NOT NULL, challengesDone INTEGER NOT NULL,
+                    lastResetDate TEXT, lastCompletionDate TEXT, lastPerfectDate TEXT,
+                    perfectDays INTEGER NOT NULL, streakDays INTEGER NOT NULL, bestStreak INTEGER NOT NULL,
+                    activeTheme TEXT NOT NULL, mbtiType TEXT NOT NULL, buffExpiryTime INTEGER NOT NULL,
+                    errorPending INTEGER NOT NULL, avatarChosen INTEGER NOT NULL,
+                    gender TEXT NOT NULL, skinColor INTEGER NOT NULL, hairColor INTEGER NOT NULL,
+                    hairStyle INTEGER NOT NULL, eyeStyle INTEGER NOT NULL, mouthStyle INTEGER NOT NULL,
+                    accessory INTEGER NOT NULL, outfitColor INTEGER NOT NULL,
+                    avatarFrameShape TEXT NOT NULL DEFAULT 'circle', avatarFrameStyle TEXT NOT NULL DEFAULT 'thin',
+                    avatarGlowColor TEXT NOT NULL DEFAULT 'primary', avatarTitleId TEXT NOT NULL DEFAULT 'novice',
+                    avatarStarColor TEXT NOT NULL DEFAULT 'white', outfitType TEXT NOT NULL DEFAULT 'tshirt'
+                )""",
+                """INSERT INTO user_progress (
+                    id, level, currentXp, totalXp, rebirths, maxLevelEver, totalDailiesDone, challengesDone,
+                    lastResetDate, lastCompletionDate, lastPerfectDate, perfectDays, streakDays, bestStreak,
+                    activeTheme, mbtiType, buffExpiryTime, errorPending, avatarChosen,
+                    gender, skinColor, hairColor, hairStyle, eyeStyle, mouthStyle, accessory, outfitColor
+                ) VALUES (1, 5, 42, 500, 1, 10, 20, 2, '2026-12-20', '2026-12-20', NULL, 1, 3, 7, 'obsidian', 'INTJ', 0, 0, 1, 'male', 0, 0, 0, 0, 0, 0, 0)""",
+                "PRAGMA user_version = 10"
+            )
+        )
+        val driver = app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver(url = url(file), schema = App11Database.Schema)
+        try {
+            assertEquals(11L, userVersion(driver), "user_version должен подняться до 11")
+            assertEquals(11, App11Database.Schema.version)
+            assertTrue(columnExists(driver, "user_progress", "nickname"))
+
+            val db = createApp11Database(driver)
+            val repo = SqlDelightProfileRepository(db)
+            val p = repo.getProgress()
+            assertNotNull(p)
+            assertEquals(5, p.level)
+            assertEquals(500L, p.totalXp)
+            assertEquals("Novice", p.nickname)
+            repo.setAppearance(p.toAppearance().copy(nickname = "  Sky   Runner  "))
+            assertEquals("Sky Runner", repo.getProgress()?.nickname)
+        } finally {
+            driver.close()
+            file.delete()
+        }
+    }
+
+    @Test
+    fun freshDatabaseIsCreatedAsV11WithAllTwelveTables() = runBlocking {
         val file = newDbFile("fresh")
         val driver = app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver(url = url(file), schema = App11Database.Schema)
         try {
-            assertEquals(10L, userVersion(driver))
-            assertEquals(10, App11Database.Schema.version)
+            assertEquals(11L, userVersion(driver))
+            assertEquals(11, App11Database.Schema.version)
             listOf(
                 "user_progress", "daily_task", "challenge", "achievement", "tree_branch",
                 "day_log", "day_event", "album", "album_card", "card_link", "unfinished_task", "seven_why_session"
             ).forEach { assertTrue(tableExists(driver, it), "нет таблицы $it") }
             assertTrue(columnExists(driver, "day_log", "isClosed"))
             assertTrue(indexExists(driver, "index_day_event_date"))
+            assertTrue(columnExists(driver, "user_progress", "nickname"))
 
             val db = createApp11Database(driver)
             assertNull(SqlDelightProfileRepository(db).getProgress())

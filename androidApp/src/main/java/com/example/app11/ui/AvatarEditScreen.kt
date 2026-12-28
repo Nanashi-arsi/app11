@@ -156,6 +156,7 @@ fun AvatarEditScreen(
     var frameStyle by remember(initial) { mutableStateOf(initial.avatarFrameStyle) }
     var glowColor by remember(initial) { mutableStateOf(initial.avatarGlowColor) }
     var titleId by remember(initial) { mutableStateOf(initial.avatarTitleId) }
+    var nickname by remember(initial) { mutableStateOf(initial.nickname) }
     val starColor = initial.avatarStarColor
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var confirmDiscard by remember { mutableStateOf(false) }
@@ -168,7 +169,8 @@ fun AvatarEditScreen(
         outfitColor = outfit, outfitType = outfitType,
         avatarFrameShape = frameShape, avatarFrameStyle = frameStyle,
         avatarGlowColor = glowColor, avatarTitleId = titleId,
-        avatarStarColor = starColor
+        avatarStarColor = starColor,
+        nickname = GameRules.normalizeNickname(nickname)
     )
     val changed = preview != initial
     val requestClose = {
@@ -277,6 +279,13 @@ fun AvatarEditScreen(
                     glowColor = preview.avatarGlowColor, starColor = preview.avatarStarColor,
                     modifier = Modifier.size(previewSize)
                 )
+                Text(
+                    text = preview.nickname,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
                 AvatarTitle(preview.avatarTitleId)
             }
 
@@ -297,6 +306,24 @@ fun AvatarEditScreen(
 
                 when (tab) {
                     0 -> {
+                        EditorGroup(
+                            groupKey = "nickname",
+                            header = lang.t("Nickname", "Никнейм"),
+                            summary = GameRules.normalizeNickname(nickname),
+                            collapsed = "nickname" in collapsedGroups,
+                            onToggle = { toggleGroup("nickname") }
+                        ) {
+                            OutlinedTextField(
+                                value = nickname,
+                                onValueChange = { raw ->
+                                    if (raw.length <= GameRules.NICKNAME_MAX_LENGTH) nickname = raw
+                                },
+                                label = { Text(lang.t("Display name", "Отображаемое имя")) },
+                                placeholder = { Text(GameRules.NICKNAME_DEFAULT) },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
                         val genderLabel = if (gender == "female") {
                             lang.t("Female", "Женский")
                         } else {

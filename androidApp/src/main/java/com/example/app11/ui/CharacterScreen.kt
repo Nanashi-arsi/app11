@@ -136,7 +136,7 @@ fun CharacterScreen(
     val dayLogs by vm.dayLogs.collectAsState()
 
     // Полноэкранный редактор внешности: сам открывается при первом запуске
-    if (state.loaded && (!p.avatarChosen || showAvatarDialog)) {
+    if (state.loaded && ((!p.avatarChosen && state.characterVisible) || showAvatarDialog)) {
         AvatarEditScreen(
             initial = p.toAppearance(),
             firstRun = !p.avatarChosen,
@@ -221,48 +221,93 @@ fun CharacterScreen(
 
             // --- Компактная карточка профиля: целиком открывает экран прокачки ---
             appearItem {
+                val canOpenDetail = state.characterVisible || state.treeVisible || state.rebirthVisible
                 Row(
                     Modifier
                         .fillMaxWidth()
                         .background(MaterialTheme.colorScheme.surfaceVariant, AppShapes.large)
                         .border(1.dp, MaterialTheme.colorScheme.outline, AppShapes.large)
-                        .clickable { detailOpen = true }
+                        .then(if (canOpenDetail) Modifier.clickable { detailOpen = true } else Modifier)
                         .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(AppSpacing.md)
                 ) {
-                    AvatarView(
-                        gender = p.gender, skinColor = p.skinColor, hairColor = p.hairColor,
-                        hairStyle = p.hairStyle, eyeStyle = p.eyeStyle,
-                        mouthStyle = p.mouthStyle, accessory = p.accessory,
-                        outfitColor = p.outfitColor,
-                        outfitType = p.outfitType,
-                        frameShape = p.avatarFrameShape, frameStyle = p.avatarFrameStyle,
-                        glowColor = p.avatarGlowColor, starColor = p.avatarStarColor,
-                        modifier = Modifier.size(72.dp)
-                    )
-                    Column(
-                        Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(
-                            avatarTitleLabel(p.avatarTitleId, lang),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                    if (state.characterVisible) {
+                        AvatarView(
+                            gender = p.gender, skinColor = p.skinColor, hairColor = p.hairColor,
+                            hairStyle = p.hairStyle, eyeStyle = p.eyeStyle,
+                            mouthStyle = p.mouthStyle, accessory = p.accessory,
+                            outfitColor = p.outfitColor,
+                            outfitType = p.outfitType,
+                            frameShape = p.avatarFrameShape, frameStyle = p.avatarFrameStyle,
+                            glowColor = p.avatarGlowColor, starColor = p.avatarStarColor,
+                            modifier = Modifier.size(72.dp)
                         )
-                        Text(
-                            "${lang.t("Level", "Уровень")} ${p.level}",
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        Column(
+                            Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)
+                            ) {
+                                Text(
+                                    p.nickname,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
+                                Text(
+                                    avatarTitleLabel(p.avatarTitleId, lang),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Text(
+                                "${lang.t("Level", "Уровень")} ${p.level}",
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            GradientProgress(state.xpFraction, Modifier.fillMaxWidth(), height = 6.dp)
+                        }
+                        GlyphIcon(
+                            Glyph.FORWARD, sizeDp = 20.dp,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        GradientProgress(state.xpFraction, Modifier.fillMaxWidth(), height = 6.dp)
+                    } else {
+                        Column(
+                            Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    "${lang.t("Level", "Уровень")} ${p.level}",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Text(
+                                    "${p.currentXp} / ${state.requiredXp} XP",
+                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            GradientProgress(state.xpFraction, Modifier.fillMaxWidth(), height = 8.dp)
+                        }
+                        if (canOpenDetail) {
+                            GlyphIcon(
+                                Glyph.FORWARD, sizeDp = 20.dp,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
-                    GlyphIcon(
-                        Glyph.FORWARD, sizeDp = 20.dp,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
                 }
             }
             if (state.streakAtRisk) {
@@ -423,29 +468,31 @@ fun CharacterScreen(
             }
 
             // --- «Невозможный дейлик»: живёт вместе с дейликами, но со своей настройкой ---
-            appearItem {
-                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                    SectionTitle(lang.t("Challenge", "Испытание"))
-                    Text(
-                        lang.t(
-                            "One long-term action: check in once a day, keep the chain alive",
-                            "Одно долгосрочное действие: отмечайся раз в день и не рви цепочку"
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+            if (state.challengesVisible) {
+                appearItem {
+                    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                        SectionTitle(lang.t("Challenge", "Испытание"))
+                        Text(
+                            lang.t(
+                                "One long-term action: check in once a day, keep the chain alive",
+                                "Одно долгосрочное действие: отмечайся раз в день и не рви цепочку"
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
-            }
-            appearItem {
-                val c = state.challenge
-                if (c != null) {
-                    ChallengeCard(
-                        c, state.todayStr,
-                        onCheckIn = { vm.checkInChallenge() },
-                        onAbandon = { vm.abandonChallenge() }
-                    )
-                } else {
-                    ChallengeForm(state.challengeMinDays, onCreate = { t, b, d -> vm.createChallenge(t, b, d) })
+                appearItem {
+                    val c = state.challenge
+                    if (c != null) {
+                        ChallengeCard(
+                            c, state.todayStr,
+                            onCheckIn = { vm.checkInChallenge() },
+                            onAbandon = { vm.abandonChallenge() }
+                        )
+                    } else {
+                        ChallengeForm(state.challengeMinDays, onCreate = { t, b, d -> vm.createChallenge(t, b, d) })
+                    }
                 }
             }
 

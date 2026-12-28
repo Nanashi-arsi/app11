@@ -80,6 +80,7 @@ class GameRulesTest {
         assertEquals("novice", p.avatarTitleId)
         assertEquals("white", p.avatarStarColor)
         assertEquals("tshirt", p.outfitType)
+        assertEquals("Novice", p.nickname)
         val a = Appearance()
         assertEquals("circle", a.avatarFrameShape)
         assertEquals("thin", a.avatarFrameStyle)
@@ -87,6 +88,14 @@ class GameRulesTest {
         assertEquals("novice", a.avatarTitleId)
         assertEquals("white", a.avatarStarColor)
         assertEquals("tshirt", a.outfitType)
+        assertEquals("Novice", a.nickname)
+    }
+
+    @Test fun normalizeNickname_trimsCollapsesCapsAndDefaults() {
+        assertEquals("Novice", GameRules.normalizeNickname(""))
+        assertEquals("Novice", GameRules.normalizeNickname("   "))
+        assertEquals("Alex Kim", GameRules.normalizeNickname("  Alex   Kim  "))
+        assertEquals(24, GameRules.normalizeNickname("a".repeat(40)).length)
     }
 
     @Test fun outfitTypeAndColors_validAndFallback() {

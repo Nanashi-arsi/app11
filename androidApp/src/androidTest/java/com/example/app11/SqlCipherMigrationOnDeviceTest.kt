@@ -46,9 +46,9 @@ import java.io.File
  *
  * Проверяется:
  *  - файл действительно зашифрован (нет заголовка plaintext SQLite);
- *  - существующая база v5 открывается миграцией 5→10 (5.sqm..9.sqm), все данные целы;
- *  - старая база v1 мигрирует 1→10 через .sqm, данные целы, новые колонки/таблицы есть;
- *  - свежая база создаётся сразу как v10.
+ *  - существующая база v5 открывается миграцией 5→11 (5.sqm..10.sqm), все данные целы;
+ *  - старая база v1 мигрирует 1→11 через .sqm, данные целы, новые колонки/таблицы есть;
+ *  - свежая база создаётся сразу как v11.
  *
  * Запуск: .\gradlew.bat :androidApp:connectedDebugAndroidTest --console=plain
  * (или на устройстве: adb shell am instrument -w -e class com.example.app11.SqlCipherMigrationOnDeviceTest \
@@ -85,28 +85,28 @@ class SqlCipherMigrationOnDeviceTest {
     }
 
     @Test
-    fun encryptedRoomV5OpensMigratingToV10AndKeepsAllData() {
+    fun encryptedRoomV5OpensMigratingToV11AndKeepsAllData() {
         createEncryptedLegacyDb(roomV5Ddl + roomV5Data + "PRAGMA user_version = 5")
         assertFileEncrypted()
 
         driver = factory.createDriver()
         val db = createApp11Database(driver!!)
 
-        assertEquals(10L, userVersion())
+        assertEquals(11L, userVersion())
         assertTrue(tableExists("day_event"))
         assertTrue(indexExists("index_day_event_date"))
         assertAllRoomV5DataIntact(db)
     }
 
     @Test
-    fun encryptedRoomV1MigratesToV10AndKeepsData() {
+    fun encryptedRoomV1MigratesToV11AndKeepsData() {
         createEncryptedLegacyDb(roomV1Ddl + roomV1Data + "PRAGMA user_version = 1")
         assertFileEncrypted()
 
         driver = factory.createDriver()
         val db = createApp11Database(driver!!)
 
-        assertEquals(10L, userVersion())
+        assertEquals(11L, userVersion())
         val profile = SqlDelightProfileRepository(db)
         val tasks = SqlDelightTaskRepository(db)
 
@@ -167,21 +167,25 @@ class SqlCipherMigrationOnDeviceTest {
         assertEquals(listOf("A", "B"), firstValue(albums.observeCards(1L))!!.map { it.text })
         assertEquals(1, firstValue(albums.observeLinks(1L))!!.size)
 
+        // 10.sqm: никнейм по умолчанию
+        assertEquals("Novice", profile.getProgress()?.nickname)
+
         // В мигрированную базу можно писать новые поля
-        profile.setAppearance(Appearance(gender = "female", hairStyle = 2, outfitColor = 0xFF112233))
+        profile.setAppearance(Appearance(gender = "female", hairStyle = 2, outfitColor = 0xFF112233, nickname = "Alex"))
         val after = profile.getProgress()!!
         assertEquals("female", after.gender)
         assertEquals(2, after.hairStyle)
         assertEquals(0xFF112233, after.outfitColor)
+        assertEquals("Alex", after.nickname)
         assertEquals(900L, after.totalXp)
     }
 
     @Test
-    fun freshEncryptedDatabaseIsCreatedAsV10() {
+    fun freshEncryptedDatabaseIsCreatedAsV11() {
         driver = factory.createDriver()
         val db = createApp11Database(driver!!)
 
-        assertEquals(10L, userVersion())
+        assertEquals(11L, userVersion())
         listOf(
             "user_progress", "daily_task", "challenge", "achievement", "tree_branch",
             "day_log", "day_event", "album", "album_card", "card_link", "unfinished_task", "seven_why_session"

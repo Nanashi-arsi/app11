@@ -284,6 +284,13 @@ object GameRules {
     fun normalizeOutfitType(id: String): String =
         id.takeIf { it in OUTFIT_TYPES } ?: OUTFIT_TYPE_DEFAULT
 
+    const val NICKNAME_DEFAULT = "Novice"
+    const val NICKNAME_MAX_LENGTH = 24
+
+    /** Очищает никнейм: trim, схлопывание пробелов, лимит длины; пустая строка -> дефолт. */
+    fun normalizeNickname(raw: String): String =
+        raw.trim().replace(Regex("\\s+"), " ").take(NICKNAME_MAX_LENGTH).trim().ifBlank { NICKNAME_DEFAULT }
+
     /** Нормализует цвет аватара до непрозрачного ARGB; 0 или выход за диапазон -> fallback. */
     fun normalizeAvatarColor(argb: Long, fallback: Long): Long {
         if (argb <= 0L || argb > 0xFFFFFFFFL) return fallback

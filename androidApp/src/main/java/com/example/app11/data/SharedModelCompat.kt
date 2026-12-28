@@ -38,5 +38,6 @@ fun UserProgress.toAppearance(): Appearance = Appearance(
     avatarFrameStyle = avatarFrameStyle,
     avatarGlowColor = avatarGlowColor,
     avatarTitleId = avatarTitleId,
-    avatarStarColor = avatarStarColor
+    avatarStarColor = avatarStarColor,
+    nickname = nickname
 )
