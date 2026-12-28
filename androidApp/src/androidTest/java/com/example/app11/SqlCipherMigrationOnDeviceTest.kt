@@ -46,9 +46,9 @@ import java.io.File
  *
  * Проверяется:
  *  - файл действительно зашифрован (нет заголовка plaintext SQLite);
- *  - существующая база v5 открывается миграцией 5→9 (5.sqm..8.sqm), все данные целы;
- *  - старая база v1 мигрирует 1→8 через .sqm, данные целы, новые колонки/таблица архива есть;
- *  - свежая база создаётся сразу как v9.
+ *  - существующая база v5 открывается миграцией 5→10 (5.sqm..9.sqm), все данные целы;
+ *  - старая база v1 мигрирует 1→10 через .sqm, данные целы, новые колонки/таблицы есть;
+ *  - свежая база создаётся сразу как v10.
  *
  * Запуск: .\gradlew.bat :androidApp:connectedDebugAndroidTest --console=plain
  * (или на устройстве: adb shell am instrument -w -e class com.example.app11.SqlCipherMigrationOnDeviceTest \
@@ -85,7 +85,7 @@ class SqlCipherMigrationOnDeviceTest {
     }
 
     @Test
-    fun encryptedRoomV5OpensMigratingToV8AndKeepsAllData() {
+    fun encryptedRoomV5OpensMigratingToV10AndKeepsAllData() {
         createEncryptedLegacyDb(roomV5Ddl + roomV5Data + "PRAGMA user_version = 5")
         assertFileEncrypted()
 
@@ -93,11 +93,13 @@ class SqlCipherMigrationOnDeviceTest {
         val db = createApp11Database(driver!!)
 
         assertEquals(10L, userVersion())
+        assertTrue(tableExists("day_event"))
+        assertTrue(indexExists("index_day_event_date"))
         assertAllRoomV5DataIntact(db)
     }
 
     @Test
-    fun encryptedRoomV1MigratesToV8AndKeepsData() {
+    fun encryptedRoomV1MigratesToV10AndKeepsData() {
         createEncryptedLegacyDb(roomV1Ddl + roomV1Data + "PRAGMA user_version = 1")
         assertFileEncrypted()
 
@@ -147,13 +149,19 @@ class SqlCipherMigrationOnDeviceTest {
         assertTrue(indexExists("index_unfinished_task_missedDate"))
         // 5.sqm: таблица сессий рефлексии «7 почему» создана
         assertTrue(tableExists("seven_why_session"))
+        // 9.sqm: таблица событий дня и индекс созданы
+        assertTrue(tableExists("day_event"))
+        assertTrue(indexExists("index_day_event_date"))
         // Остальные таблицы не пострадали
         assertEquals("Курс", SqlDelightChallengeRepository(db).getActiveChallenge()?.title)
         assertEquals(1, SqlDelightAchievementRepository(db).countAchievements())
         val tree = SqlDelightTreeRepository(db)
         assertEquals(3, tree.getBranch("SPORT")?.tasksDone)
         assertEquals(4, tree.totalBranchTasks())
-        assertEquals(1, SqlDelightDayRepository(db).countDayLogs())
+        val days = SqlDelightDayRepository(db)
+        assertEquals(1, days.countDayLogs())
+        assertEquals(false, days.getDayLog("2026-12-17")?.isClosed)
+        assertTrue(days.getDayEvents("2026-12-17").isEmpty())
         val albums = SqlDelightAlbumRepository(db)
         assertEquals("Старый альбом", albums.observeAlbums().let { firstValue(it) }?.single()?.title)
         assertEquals(listOf("A", "B"), firstValue(albums.observeCards(1L))!!.map { it.text })
@@ -169,15 +177,16 @@ class SqlCipherMigrationOnDeviceTest {
     }
 
     @Test
-    fun freshEncryptedDatabaseIsCreatedAsV8() {
+    fun freshEncryptedDatabaseIsCreatedAsV10() {
         driver = factory.createDriver()
         val db = createApp11Database(driver!!)
 
         assertEquals(10L, userVersion())
         listOf(
             "user_progress", "daily_task", "challenge", "achievement", "tree_branch",
-            "day_log", "album", "album_card", "card_link", "unfinished_task", "seven_why_session"
+            "day_log", "day_event", "album", "album_card", "card_link", "unfinished_task", "seven_why_session"
         ).forEach { assertTrue("нет таблицы $it", tableExists(it)) }
+        assertTrue(indexExists("index_day_event_date"))
         assertNull(SqlDelightProfileRepository(db).getProgress())
         assertTrue(dbFile.exists())
         assertFileEncrypted()
@@ -259,7 +268,10 @@ class SqlCipherMigrationOnDeviceTest {
         val days = SqlDelightDayRepository(db)
         assertEquals(2, days.countDayLogs())
         assertEquals(1, days.getDayLog("2026-12-17")?.done)
+        assertEquals(false, days.getDayLog("2026-12-17")?.isClosed)
         assertEquals(2, days.getDayLog("2026-12-18")?.total)
+        assertEquals(false, days.getDayLog("2026-12-18")?.isClosed)
+        assertTrue(days.getDayEvents("2026-12-17").isEmpty())
 
         val albums = SqlDelightAlbumRepository(db)
         val album = firstValue(albums.observeAlbums())!!.single()
