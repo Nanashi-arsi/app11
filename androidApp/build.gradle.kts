@@ -1,3 +1,4 @@
+import java.io.File
 import java.util.Properties
 
 plugins {
@@ -8,7 +9,48 @@ plugins {
 val keystorePropertiesFile = rootProject.file("keystore.properties")
 val keystoreProperties = Properties().apply {
     if (keystorePropertiesFile.exists()) {
-        keystorePropertiesFile.inputStream().use { load(it) }
+        val text = keystorePropertiesFile.readText(Charsets.UTF_8).removePrefix("\uFEFF")
+        load(text.reader())
+    }
+}
+
+fun keystoreProp(name: String): String? =
+    keystoreProperties.getProperty(name)?.trim()?.takeIf { it.isNotEmpty() }
+
+val releaseStoreFile: File? = keystoreProp("storeFile")?.let { path ->
+    val candidate = File(path)
+    if (candidate.isAbsolute) candidate else rootProject.file(path)
+}
+val releaseStorePassword = keystoreProp("storePassword")
+val releaseKeyAlias = keystoreProp("keyAlias")
+val releaseKeyPassword = keystoreProp("keyPassword")
+val hasValidReleaseSigning = keystorePropertiesFile.exists() &&
+    releaseStoreFile != null &&
+    releaseStoreFile.exists() &&
+    releaseStorePassword != null &&
+    releaseKeyAlias != null &&
+    releaseKeyPassword != null
+
+val releaseTaskRequested = gradle.startParameter.taskNames.any {
+    val lower = it.lowercase()
+    lower.contains("assemblerelease") || lower.contains("bundlerelease") || lower.contains("packagerelease")
+}
+
+if (hasValidReleaseSigning) {
+    logger.lifecycle("Release signing configured from ${keystorePropertiesFile.name} (alias=$releaseKeyAlias, store=${releaseStoreFile!!.absolutePath})")
+} else {
+    val reason = when {
+        !keystorePropertiesFile.exists() -> "missing ${keystorePropertiesFile.absolutePath}"
+        releaseStoreFile == null -> "missing 'storeFile' in keystore.properties"
+        !releaseStoreFile.exists() -> "keystore file not found at ${releaseStoreFile.absolutePath}"
+        releaseStorePassword == null -> "missing 'storePassword' in keystore.properties"
+        releaseKeyAlias == null -> "missing 'keyAlias' in keystore.properties"
+        else -> "missing 'keyPassword' in keystore.properties"
+    }
+    if (releaseTaskRequested) {
+        throw org.gradle.api.GradleException("Release signing is not configured ($reason). Refusing to build an unsigned release APK.")
+    } else {
+        logger.warn("Release signing disabled ($reason).")
     }
 }
 
@@ -30,14 +72,11 @@ android {
 
     signingConfigs {
         create("release") {
-            if (keystorePropertiesFile.exists()) {
-                val storeFilePath = keystoreProperties.getProperty("storeFile")
-                if (!storeFilePath.isNullOrBlank()) {
-                    storeFile = rootProject.file(storeFilePath)
-                }
-                storePassword = keystoreProperties.getProperty("storePassword")
-                keyAlias = keystoreProperties.getProperty("keyAlias")
-                keyPassword = keystoreProperties.getProperty("keyPassword")
+            if (hasValidReleaseSigning) {
+                storeFile = releaseStoreFile
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
             }
         }
     }
@@ -49,7 +88,7 @@ android {
             // при старте), поэтому используем проверенный isMinifyEnabled + shrinkResources.
             isMinifyEnabled = true
             isShrinkResources = true
-            if (keystorePropertiesFile.exists()) {
+            if (hasValidReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
             proguardFiles(
