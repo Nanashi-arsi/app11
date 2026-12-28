@@ -1,13 +1,13 @@
 # Agent State
 
 - Branch: `arena/c33f2486-app11`
-- Current phase: Phase iOS-3 complete — notifications, SQLCipher hook, WidgetKit, full Plans/7-whys, Xcode project (awaiting macOS/Xcode build)
-- Previous commit: `d3af9c0` (`Phase iOS-2: SwiftUI screens parity`)
+- Current phase: Phase 24 complete — day lock, day events, task start date, collapsible settings groups (static verified)
+- Previous commit: `c6b0d06` (`Phase iOS-3: notifications, SQLCipher hook, widgets, Plans/7-whys, Xcode scaffolding`)
 - Last changes:
-  - `IosSqlDelightDriverFactory.kt` & `IosKoinHelper.kt`: Added strict `allowUnencryptedFallback = false` on `EncryptionConfig`, fail-closed check when key is set without SQLCipher, and synchronous helpers for task edit, `unfinished_task` vault, challenge create/abandon, albums/cards/links, 7-whys flow, and `getAllDayLogs`
-  - Added `KeychainHelper.swift` (32-byte random CSPRNG Keychain key + explicit dev fallback pref), `NotificationScheduler.swift` (`UNUserNotificationCenter` daily + morning/streak-risk/evening offline reminders), `WidgetSnapshotStore.swift` (App Group `group.com.example.app11` JSON snapshot + `WidgetCenter.reloadAllTimelines()`)
-  - Added `PlansTabView.swift` (Dailies CRUD + Daily vault archive, Challenge create/check-in/abandon, interactive Boards/Canvas with draggable cards & colored links) and `SevenWhyView.swift` (Module 7 7-step flow, incremental save, conclusion XP, saved sessions); updated `App11Store.swift`, `SettingsTabView.swift`, `ContentView.swift`
-  - Added WidgetKit extension `iosApp/App11Widgets/` (`TodayWidget`, `CalendarWidget`, `Info.plist`, entitlements), `iosApp/iosApp/iosApp.entitlements`, `iosApp/iosApp.xcodeproj/project.pbxproj` (82 unique IDs, app + widget targets, `Shared` embed script), and updated `iosApp/README.md`
-  - Zero changes to `commonMain`, DB schema (v9), or Android; no network APIs
-- Known constraint: macOS/Xcode/Gradle/Java unavailable in sandbox; static verification only
-- Next step: Build `:shared:linkDebugFrameworkIosSimulatorArm64`, open `iosApp/iosApp.xcodeproj` on macOS, verify compilation/signing, then link SQLCipher/OpenSSL
+  - Migration v9 -> v10 (`9.sqm`): added `day_log.isClosed` (`DEFAULT 0`) and `day_event` table (`index_day_event_date`); existing `daily_task.startDate` reused
+  - Domain/data: `DayLog.isClosed`, `DayEvent`/`DayEventCategory`, `DayRepository` + `SqlDelightDayRepository` + `InMemoryGameStore` CRUD & `setDayClosed`; `CompleteTaskUseCase` & `DeleteTaskUseCase` preserve `isClosed`; `AddTaskUseCase` accepts optional `startDate`
+  - Android UI: `CalendarDialog.kt` opens `DayDetailDialog` (top-left open/closed padlock toggle, event list, add/edit/delete form with optional time, minimal `Glyph` picker, category chips; disabled when closed); `CharacterScreen.kt` `NewTaskSheet` adds Today / Tomorrow / Custom `DatePickerDialog` start date; `GameViewModel.kt` guards closed days; `SettingsScreen.kt` makes groups collapsible (`Daily`, `Character`, `Optional features`, `Modules`, `Data`, `About`, persisted in `SharedPreferences`)
+  - Tests updated: `MigrationFromRoomTest.kt`, `SqlCipherMigrationOnDeviceTest.kt` (v10 assertions), `UseCasesTest.kt` (3 Phase 24 tests); `IosKoinHelper.kt` maps `isClosed`
+  - Zero changes to XP/rebirth/streak formulas, `ModuleRegistry`, theme palettes, or icon/splash
+- Known constraint: Gradle/Java/Xcode unavailable in sandbox; static verification only
+- Next step: Run Gradle tests & Android build (`:shared:testAndroidHostTest :androidApp:assembleDebug`) locally; consider porting day lock/events UI to iOS

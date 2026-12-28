@@ -38,9 +38,10 @@ class CompleteTaskUseCase(
         val updatedTask = task.copy(isDone = true, xpBase = baseXp)
         tasks.updateTask(updatedTask)
 
-        // Запоминаем итог дня для календаря (задачи уже с учётом этой галочки)
+        // Запоминаем итог дня для календаря (задачи уже с учётом этой галочки), не сбрасывая isClosed
         val visible = tasks.getVisibleTasks(todayStr)
-        days.saveDayLog(DayLog(todayStr, visible.size, visible.count { it.isDone }))
+        val isClosed = days.getDayLog(todayStr)?.isClosed ?: false
+        days.saveDayLog(DayLog(todayStr, visible.size, visible.count { it.isDone }, isClosed))
 
         engine.emit(GameEvent.TaskCompleted(updatedTask, today, now))
     }

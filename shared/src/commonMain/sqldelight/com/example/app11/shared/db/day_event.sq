@@ -1,0 +1,37 @@
+-- События дня в календаре (заголовок, описание, время, минимальная иконка, категория).
+CREATE TABLE day_event (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    date TEXT NOT NULL,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    time TEXT,
+    icon TEXT NOT NULL DEFAULT 'CALENDAR',
+    category TEXT NOT NULL DEFAULT 'GENERAL',
+    createdAt INTEGER NOT NULL
+);
+
+CREATE INDEX index_day_event_date ON day_event(date);
+
+selectAll:
+SELECT id, date, title, description, time, icon, category, createdAt FROM day_event ORDER BY date ASC, COALESCE(time, '99:99') ASC, id ASC;
+
+selectByDate:
+SELECT id, date, title, description, time, icon, category, createdAt FROM day_event WHERE date = ? ORDER BY COALESCE(time, '99:99') ASC, id ASC;
+
+selectById:
+SELECT id, date, title, description, time, icon, category, createdAt FROM day_event WHERE id = ?;
+
+insert:
+INSERT INTO day_event(date, title, description, time, icon, category, createdAt)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+lastInsertId:
+SELECT last_insert_rowid() AS lastId;
+
+updateById:
+UPDATE day_event
+SET title = ?, description = ?, time = ?, icon = ?, category = ?
+WHERE id = ?;
+
+deleteById:
+DELETE FROM day_event WHERE id = ?;

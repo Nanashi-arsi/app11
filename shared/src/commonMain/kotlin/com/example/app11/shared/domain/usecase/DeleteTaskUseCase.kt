@@ -32,7 +32,8 @@ class DeleteTaskUseCase(
         profile.getProgress() ?: return@run GainResult()
         tasks.deleteTask(task)
         val visible = tasks.getVisibleTasks(ds)
-        days.saveDayLog(DayLog(ds, visible.size, visible.count { it.isDone }))
+        val isClosed = days.getDayLog(ds)?.isClosed ?: false
+        days.saveDayLog(DayLog(ds, visible.size, visible.count { it.isDone }, isClosed))
 
         engine.emit(GameEvent.TaskDeleted(today, now))
     }

@@ -349,7 +349,12 @@ object IosKoinHelper {
     // ---------- Дневник для календаря и виджетов ----------
     fun getAllDayLogs(): List<DayLog> =
         koin().get<App11Database>().day_logQueries.selectAll().executeAsList().map { row ->
-            DayLog(date = row.date, total = row.total.toInt(), done = row.done.toInt())
+            DayLog(
+                date = row.date,
+                total = row.total.toInt(),
+                done = row.done.toInt(),
+                isClosed = row.isClosed
+            )
         }
 
     fun setTheme(themeId: String): Boolean = profileRepository.setTheme(themeId)

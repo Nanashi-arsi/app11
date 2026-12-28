@@ -64,7 +64,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
@@ -469,6 +471,18 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
     }
 
     var helpDialog by remember { mutableStateOf<Pair<String, String>?>(null) }
+    val groupPrefs = remember(ctx) {
+        ctx.getSharedPreferences("app11_settings_groups", Context.MODE_PRIVATE)
+    }
+    var collapsedGroups by remember {
+        mutableStateOf(groupPrefs.getStringSet("collapsed", emptySet())?.toSet() ?: emptySet())
+    }
+    fun isExpanded(key: String): Boolean = key !in collapsedGroups
+    fun toggleGroup(key: String) {
+        val next = if (key in collapsedGroups) collapsedGroups - key else collapsedGroups + key
+        collapsedGroups = next
+        groupPrefs.edit().putStringSet("collapsed", next).apply()
+    }
 
     helpDialog?.let { (title, body) ->
         SettingsHelpDialog(
@@ -556,10 +570,12 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
             )
         }
 
-        // ---------- General ----------
+        // ---------- Daily ----------
         item {
             SettingsGroup(
-                title = lang.t("General", "Общие"),
+                title = lang.t("Daily", "Ежедневные"),
+                expanded = isExpanded("daily"),
+                onToggle = { toggleGroup("daily") },
                 helpDescription = lang.t("Reminders help", "Справка по напоминаниям"),
                 onHelpClick = {
                     helpDialog = lang.t("Reminders and language", "Язык и напоминания") to lang.t(
@@ -662,9 +678,20 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
             }
         }
 
-        // ---------- Personalization ----------
+        // ---------- Character ----------
         item {
-            SettingsGroup(title = lang.t("Personalization", "Персонализация")) {
+            SettingsGroup(
+                title = lang.t("Character", "Персонаж"),
+                expanded = isExpanded("character"),
+                onToggle = { toggleGroup("character") },
+                helpDescription = lang.t("Character help", "Справка по персонажу"),
+                onHelpClick = {
+                    helpDialog = lang.t("Character & personalization", "Персонаж и оформление") to lang.t(
+                        "Choose themes, avatar star color, and optional progression mechanics (Combo bonus and Prestige tree). Existing XP formulas do not change while optional mechanics are off.",
+                        "Выбирайте темы, цвет звезды аватара и дополнительные механики (Комбо дня и Дерево престижа). Пока они выключены, привычные формулы опыта не меняются."
+                    )
+                }
+            ) {
                 BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -739,6 +766,8 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
         item {
             SettingsGroup(
                 title = lang.t("Modules", "Модули"),
+                expanded = isExpanded("modules"),
+                onToggle = { toggleGroup("modules") },
                 helpDescription = lang.t("Modules help", "Справка по модулям"),
                 onHelpClick = {
                     helpDialog = lang.t("Modules", "Модули") to lang.t(
@@ -809,10 +838,12 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
             }
         }
 
-        // ---------- Data & storage ----------
+        // ---------- Data ----------
         item {
             SettingsGroup(
-                title = lang.t("Data & storage", "Данные и память"),
+                title = lang.t("Data", "Данные"),
+                expanded = isExpanded("data"),
+                onToggle = { toggleGroup("data") },
                 helpDescription = lang.t("Data and storage help", "Справка по данным и памяти"),
                 onHelpClick = {
                     helpDialog = lang.t("Data and storage", "Данные и память") to lang.t(
@@ -862,6 +893,8 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
         item {
             SettingsGroup(
                 title = lang.t("Optional features", "Дополнительные механики"),
+                expanded = isExpanded("optional"),
+                onToggle = { toggleGroup("optional") },
                 helpDescription = lang.t("Optional features help", "Справка по дополнительным механикам"),
                 onHelpClick = {
                     helpDialog = lang.t("Optional features", "Дополнительные механики") to lang.t(
@@ -894,7 +927,11 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
 
         // ---------- About ----------
         item {
-            SettingsGroup(title = lang.t("About", "О приложении")) {
+            SettingsGroup(
+                title = lang.t("About", "О приложении"),
+                expanded = isExpanded("about"),
+                onToggle = { toggleGroup("about") }
+            ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1726,6 +1763,8 @@ private fun TechnicalDetailsDialog(
 @Composable
 private fun SettingsGroup(
     title: String,
+    expanded: Boolean = true,
+    onToggle: (() -> Unit)? = null,
     helpDescription: String? = null,
     onHelpClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
@@ -1735,7 +1774,9 @@ private fun SettingsGroup(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = AppSpacing.xs),
+                .clip(RoundedCornerShape(8.dp))
+                .then(if (onToggle != null) Modifier.clickable(onClick = onToggle) else Modifier)
+                .padding(horizontal = AppSpacing.xs, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
@@ -1750,7 +1791,7 @@ private fun SettingsGroup(
             if (onHelpClick != null) {
                 Box(
                     modifier = Modifier
-                        .size(48.dp)
+                        .size(40.dp)
                         .clip(CircleShape)
                         .clickable(onClick = onHelpClick)
                         .semantics {
@@ -1777,16 +1818,46 @@ private fun SettingsGroup(
                     }
                 }
             }
+            if (onToggle != null) {
+                Canvas(
+                    modifier = Modifier
+                        .padding(start = 2.dp, end = 4.dp)
+                        .size(16.dp)
+                ) {
+                    val path = Path().apply {
+                        if (expanded) {
+                            moveTo(size.width * 0.2f, size.height * 0.62f)
+                            lineTo(size.width * 0.5f, size.height * 0.34f)
+                            lineTo(size.width * 0.8f, size.height * 0.62f)
+                        } else {
+                            moveTo(size.width * 0.2f, size.height * 0.38f)
+                            lineTo(size.width * 0.5f, size.height * 0.66f)
+                            lineTo(size.width * 0.8f, size.height * 0.38f)
+                        }
+                    }
+                    drawPath(
+                        path = path,
+                        color = colors.textSecondary,
+                        style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    )
+                }
+            }
         }
-        Surface(
-            shape = GroupShape,
-            color = MaterialTheme.colorScheme.surface,
-            modifier = Modifier.fillMaxWidth()
+        AnimatedVisibility(
+            visible = expanded,
+            enter = fadeIn(animationSpec = tween(140)),
+            exit = fadeOut(animationSpec = tween(100))
         ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                content = content
-            )
+            Surface(
+                shape = GroupShape,
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    content = content
+                )
+            }
         }
     }
 }

@@ -13,6 +13,8 @@ import com.example.app11.shared.domain.model.Appearance
 import com.example.app11.shared.domain.model.Branch
 import com.example.app11.shared.domain.model.Challenge
 import com.example.app11.shared.domain.model.DailyTask
+import com.example.app11.shared.domain.model.DayEvent
+import com.example.app11.shared.domain.model.DayEventCategory
 import com.example.app11.shared.domain.model.DayLog
 import com.example.app11.shared.domain.model.GainResult
 import com.example.app11.shared.domain.model.Glyph
@@ -285,6 +287,86 @@ class GameViewModel(
         dayRepo.observeDayLogs().map { list -> list.associateBy { it.date } }
             .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
+    fun observeDayEvents(dateIso: String): Flow<List<DayEvent>> =
+        dayRepo.observeDayEvents(dateIso)
+
+    fun toggleDayClosed(dateIso: String) {
+        viewModelScope.launch {
+            val closed = dayRepo.getDayLog(dateIso)?.isClosed ?: false
+            dayRepo.setDayClosed(dateIso, !closed)
+        }
+    }
+
+    fun addDayEvent(
+        dateIso: String,
+        title: String,
+        description: String,
+        time: String?,
+        icon: Glyph,
+        category: DayEventCategory
+    ) {
+        viewModelScope.launch {
+            val l = lang.value
+            if (dayRepo.getDayLog(dateIso)?.isClosed == true) {
+                _messages.send(l.t("Day is locked. Reopen it to edit.", "День закрыт. Откройте его для правки."))
+                return@launch
+            }
+            if (title.isBlank()) {
+                _messages.send(l.t("Enter an event title", "Введите название события"))
+                return@launch
+            }
+            dayRepo.insertDayEvent(
+                DayEvent(
+                    date = dateIso,
+                    title = title.trim(),
+                    description = description.trim(),
+                    time = time?.trim()?.takeIf { it.isNotEmpty() },
+                    icon = icon,
+                    category = category,
+                    createdAt = synced().trustedWallMs
+                )
+            )
+        }
+    }
+
+    fun updateDayEvent(
+        event: DayEvent,
+        title: String,
+        description: String,
+        time: String?,
+        icon: Glyph,
+        category: DayEventCategory
+    ) {
+        viewModelScope.launch {
+            val l = lang.value
+            if (dayRepo.getDayLog(event.date)?.isClosed == true) {
+                _messages.send(l.t("Day is locked. Reopen it to edit.", "День закрыт. Откройте его для правки."))
+                return@launch
+            }
+            if (title.isBlank()) return@launch
+            dayRepo.updateDayEvent(
+                event.copy(
+                    title = title.trim(),
+                    description = description.trim(),
+                    time = time?.trim()?.takeIf { it.isNotEmpty() },
+                    icon = icon,
+                    category = category
+                )
+            )
+        }
+    }
+
+    fun deleteDayEvent(event: DayEvent) {
+        viewModelScope.launch {
+            val l = lang.value
+            if (dayRepo.getDayLog(event.date)?.isClosed == true) {
+                _messages.send(l.t("Day is locked. Reopen it to edit.", "День закрыт. Откройте его для правки."))
+                return@launch
+            }
+            dayRepo.deleteDayEvent(event.id)
+        }
+    }
+
     // Текстовые сообщения («[PERFECT DAY]...»). MainActivity покажет их в Snackbar.
     private val _messages = Channel<String>(Channel.BUFFERED)
     val messages = _messages.receiveAsFlow()
@@ -419,7 +501,7 @@ class GameViewModel(
 
     fun createDaily(
         title: String, note: String, type: TaskType, branch: Branch,
-        difficulty: Int, minutes: Int
+        difficulty: Int, minutes: Int, startDateIso: String? = null
     ) {
         viewModelScope.launch {
             val l = lang.value
@@ -427,12 +509,22 @@ class GameViewModel(
                 _messages.send(l.t("Enter a task name", "Введи название дейлика"))
                 return@launch
             }
-            addTaskUseCase(title, note, type, branch, difficulty, minutes, synced().today)
-            _messages.send(
-                if (GameRules.DAILY_APPEARS_NEXT_DAY)
+            val today = synced().today
+            val explicitStart = startDateIso?.let {
+                runCatching { LocalDate.parse(it) }.getOrNull()
+            }
+            addTaskUseCase(title, note, type, branch, difficulty, minutes, today, explicitStart)
+            val msg = when {
+                explicitStart == today -> l.t("Daily created for today", "Дейлик создан на сегодня")
+                explicitStart != null && explicitStart > today -> l.t(
+                    "Daily scheduled for ${explicitStart}",
+                    "Дейлик запланирован на ${explicitStart}"
+                )
+                GameRules.DAILY_APPEARS_NEXT_DAY ->
                     l.t("Daily created, it will appear tomorrow", "Дейлик создан, появится завтра")
-                else l.t("Daily created", "Дейлик создан")
-            )
+                else -> l.t("Daily created", "Дейлик создан")
+            }
+            _messages.send(msg)
         }
     }
 

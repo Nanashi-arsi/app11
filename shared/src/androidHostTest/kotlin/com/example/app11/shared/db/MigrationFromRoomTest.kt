@@ -129,8 +129,8 @@ class MigrationFromRoomTest {
         // Драйвер применяет 5.sqm..8.sqm, данные старых таблиц не трогают.
         val driver = app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver(url = url(file), schema = App11Database.Schema)
         try {
-            assertEquals(9L, userVersion(driver), "user_version должен подняться до 9")
-            assertEquals(9, App11Database.Schema.version)
+            assertEquals(10L, userVersion(driver), "user_version должен подняться до 10")
+            assertEquals(10, App11Database.Schema.version)
 
             val db = createApp11Database(driver)
             assertTrue(tableExists(driver, "seven_why_session"))
@@ -166,7 +166,7 @@ class MigrationFromRoomTest {
 
         val driver = app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver(url = url(file), schema = App11Database.Schema)
         try {
-            assertEquals(9L, userVersion(driver), "миграция должна поднять user_version до 9")
+            assertEquals(10L, userVersion(driver), "миграция должна поднять user_version до 10")
 
             val db = createApp11Database(driver)
             val profileRepo = SqlDelightProfileRepository(db)
@@ -282,7 +282,7 @@ class MigrationFromRoomTest {
         )
         val driver = app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver(url = url(file), schema = App11Database.Schema)
         try {
-            assertEquals(9L, userVersion(driver), "user_version должен подняться до 9")
+            assertEquals(10L, userVersion(driver), "user_version должен подняться до 10")
             val db = createApp11Database(driver)
             val repo = SqlDelightProfileRepository(db)
 
@@ -346,7 +346,7 @@ class MigrationFromRoomTest {
         )
         val driver = app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver(url = url(file), schema = App11Database.Schema)
         try {
-            assertEquals(9L, userVersion(driver), "user_version должен подняться до 9")
+            assertEquals(10L, userVersion(driver), "user_version должен подняться до 10")
             val db = createApp11Database(driver)
             val repo = SqlDelightProfileRepository(db)
 
@@ -384,8 +384,8 @@ class MigrationFromRoomTest {
         val file = newDbFile("fresh")
         val driver = app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver(url = url(file), schema = App11Database.Schema)
         try {
-            assertEquals(9L, userVersion(driver))
-            assertEquals(9, App11Database.Schema.version)
+            assertEquals(10L, userVersion(driver))
+            assertEquals(10, App11Database.Schema.version)
             listOf(
                 "user_progress", "daily_task", "challenge", "achievement", "tree_branch",
                 "day_log", "album", "album_card", "card_link", "unfinished_task", "seven_why_session"

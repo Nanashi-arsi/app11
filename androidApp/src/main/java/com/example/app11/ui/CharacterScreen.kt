@@ -153,7 +153,20 @@ fun CharacterScreen(
 
     // Календарь (кнопка в верхней панели экрана)
     if (showCalendar && state.todayStr.isNotEmpty()) {
-        CalendarDialog(dayLogs, LocalDate.parse(state.todayStr)) { showCalendar = false }
+        CalendarDialog(
+            logs = dayLogs,
+            today = LocalDate.parse(state.todayStr),
+            observeEvents = { vm.observeDayEvents(it) },
+            onToggleClosed = { vm.toggleDayClosed(it) },
+            onAddEvent = { date, title, desc, time, icon, category ->
+                vm.addDayEvent(date, title, desc, time, icon, category)
+            },
+            onUpdateEvent = { event, title, desc, time, icon, category ->
+                vm.updateDayEvent(event, title, desc, time, icon, category)
+            },
+            onDeleteEvent = { vm.deleteDayEvent(it) },
+            onDismiss = { showCalendar = false }
+        )
     }
 
     // Окно правки дейлика
@@ -470,10 +483,12 @@ fun CharacterScreen(
     }
 
     if (showNewTask) {
+        val todayLocal = if (state.todayStr.isNotEmpty()) LocalDate.parse(state.todayStr) else LocalDate.now()
         NewTaskSheet(
+            today = todayLocal,
             previewXp = { type, diff, min -> vm.previewXp(type, diff, min) },
-            onCreate = { title, note, type, branch, diff, min ->
-                vm.createDaily(title, note, type, branch, diff, min)
+            onCreate = { title, note, type, branch, diff, min, startDateIso ->
+                vm.createDaily(title, note, type, branch, diff, min, startDateIso)
             },
             onDismiss = { showNewTask = false }
         )
@@ -816,8 +831,9 @@ fun EditDailyDialog(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun NewTaskSheet(
+    today: LocalDate,
     previewXp: (TaskType, Int, Int) -> Int,
-    onCreate: (String, String, TaskType, Branch, Int, Int) -> Unit,
+    onCreate: (String, String, TaskType, Branch, Int, Int, String) -> Unit,
     onDismiss: () -> Unit
 ) {
     val lang = LocalLang.current
@@ -828,8 +844,49 @@ private fun NewTaskSheet(
     var difficulty by remember { mutableFloatStateOf(3f) }
     var minutes by remember { mutableFloatStateOf(30f) }
     var customDuration by remember { mutableStateOf(false) }
+    var startMode by remember {
+        mutableStateOf(if (GameRules.DAILY_APPEARS_NEXT_DAY) 1 else 0) // 0=today, 1=tomorrow, 2=custom
+    }
+    var customStartDate by remember { mutableStateOf(today.plusDays(1)) }
+    var showDatePicker by remember { mutableStateOf(false) }
+    val selectedStartDate = when (startMode) {
+        0 -> today
+        1 -> today.plusDays(1)
+        else -> customStartDate
+    }
     val primary = MaterialTheme.colorScheme.primary
     val xp = previewXp(type, difficulty.roundToInt(), minutes.roundToInt())
+
+    if (showDatePicker) {
+        val initialMillis = customStartDate
+            .atStartOfDay(java.time.ZoneOffset.UTC)
+            .toInstant()
+            .toEpochMilli()
+        val pickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    pickerState.selectedDateMillis?.let { ms ->
+                        customStartDate = java.time.Instant.ofEpochMilli(ms)
+                            .atZone(java.time.ZoneOffset.UTC)
+                            .toLocalDate()
+                        startMode = 2
+                    }
+                    showDatePicker = false
+                }) {
+                    Text(lang.t("OK", "ОК"))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text(lang.t("Cancel", "Отмена"))
+                }
+            }
+        ) {
+            DatePicker(state = pickerState)
+        }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -958,6 +1015,47 @@ private fun NewTaskSheet(
                     )
                 }
             }
+            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        lang.t("Start date", "Дата начала"),
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        selectedStartDate.toString(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                ChoiceGrid(
+                    listOf(0, 1, 2), startMode, 3,
+                    { opt ->
+                        when (opt) {
+                            0 -> lang.t("Today", "Сегодня")
+                            1 -> lang.t("Tomorrow", "Завтра")
+                            else -> lang.t("Custom", "Дата")
+                        }
+                    },
+                    { primary }
+                ) { pick ->
+                    if (pick == 2) {
+                        showDatePicker = true
+                    } else {
+                        startMode = pick
+                    }
+                }
+                if (selectedStartDate.isAfter(today)) {
+                    Text(
+                        lang.t(
+                            "Hidden from Today until ${selectedStartDate}.",
+                            "Не появится в «Сегодня» до ${selectedStartDate}."
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
             Row(
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -972,7 +1070,11 @@ private fun NewTaskSheet(
             }
             AppButton(
                 onClick = {
-                    onCreate(title.trim(), note.trim(), type, branch, difficulty.roundToInt(), minutes.roundToInt())
+                    onCreate(
+                        title.trim(), note.trim(), type, branch,
+                        difficulty.roundToInt(), minutes.roundToInt(),
+                        selectedStartDate.toString()
+                    )
                     onDismiss()
                 },
                 enabled = title.isNotBlank(),

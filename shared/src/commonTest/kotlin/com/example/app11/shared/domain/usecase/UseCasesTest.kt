@@ -2,6 +2,9 @@ package com.example.app11.shared.domain.usecase
 
 import com.example.app11.shared.domain.model.Branch
 import com.example.app11.shared.domain.model.DailyTask
+import com.example.app11.shared.domain.model.DayEvent
+import com.example.app11.shared.domain.model.DayEventCategory
+import com.example.app11.shared.domain.model.Glyph
 import com.example.app11.shared.domain.model.TaskType
 import com.example.app11.shared.domain.model.UserProgress
 import com.example.app11.shared.domain.rules.GameRules
@@ -349,5 +352,51 @@ class UseCasesTest {
         assertEquals(0, info.activeStreak)
         assertEquals(1, info.nextStreak)
         assertFalse(info.atRisk)
+    }
+
+    // ===================== Phase 24: start date & day lock =====================
+
+    @Test fun addTask_explicitStartDate_controlsVisibility() {
+        initialize()
+        val future = LocalDate(2026, 12, 15)
+        addTask("Today item", "", TaskType.EASY, Branch.STUDY, 3, 15, day1, startDate = day1)
+        addTask("Future item", "", TaskType.EASY, Branch.STUDY, 3, 15, day1, startDate = future)
+
+        assertEquals(listOf("Today item"), store.getVisibleTasks(day1.toString()).map { it.title })
+        assertEquals(2, store.getVisibleTasks(future.toString()).size)
+    }
+
+    @Test fun completeAndDeleteTask_preserveDayClosedFlag() {
+        initialize()
+        val t1 = newTask(startDate = day1)
+        val t2 = newTask(startDate = day1)
+        store.setDayClosed(day1.toString(), true)
+
+        completeTask(t1, day1, now)
+        assertTrue(store.getDayLog(day1.toString())!!.isClosed)
+
+        deleteTask(store.getTask(t2)!!, day1, now)
+        assertTrue(store.getDayLog(day1.toString())!!.isClosed)
+    }
+
+    @Test fun dayEvents_crudWorksInStore() {
+        val id = store.insertDayEvent(
+            DayEvent(
+                date = day1.toString(),
+                title = "Dentist",
+                description = "Checkup",
+                time = "10:30",
+                icon = Glyph.CALENDAR,
+                category = DayEventCategory.HEALTH,
+                createdAt = now
+            )
+        )
+        assertEquals(1, store.getDayEvents(day1.toString()).size)
+        val created = store.getDayEvents(day1.toString()).first()
+        store.updateDayEvent(created.copy(title = "Dentist visit", time = "11:00"))
+        assertEquals("Dentist visit", store.getDayEvents(day1.toString()).first().title)
+        assertEquals("11:00", store.getDayEvents(day1.toString()).first().time)
+        store.deleteDayEvent(id)
+        assertTrue(store.getDayEvents(day1.toString()).isEmpty())
     }
 }

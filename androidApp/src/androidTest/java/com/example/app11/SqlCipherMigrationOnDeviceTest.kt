@@ -92,7 +92,7 @@ class SqlCipherMigrationOnDeviceTest {
         driver = factory.createDriver()
         val db = createApp11Database(driver!!)
 
-        assertEquals(9L, userVersion())
+        assertEquals(10L, userVersion())
         assertAllRoomV5DataIntact(db)
     }
 
@@ -104,7 +104,7 @@ class SqlCipherMigrationOnDeviceTest {
         driver = factory.createDriver()
         val db = createApp11Database(driver!!)
 
-        assertEquals(9L, userVersion())
+        assertEquals(10L, userVersion())
         val profile = SqlDelightProfileRepository(db)
         val tasks = SqlDelightTaskRepository(db)
 
@@ -173,7 +173,7 @@ class SqlCipherMigrationOnDeviceTest {
         driver = factory.createDriver()
         val db = createApp11Database(driver!!)
 
-        assertEquals(9L, userVersion())
+        assertEquals(10L, userVersion())
         listOf(
             "user_progress", "daily_task", "challenge", "achievement", "tree_branch",
             "day_log", "album", "album_card", "card_link", "unfinished_task", "seven_why_session"

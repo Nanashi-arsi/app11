@@ -17,12 +17,13 @@ class AddTaskUseCase(
 ) {
     operator fun invoke(
         title: String, note: String, type: TaskType, branch: Branch,
-        difficulty: Int, minutes: Int, today: LocalDate
+        difficulty: Int, minutes: Int, today: LocalDate,
+        startDate: LocalDate? = null
     ) {
         val p = profile.getProgress() ?: return
         val xp = GameRules.dailyXp(type, difficulty, minutes, p.level)
-        // Новый дейлик появляется только завтра (правило из ТЗ, настройка в GameRules)
-        val start = if (GameRules.DAILY_APPEARS_NEXT_DAY)
+        // Если дата старта не задана вручную — используем правило по умолчанию из GameRules
+        val start = startDate ?: if (GameRules.DAILY_APPEARS_NEXT_DAY)
             today.plus(1, DateTimeUnit.DAY) else today
         tasks.insertTask(
             DailyTask(

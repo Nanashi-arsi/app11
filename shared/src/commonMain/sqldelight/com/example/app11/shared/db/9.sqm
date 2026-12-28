@@ -1,0 +1,16 @@
+-- 9 -> 10: блокировка дня (day_log.isClosed) и таблица событий дня (day_event).
+-- Существующие строки day_log получают isClosed = 0, все данные сохраняются.
+ALTER TABLE day_log ADD COLUMN isClosed INTEGER AS kotlin.Boolean NOT NULL DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS day_event (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    date TEXT NOT NULL,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    time TEXT,
+    icon TEXT NOT NULL DEFAULT 'CALENDAR',
+    category TEXT NOT NULL DEFAULT 'GENERAL',
+    createdAt INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS index_day_event_date ON day_event(date);

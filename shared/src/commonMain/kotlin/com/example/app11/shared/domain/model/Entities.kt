@@ -134,11 +134,35 @@ data class TreeBranch(
     val tasksDone: Int = 0
 )
 
-/** История дня для календаря: сколько было задач и сколько выполнено. */
+/** История дня для календаря: сколько было задач, сколько выполнено и закрыт ли день. */
 data class DayLog(
     val date: String,                   // "2026-12-10"
     val total: Int,                     // сколько задач было в этот день
-    val done: Int                       // сколько выполнено
+    val done: Int,                      // сколько выполнено
+    val isClosed: Boolean = false       // день закрыт (защита событий от правки/удаления)
+)
+
+/** Категория события дня в календаре. */
+enum class DayEventCategory(val titleEn: String, val titleRu: String) {
+    GENERAL("General", "Общее"),
+    WORK("Work", "Работа"),
+    HEALTH("Health", "Здоровье"),
+    STUDY("Study", "Учёба"),
+    PERSONAL("Personal", "Личное");
+
+    fun localizedTitle(lang: Lang): String = lang.t(titleEn, titleRu)
+}
+
+/** Событие внутри выбранного дня в календаре. */
+data class DayEvent(
+    val id: Long = 0,
+    val date: String,
+    val title: String,
+    val description: String = "",
+    val time: String? = null,
+    val icon: Glyph = Glyph.CALENDAR,
+    val category: DayEventCategory = DayEventCategory.GENERAL,
+    val createdAt: Long = 0
 )
 
 /**

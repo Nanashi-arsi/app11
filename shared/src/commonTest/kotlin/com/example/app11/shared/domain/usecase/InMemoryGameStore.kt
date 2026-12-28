@@ -4,6 +4,7 @@ import com.example.app11.shared.domain.model.Achievement
 import com.example.app11.shared.domain.model.Appearance
 import com.example.app11.shared.domain.model.Challenge
 import com.example.app11.shared.domain.model.DailyTask
+import com.example.app11.shared.domain.model.DayEvent
 import com.example.app11.shared.domain.model.DayLog
 import com.example.app11.shared.domain.model.Mbti
 import com.example.app11.shared.domain.model.TreeBranch
@@ -19,6 +20,7 @@ import com.example.app11.shared.domain.repository.TreeRepository
 import com.example.app11.shared.domain.rules.GameRules
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 
 /**
  * In-memory реализация всех репозиториев для commonTest.
@@ -32,6 +34,7 @@ class InMemoryGameStore :
     private val tasksFlow = MutableStateFlow<List<DailyTask>>(emptyList())
     private val unfinishedFlow = MutableStateFlow<List<UnfinishedTask>>(emptyList())
     private val dayLogsFlow = MutableStateFlow<List<DayLog>>(emptyList())
+    private val dayEventsFlow = MutableStateFlow<List<DayEvent>>(emptyList())
     private val achievementsFlow = MutableStateFlow<List<Achievement>>(emptyList())
     private val challengeFlow = MutableStateFlow<Challenge?>(null)
     private val branchesFlow = MutableStateFlow<List<TreeBranch>>(emptyList())
@@ -39,6 +42,7 @@ class InMemoryGameStore :
     private var nextTaskId = 1L
     private var nextUnfinishedId = 1L
     private var nextChallengeId = 1L
+    private var nextDayEventId = 1L
 
     var transactions: Int = 0
         private set
@@ -150,6 +154,31 @@ class InMemoryGameStore :
 
     override fun saveDayLog(l: DayLog) {
         dayLogsFlow.value = dayLogsFlow.value.filterNot { it.date == l.date } + l
+    }
+
+    override fun setDayClosed(date: String, isClosed: Boolean) {
+        val current = getDayLog(date)
+        saveDayLog(DayLog(date = date, total = current?.total ?: 0, done = current?.done ?: 0, isClosed = isClosed))
+    }
+
+    override fun observeDayEvents(date: String): Flow<List<DayEvent>> =
+        dayEventsFlow.map { list -> list.filter { it.date == date } }
+
+    override fun getDayEvents(date: String): List<DayEvent> =
+        dayEventsFlow.value.filter { it.date == date }
+
+    override fun insertDayEvent(e: DayEvent): Long {
+        val id = nextDayEventId++
+        dayEventsFlow.value = dayEventsFlow.value + e.copy(id = id)
+        return id
+    }
+
+    override fun updateDayEvent(e: DayEvent) {
+        dayEventsFlow.value = dayEventsFlow.value.map { if (it.id == e.id) e else it }
+    }
+
+    override fun deleteDayEvent(id: Long) {
+        dayEventsFlow.value = dayEventsFlow.value.filterNot { it.id == id }
     }
 
     // ===================== AchievementRepository =====================
