@@ -125,6 +125,22 @@ data class Challenge(
     val isCompleted: Boolean = false
 )
 
+/** Ежедневный квест / цепочка длиной 3–7 дней с аддитивной наградой XP. */
+data class Quest(
+    val id: Long = 0,
+    val title: String,
+    val description: String = "",
+    val lengthDays: Int = 3,
+    val targetPerDay: Int = 1,
+    val startDate: String,
+    val daysCompleted: Int = 0,
+    val lastProgressDate: String? = null,
+    val completed: Boolean = false,
+    val failed: Boolean = false,
+    val rewardXp: Long = 90L,
+    val createdAt: Long = 0L
+)
+
 /** Факт получения ачивки. Название и описание лежат в AchievementCatalog. */
 data class Achievement(
     val id: String,                     // ключ ачивки, например "LVL_10"

@@ -11,6 +11,7 @@ typealias Appearance = com.example.app11.shared.domain.model.Appearance
 typealias UserProgress = com.example.app11.shared.domain.model.UserProgress
 typealias DailyTask = com.example.app11.shared.domain.model.DailyTask
 typealias Challenge = com.example.app11.shared.domain.model.Challenge
+typealias Quest = com.example.app11.shared.domain.model.Quest
 typealias Achievement = com.example.app11.shared.domain.model.Achievement
 typealias TreeBranch = com.example.app11.shared.domain.model.TreeBranch
 typealias DayLog = com.example.app11.shared.domain.model.DayLog

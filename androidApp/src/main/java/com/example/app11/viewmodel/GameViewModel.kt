@@ -19,6 +19,7 @@ import com.example.app11.shared.domain.model.DayLog
 import com.example.app11.shared.domain.model.GainResult
 import com.example.app11.shared.domain.model.Glyph
 import com.example.app11.shared.domain.model.Lang
+import com.example.app11.shared.domain.model.Quest
 import com.example.app11.shared.domain.model.TaskType
 import com.example.app11.shared.domain.model.UnfinishedTask
 import com.example.app11.shared.domain.model.UserProgress
@@ -26,6 +27,7 @@ import com.example.app11.shared.domain.repository.AchievementRepository
 import com.example.app11.shared.domain.repository.ChallengeRepository
 import com.example.app11.shared.domain.repository.DayRepository
 import com.example.app11.shared.domain.repository.ProfileRepository
+import com.example.app11.shared.domain.repository.QuestRepository
 import com.example.app11.shared.domain.repository.TaskRepository
 import com.example.app11.shared.domain.repository.TreeRepository
 import com.example.app11.shared.domain.rules.GameRules
@@ -35,11 +37,15 @@ import com.example.app11.shared.domain.usecase.AddTaskUseCase
 import com.example.app11.shared.domain.usecase.CheckInChallengeUseCase
 import com.example.app11.shared.domain.usecase.CompleteTaskUseCase
 import com.example.app11.shared.domain.usecase.CreateChallengeUseCase
+import com.example.app11.shared.domain.usecase.CreateQuestUseCase
+import com.example.app11.shared.domain.usecase.DeleteQuestUseCase
 import com.example.app11.shared.domain.usecase.DeleteTaskUseCase
 import com.example.app11.shared.domain.usecase.FillDemoDataUseCase
 import com.example.app11.shared.domain.usecase.InitializeGameUseCase
 import com.example.app11.shared.domain.usecase.LogDayUseCase
+import com.example.app11.shared.domain.usecase.ProgressQuestUseCase
 import com.example.app11.shared.domain.usecase.RebirthUseCase
+import com.example.app11.shared.domain.usecase.ResetQuestUseCase
 import com.example.app11.shared.domain.usecase.UpdateTaskUseCase
 import com.example.app11.shared.module.Module11
 import com.example.app11.shared.module.ModuleRegistry
@@ -90,6 +96,7 @@ data class GameUiState(
     val upcomingTasks: List<DailyTask> = emptyList(),  // ждут своей даты (их видно и можно удалить)
     val unfinishedTasks: List<UnfinishedTask> = emptyList(), // не выполненные вовремя (архив на «Планах»)
     val challenge: Challenge? = null,
+    val quests: List<Quest> = emptyList(),
     val lang: Lang = Lang.EN,
     val unlocked: Map<String, Long> = emptyMap(),      // id ачивки → время получения
     val branches: Map<Branch, Int> = Branch.entries.associateWith { 0 },
@@ -140,6 +147,7 @@ class GameViewModel(
     private val achievementRepo: AchievementRepository,
     private val treeRepo: TreeRepository,
     private val dayRepo: DayRepository,
+    private val questRepo: QuestRepository,
     private val initGameUseCase: InitializeGameUseCase,
     private val logDayUseCase: LogDayUseCase,
     private val completeTaskUseCase: CompleteTaskUseCase,
@@ -150,6 +158,10 @@ class GameViewModel(
     private val createChallengeUseCase: CreateChallengeUseCase,
     private val abandonChallengeUseCase: AbandonChallengeUseCase,
     private val checkInChallengeUseCase: CheckInChallengeUseCase,
+    private val createQuestUseCase: CreateQuestUseCase,
+    private val progressQuestUseCase: ProgressQuestUseCase,
+    private val resetQuestUseCase: ResetQuestUseCase,
+    private val deleteQuestUseCase: DeleteQuestUseCase,
     private val rebirthUseCase: RebirthUseCase,
     private val moduleRegistry: ModuleRegistry,
     private val optimizer: StorageOptimizer
@@ -204,15 +216,18 @@ class GameViewModel(
     private data class Raw(
         val progress: UserProgress?, val tasks: List<DailyTask>, val challenge: Challenge?,
         val achievements: List<Achievement>, val branches: List<com.example.app11.shared.domain.model.TreeBranch>,
-        val unfinished: List<UnfinishedTask>
+        val unfinished: List<UnfinishedTask>,
+        val quests: List<Quest> = emptyList()
     )
 
     private val coreRaw: Flow<Raw> = combine(
         profileRepo.observeProgress(), taskRepo.observeTasks(), challengeRepo.observeChallenge(),
         achievementRepo.observeAchievements(), treeRepo.observeBranches()
-    ) { p, t, c, a, b -> Raw(p, t, c, a, b, emptyList()) }
+    ) { p, t, c, a, b -> Raw(p, t, c, a, b, emptyList(), emptyList()) }
 
-    private val raw: Flow<Raw> = combine(coreRaw, taskRepo.observeUnfinished()) { r, u -> r.copy(unfinished = u) }
+    private val raw: Flow<Raw> = combine(
+        coreRaw, taskRepo.observeUnfinished(), questRepo.observeQuests()
+    ) { r, u, q -> r.copy(unfinished = u, quests = q) }
 
     /** ГЛАВНОЕ СОСТОЯНИЕ. Экраны подписываются на него и просто рисуют. */
     val uiState: StateFlow<GameUiState> = combine(
@@ -300,6 +315,7 @@ class GameViewModel(
             canRebirth = p.level >= GameRules.rebirthLevel(p.rebirths),
             nextPassiveMultiplier = GameRules.passiveMultiplier(p.rebirths + 1, achCount),
             challengeMinDays = GameRules.CHALLENGE_MIN_DAYS,
+            quests = r.quests,
             streak = streak,
             bestStreak = p.bestStreak,
             streakAtRisk = GameRules.streakAtRisk(streak, daysSince),
@@ -675,6 +691,58 @@ class GameViewModel(
         viewModelScope.launch {
             abandonChallengeUseCase()
             _messages.send(lang.value.t("Challenge aborted", "Испытание отменено"))
+        }
+    }
+
+    fun createQuest(title: String, description: String, lengthDays: Int, targetPerDay: Int) {
+        viewModelScope.launch {
+            val l = lang.value
+            val snap = synced()
+            val created = createQuestUseCase(
+                title = title,
+                description = description,
+                lengthDays = lengthDays,
+                targetPerDay = targetPerDay,
+                today = snap.today,
+                now = snap.trustedWallMs
+            )
+            _messages.send(
+                if (created != null) l.t("Quest started", "Квест запущен")
+                else l.t("Enter a quest name", "Введи название квеста")
+            )
+        }
+    }
+
+    fun progressQuest(questId: Long) {
+        viewModelScope.launch {
+            val l = lang.value
+            val snap = synced()
+            val res = progressQuestUseCase(questId, snap.today, snap.trustedWallMs, requireTaskTarget = true)
+            if (res.xp > 0L) {
+                report(res)
+            } else {
+                _messages.send(l.t("Complete today's task target first", "Сначала выполни цель по задачам за сегодня"))
+            }
+        }
+    }
+
+    fun resetQuest(questId: Long) {
+        viewModelScope.launch {
+            val snap = synced()
+            resetQuestUseCase.reset(questId, snap.today)
+            _messages.send(lang.value.t("Quest reset", "Квест сброшен"))
+        }
+    }
+
+    fun failQuest(questId: Long) {
+        viewModelScope.launch {
+            resetQuestUseCase.fail(questId)
+        }
+    }
+
+    fun deleteQuest(questId: Long) {
+        viewModelScope.launch {
+            deleteQuestUseCase(questId)
         }
     }
 

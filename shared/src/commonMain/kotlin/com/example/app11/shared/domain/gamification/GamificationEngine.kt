@@ -37,6 +37,8 @@ class GamificationEngine(
         is GameEvent.ReflectionDone -> onReflectionDone(event)
         is GameEvent.RebirthPerformed -> onRebirth(event)
         is GameEvent.DemoDataFilled -> onDemoData(event)
+        is GameEvent.QuestProgressed -> onQuestProgressed(event)
+        is GameEvent.QuestCompleted -> onQuestCompleted(event)
     }
 
     // ======================= Обработчики событий =======================
@@ -164,6 +166,18 @@ class GamificationEngine(
             newLevel = p.level,
             newAchievements = unlockAchievements(p, event.now)
         )
+    }
+
+    /** Аддитивный XP за дневной шаг квеста (существующие формулы не меняются). */
+    private fun onQuestProgressed(event: GameEvent.QuestProgressed): GainResult {
+        val p = profile.getProgress() ?: return GainResult()
+        return applyXp(p, GameRules.QUEST_STEP_XP, event.now)
+    }
+
+    /** Аддитивный XP за завершение квеста (существующие формулы не меняются). */
+    private fun onQuestCompleted(event: GameEvent.QuestCompleted): GainResult {
+        val p = profile.getProgress() ?: return GainResult()
+        return applyXp(p, event.quest.rewardXp.coerceAtLeast(0L), event.now)
     }
 
     // ======================= Внутренние начисления =======================

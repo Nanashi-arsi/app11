@@ -355,32 +355,7 @@ fun CharacterScreen(
             }
             if (state.comboEnabled) {
                 appearItem {
-                    val comboPct = GameRules.comboBonusPercent(done, enabled = true)
-                    val nextTarget = when {
-                        done < 3 -> 3
-                        done < 5 -> 5
-                        done < 8 -> 8
-                        else -> null
-                    }
-                    val comboText = when {
-                        comboPct > 0 && nextTarget != null -> lang.t(
-                            "Combo +$comboPct% XP · $done/$nextTarget to next tier",
-                            "Комбо +$comboPct% опыта · $done/$nextTarget до след. уровня"
-                        )
-                        comboPct > 0 -> lang.t(
-                            "Combo +$comboPct% XP · max tier",
-                            "Комбо +$comboPct% опыта · максимум"
-                        )
-                        else -> lang.t(
-                            "Combo · $done/3 tasks to +5% XP",
-                            "Комбо · $done/3 задач до +5% опыта"
-                        )
-                    }
-                    Text(
-                        text = comboText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (comboPct > 0) MaterialTheme.colorScheme.primary else LocalAppColors.current.textSecondary
-                    )
+                    ComboStatusCard(doneToday = done)
                 }
             }
             if (state.todayTasks.isEmpty()) {
@@ -493,6 +468,18 @@ fun CharacterScreen(
                     } else {
                         ChallengeForm(state.challengeMinDays, onCreate = { t, b, d -> vm.createChallenge(t, b, d) })
                     }
+                }
+                appearItem {
+                    QuestsSection(
+                        quests = state.quests,
+                        doneToday = done,
+                        todayStr = state.todayStr,
+                        onCreate = { t, d, len, target -> vm.createQuest(t, d, len, target) },
+                        onProgress = { vm.progressQuest(it) },
+                        onReset = { vm.resetQuest(it) },
+                        onFail = { vm.failQuest(it) },
+                        onDelete = { vm.deleteQuest(it) }
+                    )
                 }
             }
 
@@ -1462,6 +1449,386 @@ private fun DifficultyGroupHeader(
                     color = colors.textSecondary,
                     style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
                 )
+            }
+        }
+    }
+}
+
+/** Статус комбо дня: прогресс к порогам 3 / 5 / 8 выполненных задач (+5 / +10 / +15% XP). */
+@Composable
+private fun ComboStatusCard(doneToday: Int) {
+    val lang = LocalLang.current
+    val colors = LocalAppColors.current
+    val primary = MaterialTheme.colorScheme.primary
+    val pct = GameRules.comboBonusPercent(doneToday, enabled = true)
+    val tiers = listOf(3 to 5, 5 to 10, 8 to 15)
+    val nextTarget = tiers.firstOrNull { doneToday < it.first }?.first
+    val progress = when {
+        doneToday >= 8 -> 1f
+        doneToday <= 0 -> 0f
+        else -> (doneToday / 8f).coerceIn(0f, 1f)
+    }
+
+    Panel(shape = AppShapes.large, padding = AppSpacing.md) {
+        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = lang.t("Combo bonus", "Комбо дня"),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = colors.onSurface
+                )
+                Text(
+                    text = if (pct > 0) "+$pct% XP" else lang.t("Inactive", "Неактивно"),
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = if (pct > 0) primary else colors.textSecondary
+                )
+            }
+            Text(
+                text = if (nextTarget != null) {
+                    val left = nextTarget - doneToday
+                    lang.t(
+                        "$doneToday done today · $left more for next tier",
+                        "Выполнено сегодня: $doneToday · ещё $left до след. уровня"
+                    )
+                } else {
+                    lang.t(
+                        "$doneToday done today · max tier active",
+                        "Выполнено сегодня: $doneToday · максимум активен"
+                    )
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary
+            )
+            GradientProgress(progress, Modifier.fillMaxWidth(), height = 6.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)
+            ) {
+                tiers.forEach { (req, bonus) ->
+                    val active = doneToday >= req
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .background(
+                                if (active) primary.copy(alpha = 0.14f) else colors.onSurface.copy(alpha = 0.04f),
+                                AppShapes.small
+                            )
+                            .border(
+                                1.dp,
+                                if (active) primary else colors.onSurface.copy(alpha = 0.10f),
+                                AppShapes.small
+                            )
+                            .padding(vertical = 6.dp, horizontal = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "$req · +$bonus%",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                            color = if (active) primary else colors.textSecondary,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Секция ежедневных квестов / цепочек (3–7 дней). */
+@Composable
+private fun QuestsSection(
+    quests: List<Quest>,
+    doneToday: Int,
+    todayStr: String,
+    onCreate: (title: String, description: String, lengthDays: Int, targetPerDay: Int) -> Unit,
+    onProgress: (Long) -> Unit,
+    onReset: (Long) -> Unit,
+    onFail: (Long) -> Unit,
+    onDelete: (Long) -> Unit
+) {
+    val lang = LocalLang.current
+    val colors = LocalAppColors.current
+    var showForm by remember { mutableStateOf(false) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                SectionTitle(lang.t("Quests", "Квесты"))
+                Text(
+                    lang.t(
+                        "Short 3–7 day chains for extra XP",
+                        "Короткие цепочки на 3–7 дней за дополнительный опыт"
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            TextButton(onClick = { showForm = !showForm }) {
+                Text(
+                    if (showForm) lang.t("Close", "Закрыть")
+                    else lang.t("New quest", "Новый квест")
+                )
+            }
+        }
+
+        if (showForm) {
+            QuestCreateForm(
+                onCreate = { t, d, len, target ->
+                    onCreate(t, d, len, target)
+                    showForm = false
+                }
+            )
+        }
+
+        if (quests.isEmpty() && !showForm) {
+            Panel(shape = AppShapes.large, padding = AppSpacing.md) {
+                Text(
+                    text = lang.t(
+                        "No quests yet. Start a 3–7 day chain to earn bonus XP.",
+                        "Пока нет квестов. Запусти цепочку на 3–7 дней за бонусный опыт."
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary
+                )
+            }
+        } else {
+            quests.forEach { quest ->
+                QuestCard(
+                    quest = quest,
+                    doneToday = doneToday,
+                    todayStr = todayStr,
+                    onProgress = { onProgress(quest.id) },
+                    onReset = { onReset(quest.id) },
+                    onFail = { onFail(quest.id) },
+                    onDelete = { onDelete(quest.id) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuestCreateForm(
+    onCreate: (title: String, description: String, lengthDays: Int, targetPerDay: Int) -> Unit
+) {
+    val lang = LocalLang.current
+    val colors = LocalAppColors.current
+    var title by remember { mutableStateOf("") }
+    var description by remember { mutableStateOf("") }
+    var lengthDays by remember { mutableIntStateOf(3) }
+    var targetPerDay by remember { mutableIntStateOf(1) }
+    val previewXp = GameRules.questRewardXp(lengthDays, targetPerDay)
+
+    Panel(shape = AppShapes.large, padding = AppSpacing.md) {
+        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+            OutlinedTextField(
+                value = title,
+                onValueChange = { title = it },
+                label = { Text(lang.t("Quest title", "Название квеста")) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = description,
+                onValueChange = { description = it },
+                label = { Text(lang.t("Description (optional)", "Описание (необязательно)")) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text(
+                text = lang.t("Length: $lengthDays days", "Длительность: $lengthDays дн."),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)
+            ) {
+                (GameRules.QUEST_MIN_DAYS..GameRules.QUEST_MAX_DAYS).forEach { d ->
+                    val selected = lengthDays == d
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .background(
+                                if (selected) MaterialTheme.colorScheme.primary else colors.onSurface.copy(alpha = 0.05f),
+                                AppShapes.small
+                            )
+                            .clickable { lengthDays = d }
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "$d",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (selected) MaterialTheme.colorScheme.onPrimary else colors.onSurface
+                        )
+                    }
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = lang.t("Tasks per day: $targetPerDay", "Задач в день: $targetPerDay"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                    OutlinedButton(
+                        onClick = { if (targetPerDay > GameRules.QUEST_MIN_TARGET) targetPerDay-- },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                    ) { Text("-") }
+                    OutlinedButton(
+                        onClick = { if (targetPerDay < GameRules.QUEST_MAX_TARGET) targetPerDay++ },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                    ) { Text("+") }
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = lang.t("Reward: +$previewXp XP", "Награда: +$previewXp опыта"),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Button(
+                    onClick = { onCreate(title, description, lengthDays, targetPerDay) },
+                    enabled = title.isNotBlank()
+                ) {
+                    Text(lang.t("Start quest", "Запустить"))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuestCard(
+    quest: Quest,
+    doneToday: Int,
+    todayStr: String,
+    onProgress: () -> Unit,
+    onReset: () -> Unit,
+    onFail: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val lang = LocalLang.current
+    val colors = LocalAppColors.current
+    val primary = MaterialTheme.colorScheme.primary
+    val checkedToday = quest.lastProgressDate == todayStr
+    val canCheckIn = !quest.completed && !quest.failed && !checkedToday && doneToday >= quest.targetPerDay
+    val frac = (quest.daysCompleted.toFloat() / quest.lengthDays.coerceAtLeast(1)).coerceIn(0f, 1f)
+    val statusText = when {
+        quest.completed -> lang.t("Completed", "Выполнен")
+        quest.failed -> lang.t("Failed", "Провален")
+        checkedToday -> lang.t("Today counted", "Сегодня засчитано")
+        else -> lang.t("Day ${quest.daysCompleted + 1} / ${quest.lengthDays}", "День ${quest.daysCompleted + 1} / ${quest.lengthDays}")
+    }
+
+    Panel(shape = AppShapes.large, padding = AppSpacing.md) {
+        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = quest.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = colors.onSurface,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "+${quest.rewardXp} XP",
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = if (quest.completed) primary else colors.textSecondary
+                )
+            }
+            if (quest.description.isNotBlank()) {
+                Text(
+                    text = quest.description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = statusText,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (quest.completed || checkedToday) primary else colors.textSecondary
+                )
+                Text(
+                    text = lang.t(
+                        "${quest.daysCompleted}/${quest.lengthDays} days · target $doneToday/${quest.targetPerDay}",
+                        "${quest.daysCompleted}/${quest.lengthDays} дн. · цель $doneToday/${quest.targetPerDay}"
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.textTertiary
+                )
+            }
+            GradientProgress(frac, Modifier.fillMaxWidth(), height = 6.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)
+            ) {
+                if (!quest.completed && !quest.failed) {
+                    Button(
+                        onClick = onProgress,
+                        enabled = canCheckIn,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            if (checkedToday) lang.t("Done today", "Засчитано")
+                            else lang.t("Count day", "Засчитать день"),
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
+                    TextButton(
+                        onClick = onFail,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Text(lang.t("Fail", "Сбросить"), style = MaterialTheme.typography.labelSmall)
+                    }
+                } else {
+                    TextButton(
+                        onClick = onReset,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Text(lang.t("Restart", "Начать снова"), style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                TextButton(
+                    onClick = onDelete,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        lang.t("Delete", "Удалить"),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.textTertiary
+                    )
+                }
             }
         }
     }

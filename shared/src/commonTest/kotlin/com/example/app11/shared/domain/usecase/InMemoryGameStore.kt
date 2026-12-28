@@ -7,6 +7,7 @@ import com.example.app11.shared.domain.model.DailyTask
 import com.example.app11.shared.domain.model.DayEvent
 import com.example.app11.shared.domain.model.DayLog
 import com.example.app11.shared.domain.model.Mbti
+import com.example.app11.shared.domain.model.Quest
 import com.example.app11.shared.domain.model.TreeBranch
 import com.example.app11.shared.domain.model.UnfinishedTask
 import com.example.app11.shared.domain.model.UserProgress
@@ -15,6 +16,7 @@ import com.example.app11.shared.domain.repository.ChallengeRepository
 import com.example.app11.shared.domain.repository.DayRepository
 import com.example.app11.shared.domain.repository.GameTransaction
 import com.example.app11.shared.domain.repository.ProfileRepository
+import com.example.app11.shared.domain.repository.QuestRepository
 import com.example.app11.shared.domain.repository.TaskRepository
 import com.example.app11.shared.domain.repository.TreeRepository
 import com.example.app11.shared.domain.rules.GameRules
@@ -28,7 +30,7 @@ import kotlinx.coroutines.flow.map
  */
 class InMemoryGameStore :
     ProfileRepository, TaskRepository, DayRepository, AchievementRepository,
-    ChallengeRepository, TreeRepository, GameTransaction {
+    ChallengeRepository, TreeRepository, QuestRepository, GameTransaction {
 
     private val progressFlow = MutableStateFlow<UserProgress?>(null)
     private val tasksFlow = MutableStateFlow<List<DailyTask>>(emptyList())
@@ -235,5 +237,28 @@ class InMemoryGameStore :
         if (branchesFlow.value.none { it.branchId == b.branchId }) {
             branchesFlow.value = branchesFlow.value + b
         }
+    }
+
+    // ===================== QuestRepository =====================
+    private val questsFlow = MutableStateFlow<List<Quest>>(emptyList())
+    private var nextQuestId = 1L
+
+    override fun observeQuests(): Flow<List<Quest>> = questsFlow
+    override fun getQuests(): List<Quest> = questsFlow.value
+    override fun getActiveQuests(): List<Quest> = questsFlow.value.filter { !it.completed && !it.failed }
+    override fun getQuestById(id: Long): Quest? = questsFlow.value.find { it.id == id }
+
+    override fun insertQuest(q: Quest): Long {
+        val id = nextQuestId++
+        questsFlow.value = questsFlow.value + q.copy(id = id)
+        return id
+    }
+
+    override fun updateQuest(q: Quest) {
+        questsFlow.value = questsFlow.value.map { if (it.id == q.id) q else it }
+    }
+
+    override fun deleteQuest(id: Long) {
+        questsFlow.value = questsFlow.value.filterNot { it.id == id }
     }
 }

@@ -247,6 +247,25 @@ object DataBackupManager {
         }
         root.put("sevenWhySessions", sevenWhyArr)
 
+        val questsArr = JSONArray()
+        db.questQueries.selectAll().executeAsList().forEach { q ->
+            questsArr.put(JSONObject().apply {
+                put("id", q.id)
+                put("title", q.title)
+                put("description", q.description)
+                put("lengthDays", q.lengthDays)
+                put("targetPerDay", q.targetPerDay)
+                put("startDate", q.startDate)
+                put("daysCompleted", q.daysCompleted)
+                put("lastProgressDate", q.lastProgressDate ?: JSONObject.NULL)
+                put("completed", q.completed)
+                put("failed", q.failed)
+                put("rewardXp", q.rewardXp)
+                put("createdAt", q.createdAt)
+            })
+        }
+        root.put("quests", questsArr)
+
         val featPrefs = ctx.applicationContext.getSharedPreferences(FEATURE_PREFS, Context.MODE_PRIVATE)
         val smart = SmartNotificationSettings.load(ctx)
         root.put("preferences", JSONObject().apply {
@@ -490,6 +509,25 @@ object DataBackupManager {
                         answers = s.getString("answers"),
                         conclusion = s.nullableString("conclusion"),
                         created_at = s.getString("created_at")
+                    )
+                }
+            }
+            root.optJSONArray("quests")?.let { arr ->
+                db.questQueries.selectAll().executeAsList().forEach { db.questQueries.deleteById(it.id) }
+                for (i in 0 until arr.length()) {
+                    val q = arr.getJSONObject(i)
+                    db.questQueries.insert(
+                        title = q.getString("title"),
+                        description = q.optString("description", ""),
+                        lengthDays = GameRules.normalizeQuestLength(q.optInt("lengthDays", GameRules.QUEST_MIN_DAYS)).toLong(),
+                        targetPerDay = GameRules.normalizeQuestTarget(q.optInt("targetPerDay", GameRules.QUEST_MIN_TARGET)).toLong(),
+                        startDate = q.optString("startDate", ""),
+                        daysCompleted = q.optLong("daysCompleted", 0L),
+                        lastProgressDate = q.nullableString("lastProgressDate"),
+                        completed = q.optBoolean("completed", false),
+                        failed = q.optBoolean("failed", false),
+                        rewardXp = q.optLong("rewardXp", 90L),
+                        createdAt = q.optLong("createdAt", 0L)
                     )
                 }
             }

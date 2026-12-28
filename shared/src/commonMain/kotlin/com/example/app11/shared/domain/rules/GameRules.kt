@@ -374,6 +374,27 @@ object GameRules {
         return (xp * mult).roundToLong()
     }
 
+    // ===================== Квесты / цепочки (3–7 дней) =====================
+
+    const val QUEST_MIN_DAYS = 3
+    const val QUEST_MAX_DAYS = 7
+    const val QUEST_MIN_TARGET = 1
+    const val QUEST_MAX_TARGET = 10
+    const val QUEST_STEP_XP = 15L
+
+    fun normalizeQuestLength(days: Int): Int =
+        days.coerceIn(QUEST_MIN_DAYS, QUEST_MAX_DAYS)
+
+    fun normalizeQuestTarget(target: Int): Int =
+        target.coerceIn(QUEST_MIN_TARGET, QUEST_MAX_TARGET)
+
+    /** Аддитивная награда XP за завершение квеста (существующие формулы не меняет). */
+    fun questRewardXp(lengthDays: Int, targetPerDay: Int): Long {
+        val len = normalizeQuestLength(lengthDays)
+        val target = normalizeQuestTarget(targetPerDay)
+        return len * 30L + (target - 1) * 15L
+    }
+
     /**
      * Открытие титулов (правило намеренно простое): novice — всегда;
      * seeker — уровень 5; master — уровень 10 или 1 перерождение;

@@ -2,6 +2,7 @@ package com.example.app11.shared.domain.gamification
 
 import com.example.app11.shared.domain.model.Challenge
 import com.example.app11.shared.domain.model.DailyTask
+import com.example.app11.shared.domain.model.Quest
 import kotlinx.datetime.LocalDate
 
 /**
@@ -51,6 +52,20 @@ sealed interface GameEvent {
 
     /** Заполнены демо-данные; профиль уже сохранён. */
     data class DemoDataFilled(
+        val today: LocalDate,
+        override val now: Long
+    ) : GameEvent
+
+    /** Засчитан очередной день квеста (цепочка ещё идёт). */
+    data class QuestProgressed(
+        val quest: Quest,
+        val today: LocalDate,
+        override val now: Long
+    ) : GameEvent
+
+    /** Квест полностью выполнен. */
+    data class QuestCompleted(
+        val quest: Quest,
         val today: LocalDate,
         override val now: Long
     ) : GameEvent

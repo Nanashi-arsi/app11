@@ -399,4 +399,53 @@ class UseCasesTest {
         store.deleteDayEvent(id)
         assertTrue(store.getDayEvents(day1.toString()).isEmpty())
     }
+
+    // ===================== Quests / Chains =====================
+
+    @Test fun quests_createProgressCompleteResetFail() {
+        initialize()
+        val createQuest = CreateQuestUseCase(store, store)
+        val progressQuest = ProgressQuestUseCase(store, store, engine, store)
+        val resetQuest = ResetQuestUseCase(store, store)
+        val deleteQuest = DeleteQuestUseCase(store, store)
+
+        val q = createQuest("Read daily", "10 pages", lengthDays = 3, targetPerDay = 1, today = day1, now = now)
+        assertNotNull(q)
+        assertEquals(3, q.lengthDays)
+        assertEquals(GameRules.questRewardXp(3, 1), q.rewardXp)
+        assertEquals(0, q.daysCompleted)
+
+        // Cannot progress before daily target is met
+        val xpBefore = store.getProgress()!!.totalXp
+        assertEquals(0L, progressQuest(q.id, day1, now, requireTaskTarget = true).xp)
+
+        // Day 1 complete -> QuestProgressed (+QUEST_STEP_XP)
+        val t1 = addTask("Read", "", TaskType.EASY, Branch.BOOKS, 2, 15, day1)
+        completeTask(t1, day1, now)
+        val xpAfterTask = store.getProgress()!!.totalXp
+        val r1 = progressQuest(q.id, day1, now, requireTaskTarget = true)
+        assertEquals(GameRules.QUEST_STEP_XP, r1.xp)
+        assertEquals(xpAfterTask + GameRules.QUEST_STEP_XP, store.getProgress()!!.totalXp)
+        // Same day cannot be counted twice
+        assertEquals(0L, progressQuest(q.id, day1, now, requireTaskTarget = true).xp)
+
+        // Day 2 & Day 3 -> QuestCompleted (+rewardXp)
+        val day2 = LocalDate(2026, 12, 11)
+        val day3 = LocalDate(2026, 12, 12)
+        val r2 = progressQuest(q.id, day2, now, requireTaskTarget = false)
+        assertEquals(GameRules.QUEST_STEP_XP, r2.xp)
+        val r3 = progressQuest(q.id, day3, now, requireTaskTarget = false)
+        assertEquals(q.rewardXp, r3.xp)
+        assertTrue(store.getQuestById(q.id)!!.completed)
+        assertTrue(store.getProgress()!!.totalXp >= xpBefore + q.rewardXp)
+
+        // Reset restores active state; fail marks failed; delete removes
+        assertTrue(resetQuest.reset(q.id, day3))
+        assertFalse(store.getQuestById(q.id)!!.completed)
+        assertEquals(0, store.getQuestById(q.id)!!.daysCompleted)
+        assertTrue(resetQuest.fail(q.id))
+        assertTrue(store.getQuestById(q.id)!!.failed)
+        deleteQuest(q.id)
+        assertNull(store.getQuestById(q.id))
+    }
 }

@@ -46,9 +46,9 @@ import java.io.File
  *
  * Проверяется:
  *  - файл действительно зашифрован (нет заголовка plaintext SQLite);
- *  - существующая база v5 открывается миграцией 5→11 (5.sqm..10.sqm), все данные целы;
- *  - старая база v1 мигрирует 1→11 через .sqm, данные целы, новые колонки/таблицы есть;
- *  - свежая база создаётся сразу как v11.
+ *  - существующая база v5 открывается миграцией 5→12 (5.sqm..11.sqm), все данные целы;
+ *  - старая база v1 мигрирует 1→12 через .sqm, данные целы, новые колонки/таблицы есть;
+ *  - свежая база создаётся сразу как v12.
  *
  * Запуск: .\gradlew.bat :androidApp:connectedDebugAndroidTest --console=plain
  * (или на устройстве: adb shell am instrument -w -e class com.example.app11.SqlCipherMigrationOnDeviceTest \
@@ -85,28 +85,30 @@ class SqlCipherMigrationOnDeviceTest {
     }
 
     @Test
-    fun encryptedRoomV5OpensMigratingToV11AndKeepsAllData() {
+    fun encryptedRoomV5OpensMigratingToV12AndKeepsAllData() {
         createEncryptedLegacyDb(roomV5Ddl + roomV5Data + "PRAGMA user_version = 5")
         assertFileEncrypted()
 
         driver = factory.createDriver()
         val db = createApp11Database(driver!!)
 
-        assertEquals(11L, userVersion())
+        assertEquals(12L, userVersion())
         assertTrue(tableExists("day_event"))
         assertTrue(indexExists("index_day_event_date"))
+        assertTrue(tableExists("quest"))
+        assertTrue(indexExists("index_quest_completed"))
         assertAllRoomV5DataIntact(db)
     }
 
     @Test
-    fun encryptedRoomV1MigratesToV11AndKeepsData() {
+    fun encryptedRoomV1MigratesToV12AndKeepsData() {
         createEncryptedLegacyDb(roomV1Ddl + roomV1Data + "PRAGMA user_version = 1")
         assertFileEncrypted()
 
         driver = factory.createDriver()
         val db = createApp11Database(driver!!)
 
-        assertEquals(11L, userVersion())
+        assertEquals(12L, userVersion())
         val profile = SqlDelightProfileRepository(db)
         val tasks = SqlDelightTaskRepository(db)
 
@@ -181,16 +183,17 @@ class SqlCipherMigrationOnDeviceTest {
     }
 
     @Test
-    fun freshEncryptedDatabaseIsCreatedAsV11() {
+    fun freshEncryptedDatabaseIsCreatedAsV12() {
         driver = factory.createDriver()
         val db = createApp11Database(driver!!)
 
-        assertEquals(11L, userVersion())
+        assertEquals(12L, userVersion())
         listOf(
             "user_progress", "daily_task", "challenge", "achievement", "tree_branch",
-            "day_log", "day_event", "album", "album_card", "card_link", "unfinished_task", "seven_why_session"
+            "day_log", "day_event", "album", "album_card", "card_link", "unfinished_task", "seven_why_session", "quest"
         ).forEach { assertTrue("нет таблицы $it", tableExists(it)) }
         assertTrue(indexExists("index_day_event_date"))
+        assertTrue(indexExists("index_quest_completed"))
         assertNull(SqlDelightProfileRepository(db).getProgress())
         assertTrue(dbFile.exists())
         assertFileEncrypted()

@@ -6,6 +6,7 @@ import com.example.app11.shared.data.SqlDelightChallengeRepository
 import com.example.app11.shared.data.SqlDelightDayRepository
 import com.example.app11.shared.data.SqlDelightGameTransaction
 import com.example.app11.shared.data.SqlDelightProfileRepository
+import com.example.app11.shared.data.SqlDelightQuestRepository
 import com.example.app11.shared.data.SqlDelightSevenWhyRepository
 import com.example.app11.shared.data.SqlDelightTaskRepository
 import com.example.app11.shared.data.SqlDelightTreeRepository
@@ -16,6 +17,7 @@ import com.example.app11.shared.domain.repository.ChallengeRepository
 import com.example.app11.shared.domain.repository.DayRepository
 import com.example.app11.shared.domain.repository.GameTransaction
 import com.example.app11.shared.domain.repository.ProfileRepository
+import com.example.app11.shared.domain.repository.QuestRepository
 import com.example.app11.shared.domain.repository.SevenWhyRepository
 import com.example.app11.shared.domain.repository.TaskRepository
 import com.example.app11.shared.domain.repository.TreeRepository
@@ -26,11 +28,15 @@ import com.example.app11.shared.domain.usecase.CheckInChallengeUseCase
 import com.example.app11.shared.domain.usecase.CompleteSevenWhyUseCase
 import com.example.app11.shared.domain.usecase.CompleteTaskUseCase
 import com.example.app11.shared.domain.usecase.CreateChallengeUseCase
+import com.example.app11.shared.domain.usecase.CreateQuestUseCase
+import com.example.app11.shared.domain.usecase.DeleteQuestUseCase
 import com.example.app11.shared.domain.usecase.DeleteTaskUseCase
 import com.example.app11.shared.domain.usecase.FillDemoDataUseCase
 import com.example.app11.shared.domain.usecase.InitializeGameUseCase
 import com.example.app11.shared.domain.usecase.LogDayUseCase
+import com.example.app11.shared.domain.usecase.ProgressQuestUseCase
 import com.example.app11.shared.domain.usecase.RebirthUseCase
+import com.example.app11.shared.domain.usecase.ResetQuestUseCase
 import com.example.app11.shared.domain.usecase.SaveSevenWhyAnswerUseCase
 import com.example.app11.shared.domain.usecase.StartSevenWhyUseCase
 import com.example.app11.shared.domain.usecase.UpdateTaskUseCase
@@ -58,6 +64,7 @@ fun sharedModule() = module {
     single<TreeRepository> { SqlDelightTreeRepository(get()) }
     single<AlbumRepository> { SqlDelightAlbumRepository(get()) }
     single<SevenWhyRepository> { SqlDelightSevenWhyRepository(get()) }
+    single<QuestRepository> { SqlDelightQuestRepository(get()) }
 
     // ---------- Движок геймификации ----------
     single {
@@ -85,6 +92,10 @@ fun sharedModule() = module {
     single { StartSevenWhyUseCase(sessions = get()) }
     single { SaveSevenWhyAnswerUseCase(sessions = get()) }
     single { CompleteSevenWhyUseCase(sessions = get(), engine = get(), tx = get()) }
+    single { CreateQuestUseCase(quests = get(), tx = get()) }
+    single { ProgressQuestUseCase(quests = get(), tasks = get(), engine = get(), tx = get()) }
+    single { ResetQuestUseCase(quests = get(), tx = get()) }
+    single { DeleteQuestUseCase(quests = get(), tx = get()) }
 
     // ---------- Модульная платформа (NumberModule / SettingDescriptor) ----------
     // ModuleStateStore — платформенный (AppModule: SharedPreferences; будущий iosApp: NSUserDefaults)

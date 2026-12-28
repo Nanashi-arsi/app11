@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
@@ -450,52 +452,118 @@ private fun PrestigeTreeSection(rebirths: Int, lang: Lang) {
     val colors = LocalAppColors.current
     val primary = MaterialTheme.colorScheme.primary
     val activeBonus = GameRules.prestigeBonusPercent(rebirths, enabled = true)
+    val maxRebirths = GameRules.PRESTIGE_NODES.maxOfOrNull { it.requiredRebirths } ?: 1
+    val nextNode = GameRules.PRESTIGE_NODES.firstOrNull { rebirths < it.requiredRebirths }
+    val progress = (rebirths.toFloat() / maxRebirths.toFloat()).coerceIn(0f, 1f)
 
     Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-        Text(
-            text = if (activeBonus > 0) lang.t(
-                "Prestige tree · +$activeBonus% XP",
-                "Дерево престижа · +$activeBonus% опыта"
-            ) else lang.t("Prestige tree", "Дерево престижа"),
-            style = MaterialTheme.typography.titleMedium,
-            color = colors.onSurface
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = lang.t("Prestige tree", "Дерево престижа"),
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.onSurface
+            )
+            Text(
+                text = if (activeBonus > 0) "+$activeBonus% XP" else lang.t("0% XP", "0% опыта"),
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = if (activeBonus > 0) primary else colors.textSecondary
+            )
+        }
         Panel(
             shape = AppShapes.large,
             padding = AppSpacing.lg
         ) {
-            GameRules.PRESTIGE_NODES.forEachIndexed { index, node ->
-                val unlocked = rebirths >= node.requiredRebirths
-                val label = when (node.id) {
-                    "focus" -> lang.t("Focus", "Фокус")
-                    "momentum" -> lang.t("Momentum", "Импульс")
-                    "mastery" -> lang.t("Mastery", "Мастерство")
-                    else -> node.id
-                }
-                if (index > 0) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(vertical = AppSpacing.xs),
-                        color = colors.onSurface.copy(alpha = 0.06f)
-                    )
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 40.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "$label (+${node.bonusPercent}% XP)",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (unlocked) colors.onSurface else colors.textSecondary,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        text = if (unlocked) lang.t("Active", "Активно")
-                        else lang.t("${node.requiredRebirths} rebirths", "${node.requiredRebirths} перер."),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (unlocked) primary else colors.textTertiary
-                    )
+            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                Text(
+                    text = if (nextNode != null) {
+                        val left = nextNode.requiredRebirths - rebirths
+                        lang.t(
+                            "Rebirths: $rebirths · $left more to unlock next node",
+                            "Перерождений: $rebirths · ещё $left до следующего узла"
+                        )
+                    } else {
+                        lang.t(
+                            "Rebirths: $rebirths · all nodes unlocked",
+                            "Перерождений: $rebirths · все узлы открыты"
+                        )
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary
+                )
+                GradientProgress(progress, Modifier.fillMaxWidth(), height = 6.dp)
+                GameRules.PRESTIGE_NODES.forEachIndexed { index, node ->
+                    val unlocked = rebirths >= node.requiredRebirths
+                    val label = when (node.id) {
+                        "focus" -> lang.t("Focus", "Фокус")
+                        "momentum" -> lang.t("Momentum", "Импульс")
+                        "mastery" -> lang.t("Mastery", "Мастерство")
+                        else -> node.id
+                    }
+                    val desc = when (node.id) {
+                        "focus" -> lang.t("Steady focus bonus to all XP", "Постоянный бонус концентрации к опыту")
+                        "momentum" -> lang.t("Stacks on top of Focus bonus", "Складывается с бонусом «Фокус»")
+                        "mastery" -> lang.t("Final passive tier of the tree", "Финальный пассивный уровень дерева")
+                        else -> ""
+                    }
+                    if (index > 0) {
+                        Box(
+                            modifier = Modifier
+                                .padding(start = 7.dp)
+                                .width(2.dp)
+                                .height(10.dp)
+                                .background(
+                                    if (unlocked) primary.copy(alpha = 0.65f)
+                                    else colors.onSurface.copy(alpha = 0.12f)
+                                )
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 44.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(16.dp)
+                                .background(
+                                    if (unlocked) primary else Color.Transparent,
+                                    CircleShape
+                                )
+                                .border(
+                                    width = 2.dp,
+                                    color = if (unlocked) primary else colors.onSurface.copy(alpha = 0.28f),
+                                    shape = CircleShape
+                                )
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "$label (+${node.bonusPercent}% XP)",
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontWeight = if (unlocked) FontWeight.SemiBold else FontWeight.Normal
+                                ),
+                                color = if (unlocked) colors.onSurface else colors.textSecondary
+                            )
+                            if (desc.isNotEmpty()) {
+                                Text(
+                                    text = desc,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.textTertiary
+                                )
+                            }
+                        }
+                        Text(
+                            text = if (unlocked) lang.t("Active", "Активно")
+                            else lang.t("${node.requiredRebirths} rebirths", "${node.requiredRebirths} перер."),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (unlocked) primary else colors.textTertiary
+                        )
+                    }
                 }
             }
         }

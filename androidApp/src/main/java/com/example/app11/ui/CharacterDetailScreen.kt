@@ -207,6 +207,46 @@ private fun DetailBody(section: Int, state: GameUiState, vm: GameViewModel, onEd
                 }
             }
             item { StatusPanel(state) }
+            if (state.prestigeEnabled) {
+                item {
+                    val bonus = com.example.app11.GameRules.prestigeBonusPercent(p.rebirths, enabled = true)
+                    val unlockedCount = com.example.app11.GameRules.prestigeUnlockedNodes(p.rebirths, enabled = true).size
+                    val totalCount = com.example.app11.GameRules.PRESTIGE_NODES.size
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surfaceVariant, AppShapes.large)
+                            .border(1.dp, MaterialTheme.colorScheme.outline, AppShapes.large)
+                            .padding(AppSpacing.lg),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                lang.t("Prestige tree", "Дерево престижа"),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                if (bonus > 0) "+$bonus% XP" else "0% XP",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (bonus > 0) MaterialTheme.colorScheme.primary else LocalAppColors.current.textSecondary
+                            )
+                        }
+                        Text(
+                            lang.t(
+                                "$unlockedCount/$totalCount nodes unlocked · ${p.rebirths} rebirths",
+                                "Открыто узлов: $unlockedCount/$totalCount · перерождений: ${p.rebirths}"
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LocalAppColors.current.textSecondary
+                        )
+                    }
+                }
+            }
             item { BoostsPanel(state) }
         }
 
