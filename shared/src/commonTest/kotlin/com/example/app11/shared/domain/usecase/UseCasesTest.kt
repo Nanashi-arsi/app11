@@ -420,7 +420,7 @@ class UseCasesTest {
         assertEquals(0L, progressQuest(q.id, day1, now, requireTaskTarget = true).xp)
 
         // Day 1 complete -> QuestProgressed (+QUEST_STEP_XP)
-        val t1 = addTask("Read", "", TaskType.EASY, Branch.BOOKS, 2, 15, day1)
+        val t1 = newTask(startDate = day1)
         completeTask(t1, day1, now)
         val xpAfterTask = store.getProgress()!!.totalXp
         val r1 = progressQuest(q.id, day1, now, requireTaskTarget = true)
