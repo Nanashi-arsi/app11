@@ -412,13 +412,22 @@ class MigrationFromRoomTest {
 
     @Test
     fun sqlDelightV9DatabaseMigratesToV11AddingDayLockEventsAndNickname() = runBlocking {
-        // Файл в схеме v9 (day_log без isClosed, нет day_event) + user_version = 9:
-        // открытие схемой v11 применяет 9.sqm — существующие строки day_log сохраняются с isClosed = false.
+        // Файл в полной схеме v9 (все таблицы v9: user_progress без nickname, day_log без isClosed, нет day_event) + user_version = 9:
+        // открытие схемой v11 применяет 9.sqm и 10.sqm — существующие строки day_log сохраняются с isClosed = false,
+        // а существующая строка user_progress сохраняется с nickname = 'Novice'.
         val file = newDbFile("sql_v9")
         createLegacyDb(
             file,
-            listOf(
-                "CREATE TABLE day_log (date TEXT NOT NULL PRIMARY KEY, total INTEGER NOT NULL, done INTEGER NOT NULL)",
+            roomV5Ddl + listOf(
+                "CREATE TABLE IF NOT EXISTS seven_why_session (id TEXT NOT NULL PRIMARY KEY, question TEXT NOT NULL, answers TEXT NOT NULL, conclusion TEXT, created_at TEXT NOT NULL)",
+                "ALTER TABLE user_progress ADD COLUMN avatarFrameShape TEXT NOT NULL DEFAULT 'circle'",
+                "ALTER TABLE user_progress ADD COLUMN avatarFrameStyle TEXT NOT NULL DEFAULT 'thin'",
+                "ALTER TABLE user_progress ADD COLUMN avatarGlowColor TEXT NOT NULL DEFAULT 'primary'",
+                "ALTER TABLE user_progress ADD COLUMN avatarTitleId TEXT NOT NULL DEFAULT 'novice'",
+                "ALTER TABLE user_progress ADD COLUMN avatarStarColor TEXT NOT NULL DEFAULT 'white'",
+                "ALTER TABLE user_progress ADD COLUMN outfitType TEXT NOT NULL DEFAULT 'tshirt'",
+                "INSERT INTO user_progress (id, level, currentXp, totalXp, rebirths, maxLevelEver, totalDailiesDone, challengesDone, lastResetDate, lastCompletionDate, lastPerfectDate, perfectDays, streakDays, bestStreak, activeTheme, mbtiType, buffExpiryTime, errorPending, avatarChosen, gender, skinColor, hairColor, hairStyle, eyeStyle, mouthStyle, accessory, outfitColor, avatarFrameShape, avatarFrameStyle, avatarGlowColor, avatarTitleId, avatarStarColor, outfitType) " +
+                    "VALUES (1, 7, 250, 4200, 1, 9, 42, 2, '2026-12-18', '2026-12-17', '2026-12-10', 3, 5, 11, 'MATRIX', 'ENFP', 1999999999999, 1, 1, 'female', 4294119282, 4285211171, 3, 2, 4, 1, 4282085029, 'hexagon', 'gradient', 'purple', 'master', 'gold', 'hoodie')",
                 "INSERT INTO day_log (date, total, done) VALUES ('2026-12-17', 3, 2), ('2026-12-18', 1, 0)",
                 "PRAGMA user_version = 9"
             )
@@ -430,6 +439,7 @@ class MigrationFromRoomTest {
             assertTrue(columnExists(driver, "day_log", "isClosed"))
             assertTrue(tableExists(driver, "day_event"))
             assertTrue(indexExists(driver, "index_day_event_date"))
+            assertTrue(columnExists(driver, "user_progress", "nickname"))
 
             val db = createApp11Database(driver)
             val days = SqlDelightDayRepository(db)
@@ -439,6 +449,14 @@ class MigrationFromRoomTest {
             assertEquals(1, days.getDayLog("2026-12-18")?.total)
             assertEquals(false, days.getDayLog("2026-12-18")?.isClosed)
             assertTrue(days.getDayEvents("2026-12-17").isEmpty())
+
+            val p = SqlDelightProfileRepository(db).getProgress()
+            assertNotNull(p)
+            assertEquals(7, p.level)
+            assertEquals(4200L, p.totalXp)
+            assertEquals("gold", p.avatarStarColor)
+            assertEquals("hoodie", p.outfitType)
+            assertEquals("Novice", p.nickname)
         } finally {
             driver.close()
             file.delete()
