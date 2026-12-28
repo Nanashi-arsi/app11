@@ -19,11 +19,17 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -31,12 +37,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.widget.Toast
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
 import app.cash.sqldelight.db.SqlDriver
+import com.example.app11.data.CrashReporter
 import com.example.app11.data.Glyph
 import com.example.app11.i18n.LocalLang
 import com.example.app11.i18n.language
@@ -106,6 +119,22 @@ class MainActivity : ComponentActivity() {
             dbState = if (ok) DbState.OK else DbState.ERROR
         }
         setContent {
+            var crashTrace by remember { mutableStateOf(CrashReporter.getLastTrace(this@MainActivity)) }
+            if (crashTrace != null) {
+                CrashTraceScreen(
+                    trace = crashTrace!!,
+                    onCopy = {
+                        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                        cm?.setPrimaryClip(ClipData.newPlainText("app11_crash", crashTrace))
+                        Toast.makeText(this@MainActivity, "Copied / Скопировано", Toast.LENGTH_SHORT).show()
+                    },
+                    onDismiss = {
+                        CrashReporter.clear(this@MainActivity)
+                        crashTrace = null
+                    }
+                )
+                return@setContent
+            }
             // Язык для экрана ошибки берём из ModuleRegistry; в рабочем режиме — из состояния ViewModel
             val fallbackLang = remember {
                 GlobalContext.get().get<ModuleRegistry>().language()
@@ -490,5 +519,55 @@ private fun SystemErrorDialog(canReboot: Boolean, onReboot: () -> Unit, onIgnore
             ),
             color = red
         )
+    }
+}
+
+@Composable
+private fun CrashTraceScreen(
+    trace: String,
+    onCopy: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFF0E1116))
+            .safeDrawingPadding()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            text = "Previous crash report",
+            color = Color(0xFFFF6B6B),
+            fontSize = 18.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .background(Color(0xFF161B22))
+                .padding(12.dp)
+                .verticalScroll(rememberScrollState())
+        ) {
+            Text(
+                text = trace,
+                color = Color(0xFFE6EDF3),
+                fontSize = 11.sp,
+                lineHeight = 15.sp,
+                fontFamily = FontFamily.Monospace
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Button(onClick = onCopy, modifier = Modifier.weight(1f)) {
+                Text("Copy log")
+            }
+            OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) {
+                Text("Dismiss", color = Color(0xFFE6EDF3))
+            }
+        }
     }
 }
