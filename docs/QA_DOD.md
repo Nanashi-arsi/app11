@@ -42,8 +42,8 @@ Note: repository defines **8** themes (`GameRules.kt:58–65`, `AppTheme.kt:20�
 - [ ] Filled profile state: full history, achievements, tree branches, rebirths, albums, quests render cleanly
 - [ ] Many tasks (30+): smooth scrolling, no jank, grouped difficulties collapse/expand properly
 - [x] RU/EN localization via `lang.t` used across Phase 24, 25, and 27 UI strings
-- [bug] `androidApp/src/main/java/com/example/app11/viewmodel/ObsidianImportViewModel.kt:57` hardcodes `"Сначала выбери папку Obsidian"` instead of localizing via `lang.t`
-- [bug] `androidApp/src/main/java/com/example/app11/ui/CharacterScreen.kt` `QuestCard` labels the Fail button `lang.t("Fail", "Сбросить")`; RU wording `"Сбросить"` can be confused with Reset/Restart — consider `"Провалить"` or `"Отменить"`
+- [x] `androidApp/src/main/java/com/example/app11/viewmodel/ObsidianImportViewModel.kt` errors localized via `lang.t` (`"Choose an Obsidian folder first"` / `"Сначала выбери папку Obsidian"`, and folder access error)
+- [x] `androidApp/src/main/java/com/example/app11/ui/CharacterScreen.kt` `QuestCard` Fail label uses distinct RU wording `lang.t("Fail", "Провалить")` (distinct from Restart / `"Начать снова"`)
 - [ ] Full visual RU/EN parity walk on device (ensure no untranslated or truncated Russian labels)
 
 ## 3) Features
@@ -95,7 +95,7 @@ Note: repository defines **8** themes (`GameRules.kt:58–65`, `AppTheme.kt:20�
 - [ ] TalkBack full screen walkthrough (verify reading order, state announcements for locks/tabs/switches/progress bars, and no unlabeled controls)
 - [x] Selected interactive rows already enforce `heightIn(min = 48.dp)` (`TreeScreen.kt:1011`, `SettingsScreen.kt:881`, `PlansScreen.kt:161`, `Depth.kt:166`, `CharacterScreen.kt:1138`)
 - [ ] On-device touch target audit for compact controls (`48x48 dp`): quest length chips (`3–7`), quest `-`/`+`/action `TextButton`s, `ComboStatusCard` pills, calendar cells, board zoom controls
-- [bug] Reduce motion: no in-app reduce-motion preference or `Settings.Global.ANIMATOR_DURATION_SCALE` check found in `androidApp/src/main/java/com/example/app11/` (system animation scale relies on framework defaults only)
+- [x] Reduce motion: in-app toggle (`Display` → `Reduce motion` / `Уменьшить анимации`, persisted in `app11_features`) + fallback to system `Settings.Global.ANIMATOR_DURATION_SCALE == 0f` via `LocalReduceMotion` & `motionDuration(...)` (applied in `MainActivity`, `SettingsScreen`, `CharacterDetailScreen`)
 - [ ] On-device check with Android Developer Options → Animator duration scale `Off` (verify transitions/animations respect system setting without freezing state)
 
 ## 7) Build / Release

@@ -6,6 +6,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.app11.shared.domain.model.Lang
 import com.example.app11.shared.obsidian.ObsidianVault
 import com.example.app11.shared.storage.AndroidFileStorage
 import kotlinx.coroutines.Dispatchers
@@ -43,32 +44,46 @@ class ObsidianImportViewModel(context: Context) : ViewModel() {
     val state: StateFlow<ObsidianUiState> = _state.asStateFlow()
 
     /** Пользователь выбрал папку в системном пикере. */
-    fun onFolderPicked(uri: Uri) {
+    fun onFolderPicked(uri: Uri, lang: Lang = Lang.EN) {
         persistPermission(uri)
         prefs.edit().putString(KEY_TREE_URI, uri.toString()).apply()
         _state.update { it.copy(folderLabel = labelOf(uri), importedCount = null, titles = emptyList(), error = null) }
-        import(uri)
+        import(uri, lang)
     }
 
     /** Кнопка «импортировать» для уже выбранной папки. */
-    fun importSaved() {
+    fun importSaved(lang: Lang = Lang.EN) {
         val uri = savedUri()
         if (uri == null) {
-            _state.update { it.copy(error = "Сначала выбери папку Obsidian") }
+            _state.update {
+                it.copy(
+                    error = lang.t(
+                        "Choose an Obsidian folder first",
+                        "Сначала выбери папку Obsidian"
+                    )
+                )
+            }
             return
         }
         persistPermission(uri)   // на случай, если система отозвала доступ
-        import(uri)
+        import(uri, lang)
     }
 
-    private fun import(uri: Uri) {
+    private fun import(uri: Uri, lang: Lang) {
         if (_state.value.importing) return
         _state.update { it.copy(importing = true, error = null) }
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
                 try {
                     val storage = AndroidFileStorage(app, uri)
-                    if (!storage.isAvailable()) throw IOException("Нет доступа к выбранной папке")
+                    if (!storage.isAvailable()) {
+                        throw IOException(
+                            lang.t(
+                                "No access to the selected folder",
+                                "Нет доступа к выбранной папке"
+                            )
+                        )
+                    }
                     Result.success(ObsidianVault(storage).importNotes())
                 } catch (e: Exception) {
                     Result.failure<Nothing>(e)

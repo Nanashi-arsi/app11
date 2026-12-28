@@ -26,6 +26,8 @@ import com.example.app11.i18n.LocalLang
 import com.example.app11.ui.theme.AppShapes
 import com.example.app11.ui.theme.AppSpacing
 import com.example.app11.ui.theme.LocalAppColors
+import com.example.app11.ui.theme.LocalReduceMotion
+import com.example.app11.ui.theme.motionDuration
 import com.example.app11.viewmodel.GameUiState
 import com.example.app11.viewmodel.GameViewModel
 
@@ -132,9 +134,13 @@ fun CharacterDetailScreen(state: GameUiState, vm: GameViewModel, onBack: () -> U
         }
 
         Box(Modifier.weight(1f)) {
+            val reduceMotion = LocalReduceMotion.current
             AnimatedContent(
                 targetState = activeSection,
-                transitionSpec = { fadeIn(tween(140)) togetherWith fadeOut(tween(120)) },
+                transitionSpec = {
+                    fadeIn(tween(motionDuration(140, reduceMotion))) togetherWith
+                        fadeOut(tween(motionDuration(120, reduceMotion)))
+                },
                 label = "detailSections"
             ) { s -> DetailBody(s, state, vm, onEditLook = { showAvatarDialog = true }) }
         }

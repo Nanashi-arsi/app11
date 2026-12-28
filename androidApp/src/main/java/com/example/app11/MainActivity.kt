@@ -48,8 +48,11 @@ import com.example.app11.ui.*
 import com.example.app11.ui.theme.AppShapes
 import com.example.app11.ui.theme.AppSpacing
 import com.example.app11.ui.theme.LocalAppColors
+import com.example.app11.ui.theme.LocalReduceMotion
 import com.example.app11.ui.theme.AppTheme
 import com.example.app11.ui.theme.appColorsFor
+import com.example.app11.ui.theme.motionDuration
+import com.example.app11.ui.theme.systemReduceMotion
 import com.example.app11.viewmodel.AlbumViewModel
 import com.example.app11.viewmodel.GameUiState
 import com.example.app11.viewmodel.GameViewModel
@@ -140,8 +143,12 @@ class MainActivity : ComponentActivity() {
                     }
                     DbState.OK -> {
                         val state = okState!!
+                        val effectiveReduceMotion = state.reduceMotion || systemReduceMotion(this@MainActivity)
                         CompositionLocalProvider(LocalLang provides state.lang) {
-                            AppTheme(themeId = state.progress.activeTheme) {
+                            AppTheme(
+                                themeId = state.progress.activeTheme,
+                                reduceMotion = effectiveReduceMotion
+                            ) {
                                 when {
                                     showLanguagePick -> LanguagePickScreen(
                                         onPick = { picked ->
@@ -172,7 +179,7 @@ class MainActivity : ComponentActivity() {
                 AnimatedVisibility(
                     visible = showSplash,
                     enter = EnterTransition.None,
-                    exit = fadeOut(tween(280)),
+                    exit = fadeOut(tween(motionDuration(280, (okState?.reduceMotion == true) || systemReduceMotion(this@MainActivity)))),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     AppTheme(themeId = splashTheme) {
@@ -366,9 +373,13 @@ fun MainScaffold(
     ) { padding ->
         Box(Modifier.padding(padding)) {
             // Плавная смена вкладок
+            val reduceMotion = LocalReduceMotion.current
             AnimatedContent(
                 targetState = activeTab,
-                transitionSpec = { fadeIn(tween(140)) togetherWith fadeOut(tween(120)) },
+                transitionSpec = {
+                    fadeIn(tween(motionDuration(140, reduceMotion))) togetherWith
+                        fadeOut(tween(motionDuration(120, reduceMotion)))
+                },
                 label = "tabs"
             ) { t ->
                 when (t) {

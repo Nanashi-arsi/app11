@@ -1808,7 +1808,7 @@ private fun QuestCard(
                         onClick = onFail,
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                     ) {
-                        Text(lang.t("Fail", "Сбросить"), style = MaterialTheme.typography.labelSmall)
+                        Text(lang.t("Fail", "Провалить"), style = MaterialTheme.typography.labelSmall)
                     }
                 } else {
                     TextButton(

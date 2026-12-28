@@ -1,5 +1,7 @@
 package com.example.app11.ui.theme
 
+import android.content.Context
+import android.provider.Settings
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -11,6 +13,24 @@ import com.example.app11.GameRules
 
 /** Текущие токены активной темы для кастомной отрисовки (Canvas, прогресс, диалоги). */
 val LocalAppColors = staticCompositionLocalOf { AppColors.Default }
+
+/** Признак уменьшения анимаций (ручной переключатель или системный ANIMATOR_DURATION_SCALE = 0). */
+val LocalReduceMotion = staticCompositionLocalOf { false }
+
+/** Возвращает true, если в системе отключены анимации (Animator duration scale = 0). */
+fun systemReduceMotion(context: Context): Boolean = try {
+    Settings.Global.getFloat(
+        context.contentResolver,
+        Settings.Global.ANIMATOR_DURATION_SCALE,
+        1f
+    ) == 0f
+} catch (_: Throwable) {
+    false
+}
+
+/** Длительность анимации с учётом флага уменьшения движения. */
+fun motionDuration(normalMs: Int, reduceMotion: Boolean): Int =
+    if (reduceMotion) 0 else normalMs
 
 /**
  * Цветовые токены темы по её идентификатору из GameRules.
@@ -33,7 +53,11 @@ fun appColorsFor(themeId: String): AppColors = when (themeId) {
  * типографика, формы) и пробрасывает [LocalAppColors] из токенов по themeId.
  */
 @Composable
-fun AppTheme(themeId: String, content: @Composable () -> Unit) {
+fun AppTheme(
+    themeId: String,
+    reduceMotion: Boolean = false,
+    content: @Composable () -> Unit
+) {
     val colors = appColorsFor(themeId)
     val scheme = if (colors.isLight) {
         lightColorScheme(
@@ -94,7 +118,10 @@ fun AppTheme(themeId: String, content: @Composable () -> Unit) {
             onError = Color(0xFF2B0B0B)
         )
     }
-    CompositionLocalProvider(LocalAppColors provides colors) {
+    CompositionLocalProvider(
+        LocalAppColors provides colors,
+        LocalReduceMotion provides reduceMotion
+    ) {
         MaterialTheme(
             colorScheme = scheme,
             typography = AppTypography,

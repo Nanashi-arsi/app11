@@ -123,7 +123,8 @@ data class GameUiState(
     val showTree: Boolean = true,
     val showAlbums: Boolean = true,
     val showChallenges: Boolean = true,
-    val showThemes: Boolean = true
+    val showThemes: Boolean = true,
+    val reduceMotion: Boolean = false
 ) {
     val characterVisible: Boolean get() = !simpleMode && showCharacter
     val rebirthVisible: Boolean get() = !simpleMode && showRebirth
@@ -194,7 +195,8 @@ class GameViewModel(
         val showTree: Boolean = true,
         val showAlbums: Boolean = true,
         val showChallenges: Boolean = true,
-        val showThemes: Boolean = true
+        val showThemes: Boolean = true,
+        val reduceMotion: Boolean = false
     )
 
     private val featurePrefs = appContext.getSharedPreferences(FEATURE_PREFS, Context.MODE_PRIVATE)
@@ -208,7 +210,8 @@ class GameViewModel(
             showTree = featurePrefs.getBoolean(KEY_SHOW_TREE, true),
             showAlbums = featurePrefs.getBoolean(KEY_SHOW_ALBUMS, true),
             showChallenges = featurePrefs.getBoolean(KEY_SHOW_CHALLENGES, true),
-            showThemes = featurePrefs.getBoolean(KEY_SHOW_THEMES, true)
+            showThemes = featurePrefs.getBoolean(KEY_SHOW_THEMES, true),
+            reduceMotion = featurePrefs.getBoolean(KEY_REDUCE_MOTION, false)
         )
     )
 
@@ -328,7 +331,8 @@ class GameViewModel(
             showTree = flags.showTree,
             showAlbums = flags.showAlbums,
             showChallenges = flags.showChallenges,
-            showThemes = flags.showThemes
+            showThemes = flags.showThemes,
+            reduceMotion = flags.reduceMotion
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, GameUiState())
 
@@ -348,6 +352,7 @@ class GameViewModel(
     fun setShowAlbums(enabled: Boolean) = updateFlag(KEY_SHOW_ALBUMS, enabled) { copy(showAlbums = enabled) }
     fun setShowChallenges(enabled: Boolean) = updateFlag(KEY_SHOW_CHALLENGES, enabled) { copy(showChallenges = enabled) }
     fun setShowThemes(enabled: Boolean) = updateFlag(KEY_SHOW_THEMES, enabled) { copy(showThemes = enabled) }
+    fun setReduceMotion(enabled: Boolean) = updateFlag(KEY_REDUCE_MOTION, enabled) { copy(reduceMotion = enabled) }
 
     /** История дней для календаря: дата → запись. */
     val dayLogs: StateFlow<Map<String, DayLog>> =
@@ -912,5 +917,6 @@ class GameViewModel(
         private const val KEY_SHOW_ALBUMS = "display_show_albums"
         private const val KEY_SHOW_CHALLENGES = "display_show_challenges"
         private const val KEY_SHOW_THEMES = "display_show_themes"
+        private const val KEY_REDUCE_MOTION = "display_reduce_motion"
     }
 }

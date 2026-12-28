@@ -98,7 +98,10 @@ import com.example.app11.ui.theme.AppSpacing
 import com.example.app11.ui.theme.DialogShape
 import com.example.app11.ui.theme.GroupShape
 import com.example.app11.ui.theme.LocalAppColors
+import com.example.app11.ui.theme.LocalReduceMotion
 import com.example.app11.ui.theme.appColorsFor
+import com.example.app11.ui.theme.motionDuration
+import com.example.app11.ui.theme.systemReduceMotion
 import com.example.app11.viewmodel.GameUiState
 import com.example.app11.viewmodel.GameViewModel
 import com.example.app11.viewmodel.ObsidianImportViewModel
@@ -310,7 +313,7 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
     }
 
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) obsidianVm.onFolderPicked(uri)
+        if (uri != null) obsidianVm.onFolderPicked(uri, lang)
     }
 
     var smartSettings by remember(ctx) { mutableStateOf(SmartNotificationSettings.load(ctx)) }
@@ -680,6 +683,8 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
 
         // ---------- Display ----------
         item {
+            val reduceMotion = LocalReduceMotion.current
+            val systemReduced = systemReduceMotion(ctx)
             SettingsGroup(
                 title = lang.t("Display", "Отображение"),
                 expanded = isExpanded("display"),
@@ -694,10 +699,27 @@ fun SettingsScreen(state: GameUiState, vm: GameViewModel, obsidianVm: ObsidianIm
                         "Оставить задачи, календарь и полосу опыта; скрыть лишние блоки"
                     )
                 )
+                SettingsDivider()
+                SettingsSwitchRow(
+                    title = lang.t("Reduce motion", "Уменьшить анимации"),
+                    checked = state.reduceMotion || systemReduced,
+                    onCheckedChange = { vm.setReduceMotion(it) },
+                    description = if (systemReduced && !state.reduceMotion) {
+                        lang.t(
+                            "Reduced by system animation setting",
+                            "Включено системной настройкой анимаций"
+                        )
+                    } else {
+                        lang.t(
+                            "Disable fade and transition animations in the app",
+                            "Отключить плавные переходы и анимации в приложении"
+                        )
+                    }
+                )
                 AnimatedVisibility(
                     visible = !state.simpleMode,
-                    enter = fadeIn(animationSpec = tween(150)),
-                    exit = fadeOut(animationSpec = tween(150))
+                    enter = fadeIn(animationSpec = tween(motionDuration(150, reduceMotion))),
+                    exit = fadeOut(animationSpec = tween(motionDuration(150, reduceMotion)))
                 ) {
                     Column {
                         SettingsDivider()
@@ -1748,7 +1770,7 @@ private fun ObsidianImportDialog(
                     }
                     if (state.folderLabel != null) {
                         AppOutlinedButton(
-                            onClick = { vm.importSaved() },
+                            onClick = { vm.importSaved(lang) },
                             enabled = !state.importing,
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -1910,10 +1932,11 @@ private fun SettingsGroup(
                 }
             }
         }
+        val reduceMotion = LocalReduceMotion.current
         AnimatedVisibility(
             visible = expanded,
-            enter = fadeIn(animationSpec = tween(140)),
-            exit = fadeOut(animationSpec = tween(100))
+            enter = fadeIn(animationSpec = tween(motionDuration(140, reduceMotion))),
+            exit = fadeOut(animationSpec = tween(motionDuration(100, reduceMotion)))
         ) {
             Surface(
                 shape = GroupShape,
