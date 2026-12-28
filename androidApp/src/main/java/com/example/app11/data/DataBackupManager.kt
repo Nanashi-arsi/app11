@@ -181,9 +181,24 @@ object DataBackupManager {
                 put("date", d.date)
                 put("total", d.total)
                 put("done", d.done)
+                put("isClosed", d.isClosed)
             })
         }
         root.put("dayLogs", logsArr)
+
+        val eventsArr = JSONArray()
+        db.day_eventQueries.selectAll().executeAsList().forEach { e ->
+            eventsArr.put(JSONObject().apply {
+                put("date", e.date)
+                put("title", e.title)
+                put("description", e.description)
+                put("time", e.time ?: JSONObject.NULL)
+                put("icon", e.icon)
+                put("category", e.category)
+                put("createdAt", e.createdAt)
+            })
+        }
+        root.put("dayEvents", eventsArr)
 
         val albumsArr = JSONArray()
         db.albumQueries.selectAllOrdered().executeAsList().forEach { alb ->
@@ -286,6 +301,9 @@ object DataBackupManager {
             }
             db.seven_why_sessionQueries.selectAll().executeAsList().forEach {
                 db.seven_why_sessionQueries.deleteById(it.id)
+            }
+            db.day_eventQueries.selectAll().executeAsList().forEach {
+                db.day_eventQueries.deleteById(it.id)
             }
 
             db.user_progressQueries.upsert(
@@ -399,7 +417,23 @@ object DataBackupManager {
                     db.day_logQueries.upsert(
                         date = d.getString("date"),
                         total = d.getLong("total"),
-                        done = d.getLong("done")
+                        done = d.getLong("done"),
+                        isClosed = d.optBoolean("isClosed", false)
+                    )
+                }
+            }
+
+            root.optJSONArray("dayEvents")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    val e = arr.getJSONObject(i)
+                    db.day_eventQueries.insert(
+                        date = e.getString("date"),
+                        title = e.getString("title"),
+                        description = e.optString("description", ""),
+                        time = e.nullableString("time"),
+                        icon = e.optString("icon", "CALENDAR"),
+                        category = e.optString("category", "GENERAL"),
+                        createdAt = e.optLong("createdAt", 0L)
                     )
                 }
             }
